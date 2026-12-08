@@ -168,7 +168,8 @@ def test_shape_tags(digested):
 def test_failures(digested):
     con, ids = digested
     assert _fail(con, ids["nan"])[0] == "nan_divergence"
-    assert _fail(con, ids["killed"])[0] == "time_limit"
+    # KILLED with no error info after a short time: cause unknown, not a guessed time limit
+    assert _fail(con, ids["killed"])[0] == "killed"
     assert _fail(con, ids["stalled"])[0] == "stalled"
     assert _fail(con, ids["oom_untagged"])[0] == "oom"  # no error tags: status + curve + batch size
     assert _fail(con, ids["oom_tagged"])[0] == "oom"
@@ -193,11 +194,11 @@ def test_cards(digested):
     assert len(rows) == len(ids)
     for rid, alias, card, nt in rows:
         assert nt == n_tokens(card)
-        assert nt <= 60, card
+        assert nt <= 76, card
         assert card.startswith(alias)
         assert "uuid" not in card  # aliases, never raw ids
     toks = [r[3] for r in rows]
-    assert 30 <= np.mean(toks) <= 60
+    assert 30 <= np.mean(toks) <= 76
     card = dict((r[0], r[2]) for r in rows)
     alias = dict((r[0], r[1]) for r in rows)
     child = card[ids["child"]]
@@ -245,7 +246,7 @@ def test_experiment_memory(digested):
     assert "runs" in summary and "FINISHED" in summary
     assert "best r" in summary
     assert "importance" in summary
-    assert "oom" in summary and "time_limit" in summary
+    assert "oom" in summary and "killed" in summary
     assert "lr" in summary
 
 

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .fmt import fmt_value, n_tokens, pname, sig
+from .metrics import fmt_metric_list
 
 MEMORY_BUDGET = 300
 
@@ -31,8 +32,12 @@ def numeric_cols(ptab: pd.DataFrame) -> dict[str, pd.Series]:
     return out
 
 
-def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0) -> list[tuple[str, float, int]]:
-    """Permutation importance of a small random forest: [(param, share, sign of spearman rho)]."""
+def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0,
+               min_oob_r2: float = 0.05) -> list[tuple[str, float, int]]:
+    """Permutation importance of a small random forest: [(param, share, sign of spearman rho)].
+    Empty when the forest cannot predict y out of bag (R2 < min_oob_r2, checked from 30 runs, below
+    that OOB is too noisy): shares of an importance that explains nothing would rank noise (e.g.
+    within-series ranks that no param moves)."""
     from scipy.stats import spearmanr
     from sklearn.ensemble import RandomForestRegressor
     from sklearn.inspection import permutation_importance
@@ -50,8 +55,10 @@ def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0) -> list[tuple[st
             X[c] = ptab[c].fillna("∅").astype("category").cat.codes
     X, yy = X[ok].to_numpy(float), y[ok].to_numpy(float)
     rf = RandomForestRegressor(n_estimators=100, min_samples_leaf=2, max_features=0.6,
-                               random_state=seed, n_jobs=1)
+                               random_state=seed, n_jobs=1, oob_score=True)
     rf.fit(X, yy)
+    if len(yy) >= 30 and not rf.oob_score_ >= min_oob_r2:
+        return []
     pi = permutation_importance(rf, X, yy, n_repeats=5, random_state=seed, n_jobs=1)
     imp = np.clip(pi.importances_mean, 0, None)
     tot = imp.sum() or 1.0
@@ -83,7 +90,7 @@ def failure_pattern(ptab: pd.DataFrame, failed: list[str], others: list[str]) ->
         if c in nums:
             continue
         vf = ptab[c].reindex(failed)
-        if vf.nunique(dropna=False) == 1:
+        if vf.nunique(dropna=False) == 1 and vf.notna().all():  # "param unset" is not a pattern
             v = vf.iloc[0]
             frac = float((ptab[c].reindex(others) == v).mean())
             if best is None or frac < best[3]:
@@ -143,37 +150,73 @@ def explored(ptab: pd.DataFrame, top_ids: list[str], imp_order: list[str]) -> tu
 def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFrame, primary: str | None,
                  final: pd.Series, alias: dict[str, str], failures: dict[str, tuple[str, str]],
                  tags: dict[str, list[str]], imp: list[tuple[str, float, int]], parents: dict[str, str],
-                 d: int = 1, sweeps: pd.Series | None = None) -> str:
-    """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id."""
+                 d: int = 1, sweeps: pd.Series | None = None, studies: list[str] | None = None,
+                 pruned: int = 0, preempted: int = 0, ambiguous: list[str] | None = None,
+                 metrics: list[str] | None = None, partition: str | None = None,
+                 warnings: list[str] | None = None) -> str:
+    """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
+    `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
     st = Counter(runs["status"].fillna("UNKNOWN"))
     lines.append((0, f"{exp_name}: {len(runs)} runs (" + ", ".join(f"{n} {k}" for k, n in st.most_common()) + ")"))
+    dtxt = {1: "higher is better", -1: "lower is better"}.get(d, "direction unknown")
+    if not primary and ambiguous:
+        lines.append((0, f"no single primary metric; evals: {fmt_metric_list(ambiguous, 6)} "
+                         "(pass metric=..., or set experiment tag runbrief.primary_metric)"))
+    elif not primary:
+        lines.append((0, "primary metric: none inferred (set experiment tag runbrief.primary_metric)"))
+    if warnings:
+        lines.append((0, "WARNING " + "; ".join(warnings[:2]) + (f" (+{len(warnings) - 2} more)" if len(warnings) > 2 else "")))
+    late: list[tuple[int, str]] = []  # rendered after best / importance / failures
+    if studies:
+        late.append((1, "structure: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
+    if metrics and len(metrics) > 12:
+        late.append((4, f"metrics ({len(metrics)}): " + fmt_metric_list(metrics, 8)))
+    if preempted:
+        late.append((2, f"preempted: {preempted} run{'s' if preempted > 1 else ''} (infrastructure, not model failures)"))
+    if pruned:
+        late.append((2, f"pruned by tuner: {pruned} run{'s' if pruned > 1 else ''} (intended early stops, not failures)"))
 
     vary = varying_params(ptab)
     fin_ids = [r for r in runs.loc[runs["status"] == "FINISHED", "run_id"] if pd.notna(final.get(r))]
+    if d == 0:
+        fin_ids = []  # no ranking without a direction
     pm = primary or "metric"
-    if fin_ids:
+    top_ids: list[str] = []
+    if partition:
+        lines.append((0, partition))
+    elif fin_ids:
         f = final.reindex(fin_ids).astype(float).sort_values(ascending=d < 0)
         b = f.index[0]
-        cfg = ", ".join(f"{pname(c)} {fmt_value(ptab.at[b, c])}" for c in vary if c in ptab.columns)
-        lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({cfg}); "
+        irank = {c: i for i, (c, _, _) in enumerate(imp)}
+        shown_c = sorted((c for c in vary if c in ptab.columns), key=lambda c: irank.get(c, len(irank)))
+        cfg = ", ".join(f"{pname(c)} {fmt_value(ptab.at[b, c])}" for c in shown_c[:6]) + \
+            (f" +{len(shown_c) - 6} more" if len(shown_c) > 6 else "")
+        lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({dtxt}; {cfg}); "
                          f"median {sig(f.median())} over {len(f)} FINISHED"))
         top_ids = list(f.index[: max(5, len(f) // 10)])  # top 10% (at least 5)
+    elif not primary:
+        pass  # already said: no primary metric
+    elif primary and d == 0:
+        lines.append((0, f"primary metric {pm}: direction unknown, no ranking (set tag runbrief.direction)"))
     else:
-        lines.append((0, f"no FINISHED run with a finite {pm}"))
+        lines.append((0, f"no FINISHED run with a finite {pm}" + (f" ({dtxt})" if primary else "")))
         top_ids = []
 
     if imp:
         parts = []
         nums = numeric_cols(ptab[[c for c, _, _ in imp[:3]]])
         for c, share, sgn in imp[:3]:
-            hint = {1: ", higher better", -1: ", lower better"}.get(sgn, "")
+            # sgn is the sign of rho(param, y); y is the metric itself (or a within-group rank where higher
+            # is better), so for a lower-is-better metric the sign flips
+            hint = {1: ", higher better", -1: ", lower better"}.get(sgn * (1 if partition else (d or 1)), "")
             if c in nums and len(top_ids) >= 3:
                 x = nums[c].reindex(top_ids).dropna()
                 if len(x):
                     hint += f", top10% {fmt_value(x.min())}..{fmt_value(x.max())}"
             parts.append(f"{pname(c)} {share:.2f}{hint}")
-        lines.append((1, f"importance (RF permutation on final {pm}): " + "; ".join(parts)))
+        on = f"within-group rank of {pm}" if partition else f"final {pm}"
+        lines.append((1, f"importance (RF permutation on {on}): " + "; ".join(parts)))
 
     if failures:
         byc: dict[str, list[str]] = {}
@@ -183,10 +226,11 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
         parts = []
         for cls, rs in sorted(byc.items(), key=lambda kv: -len(kv[1])):
             pat = failure_pattern(ptab, rs, ok_ids)
-            ex = ",".join(alias.get(r, r) for r in rs[:3]) + ("…" if len(rs) > 3 else "")
+            ex = alias.get(rs[0], rs[0]) if len(rs) == 1 else f"e.g. {alias.get(rs[0], rs[0])}"
             parts.append(f"{len(rs)} {cls} [{ex}]" + (f": {pat}" if pat else ""))
         lines.append((1, "failures: " + "; ".join(parts)))
 
+    lines += late
     tc = Counter(t for ts in tags.values() for t in ts)
     if tc:
         lines.append((3, "shapes: " + ", ".join(f"{n} {k}" for k, n in tc.most_common(7))))
@@ -199,7 +243,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
     if sweeps is not None and sweeps.notna().any():
         sb = sweeps.dropna()
         line = f"sweeps: {sb.nunique()} batches"
-        if fin_ids:
+        if fin_ids and not partition:
             bb = sweeps.get(f.index[0])
             if bb is not None and pd.notna(bb):
                 line += f"; best run from batch {bb}"

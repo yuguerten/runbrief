@@ -14,44 +14,55 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .features import direction, slope, tail_window
+from .features import slope, tail_window
+from .metrics import ExperimentMetrics, family_rank, infer_metrics, parse_name
 from .fmt import fmt_duration, sig
 
 # ---------------------------------------------------------------------------- metric roles
 
 
-def _pick(keys: set[str], exact: list[str], pred) -> str | None:
-    for k in exact:
-        if k in keys:
-            return k
-    cands = sorted(k for k in keys if pred(k))
-    return cands[0] if cands else None
-
-
 @dataclass
 class Roles:
-    primary: str | None  # higher-is-better validation metric (val_accuracy)
-    val_loss: str | None
-    train_acc: str | None
-    train_loss: str | None
-    val_alt: str | None = None  # secondary higher-is-better val metric (balanced accuracy)
+    primary: str | None  # the experiment's primary metric (any direction)
+    val_loss: str | None  # lower-is-better validation metric (may be the primary itself)
+    train_acc: str | None  # train counterpart of a higher-is-better primary
+    train_loss: str | None  # lower-is-better train metric
+    val_alt: str | None = None  # secondary higher-is-better validation metric (balanced accuracy)
+    dirs: dict = field(default_factory=dict)  # metric -> +1 / -1 / 0
+    splits: dict = field(default_factory=dict)  # metric -> validation / train / test / None
+
+    def d(self, metric: str | None) -> int:
+        return self.dirs.get(metric, 0) if metric else 0
 
 
-def metric_roles(keys: set[str]) -> Roles:
-    kl = {k: k.lower() for k in keys}
-    primary = _pick(keys, ["val_accuracy", "val_acc"],
-                    lambda k: kl[k].startswith("val") and direction(k) > 0 and "balanced" not in kl[k])
-    if primary is None:
-        primary = _pick(keys, [], lambda k: kl[k].startswith("val") and direction(k) != 0)
-    val_loss = _pick(keys, ["val_cross_entropy", "val_loss"],
-                     lambda k: kl[k].startswith("val") and direction(k) < 0)
-    train_acc = _pick(keys, ["train_accuracy", "train_acc"],
-                      lambda k: kl[k].startswith("train") and direction(k) > 0 and "balanced" not in kl[k])
-    train_loss = _pick(keys, ["loss", "train_loss", "train_cross_entropy"],
-                       lambda k: kl[k].startswith("train") and direction(k) < 0)
-    val_alt = _pick(keys - {primary}, ["val_balanced_accuracy"],
-                    lambda k: kl[k].startswith("val") and direction(k) > 0)
-    return Roles(primary, val_loss, train_acc, train_loss, val_alt)
+def metric_roles(keys: set[str], em: ExperimentMetrics | None = None) -> Roles:
+    """Pick the curves used by the shape rules from per-experiment metric semantics."""
+    if em is None:
+        em = infer_metrics({"_": set(keys)})
+    keys = set(keys) & set(em.infos) if em.infos else set(keys)
+    dirs = {k: em.d(k) for k in keys}
+    splits = {k: em.split(k) for k in keys}
+    role = {k: (em.infos[k].role if k in em.infos else None) for k in keys}
+    prim = em.primary if em.primary in keys else None
+    base = lambda k: parse_name(k).base
+
+    def pick(pred, prefer=None):
+        c = [k for k in keys if pred(k)]
+        if not c:
+            return None
+        return min(c, key=lambda k: (0 if prefer and prefer(k) else 1, family_rank(k), len(k), k))
+    lossy = lambda k: family_rank(k) >= family_rank("val_logloss")  # loss/logloss/error families
+    val_loss = pick(lambda k: splits[k] == "validation" and dirs[k] < 0 and k != prim, lossy)
+    if val_loss is None and prim and dirs.get(prim, 0) < 0 and splits.get(prim) == "validation":
+        val_loss = prim
+    train_acc = None
+    if prim and dirs[prim] > 0:
+        train_acc = pick(lambda k: role[k] == "train" and dirs[k] > 0 and "balanced" not in k.lower(),
+                         lambda k: base(k) == base(prim))
+    train_loss = pick(lambda k: role[k] == "train" and dirs[k] < 0,
+                      lambda k: (prim is not None and base(k) == base(prim)) or k.lower() == "loss")
+    val_alt = pick(lambda k: splits[k] == "validation" and dirs[k] > 0 and k != prim)
+    return Roles(prim, val_loss, train_acc, train_loss, val_alt, dirs, splits)
 
 
 # ---------------------------------------------------------------------------- per-run signals
@@ -62,8 +73,9 @@ class RunSignals:
     run_id: str
     experiment_id: str
     status: str
-    n_steps: int = 0
+    n_steps: int = 0  # logged points of the reference curve (after downsampling)
     last_step: int | None = None
+    span: int = 0  # last_step + 1: progress in steps, independent of the logging interval
     first_nonfinite: tuple[str, int] | None = None  # (metric, step): serious (val metrics / unrecovered)
     transient_nonfinite: tuple[str, int] | None = None  # train-only non-finite values the run recovered from
     # primary (normalised to fraction when accuracy-like, sign so that higher = better)
@@ -90,6 +102,10 @@ class RunSignals:
     tags: list[str] = field(default_factory=list)
     reasons: dict[str, str] = field(default_factory=dict)
     overfit_severity: str | None = None
+    eval_drops: list = field(default_factory=list)  # (metric, best, final, best_step) for other eval curves
+    pruned: str | None = None  # evidence when a tuner pruned this run (intended early stop)
+    preempted: str | None = None  # evidence of an infrastructure preemption (not a model failure)
+    segment_of: str | None = None  # set when a later run resumed this one (one logical training)
 
 
 def _norm(values: np.ndarray, scale: float, d: int) -> np.ndarray:
@@ -106,9 +122,13 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
     mine = curves  # metric key -> (steps, values, timestamps) for this run only
     if not mine:
         return sig_
-    ref = mine.get(roles.primary) or max(mine.values(), key=lambda c: len(c[0]))
+    # the reference curve: the primary, else the longest training-time curve (metrics logged "by horizon" /
+    # "by class" use the step as an index, not as training progress)
+    timed = {k: c for k, c in mine.items() if not re.search(r"_by_|by_horizon|per_(class|horizon|layer)", k, re.I)}
+    ref = mine.get(roles.primary) or max((timed or mine).values(), key=lambda c: len(c[0]))
     sig_.n_steps = len(ref[0])
     sig_.last_step = int(ref[0][-1]) if len(ref[0]) else None
+    sig_.span = (sig_.last_step + 1) if sig_.last_step is not None and sig_.last_step >= 0 else sig_.n_steps
     # first non-finite value across all metrics
     # "serious" = in a validation metric / the primary, or still non-finite at the last step;
     # a train loss that briefly hits inf and recovers (happens in real LCBench runs) is only transient
@@ -116,7 +136,7 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
     for k, (s, v, _) in mine.items():
         bad = np.flatnonzero(~np.isfinite(v))
         if len(bad):
-            serious = k == roles.primary or k.lower().startswith("val") or not np.isfinite(v[-1])
+            serious = k == roles.primary or roles.splits.get(k) == "validation" or not np.isfinite(v[-1])
             (nf if serious else nf_tr).append((int(s[bad[0]]), k))
     if nf:
         st, k = min(nf)
@@ -137,9 +157,9 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
             sig_.epoch_interval = float(np.median(dt)) / 1000.0
 
     # ---- primary curve
-    if roles.primary in mine:
+    if roles.primary in mine and roles.d(roles.primary) != 0:
         s, v, _ = mine[roles.primary]
-        d = direction(roles.primary)
+        d = roles.d(roles.primary)
         ok = np.isfinite(v)
         s, v = s[ok].astype(float), _norm(v[ok], scales.get(roles.primary, 1.0), d)
         if len(v) >= 2:
@@ -167,6 +187,24 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
         if len(v) >= 2:
             sig_.alt_gain = float(v.max() - v[0])
 
+    # ---- other validation metrics (one per eval set) that fell clearly after their best
+    used = {roles.primary, roles.val_loss, roles.val_alt}
+    for k, (st_, v_, _) in mine.items():
+        dk = roles.d(k)
+        if k in used or dk == 0 or roles.splits.get(k) != "validation":
+            continue
+        ok = np.isfinite(v_)
+        st_, v_ = st_[ok], v_[ok]
+        if len(v_) < 5:
+            continue
+        g = v_ * dk
+        ib = int(np.argmax(g))
+        tail = float(np.mean(g[-tail_window(len(g)):]))
+        span = float(st_[-1] - st_[0]) or 1.0
+        rel = (g[ib] - tail) / max(abs(g[ib]), 1e-12)
+        if rel > 0.03 and (st_[ib] - st_[0]) < 0.7 * span and ib >= 2:
+            sig_.eval_drops.append((k, float(v_[ib]), float(np.mean(v_[-tail_window(len(v_)):])), int(st_[ib])))
+
     # ---- val loss rising after its minimum
     if roles.val_loss in mine:
         s, v, _ = mine[roles.val_loss]
@@ -184,7 +222,7 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
             sig_.vl_rise_rel = float((np.mean(v[-w:]) - v[im]) / denom) if im < len(v) - w else 0.0
 
     # ---- train/val accuracy gap widening
-    if roles.train_acc in mine and roles.primary in mine and direction(roles.primary) > 0:
+    if roles.train_acc in mine and roles.primary in mine and roles.d(roles.primary) > 0:
         s1, v1, _ = mine[roles.train_acc]
         s2, v2, _ = mine[roles.primary]
         common, i1, i2 = np.intersect1d(s1, s2, return_indices=True)
@@ -228,7 +266,7 @@ def _robust_hi(values: list[float], k: float = 4.0) -> float:
 
 def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
     """Assign derived tags in place. `sigs` are all runs of ONE experiment."""
-    n_sib = [s.n_steps for s in sigs if s.n_steps > 0]
+    n_sib = [s.span for s in sigs if s.span > 0]
     full_n = float(np.median(n_sib)) if len(n_sib) >= 3 else (max(n_sib) if n_sib else 0)
     rough_hi = _robust_hi([s.p_rough for s in sigs])
     gap_hi = _robust_hi([s.gap_growth for s in sigs], k=3.0)
@@ -242,10 +280,11 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
 
     for s in sigs:
         t, why = [], {}
-        truncated = full_n > 0 and s.n_steps < 0.9 * full_n
+        # an early-stopped FINISHED run (boosting, early stopping) is not truncated
+        truncated = s.status != "FINISHED" and full_n > 0 and s.span < 0.9 * full_n
         if truncated:
             t.append("truncated")
-            why["truncated"] = f"{s.n_steps}/{int(full_n)} steps"
+            why["truncated"] = f"{s.span}/{int(full_n)} steps"
 
         # stalled: RUNNING and no updates for much longer than siblings take
         if s.status == "RUNNING":
@@ -256,9 +295,9 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
                 t.append("stalled")
                 why["stalled"] = f"no update for {fmt_duration(gap)} (siblings finish in {fmt_duration(med_dur)})" \
                     if med_dur else f"no update for {fmt_duration(gap)}"
-            elif truncated or s.n_steps == 0:
+            elif truncated or s.span == 0:
                 t.append("stalled")
-                why["stalled"] = f"RUNNING, stuck at {s.n_steps}/{int(full_n)} steps"
+                why["stalled"] = f"RUNNING, stuck at {s.span}/{int(full_n)} steps"
 
         diverged = False
         if s.first_nonfinite:
@@ -297,6 +336,8 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
                     and s.p_best_step is not None and max(3, 0.1 * span) <= s.p_best_step < 0.7 * span
                     and not truncated):
                 ovf.append(f"val metric fell {s.p_drop_from_best * 100:.1f}pts after best @{s.p_best_step}")
+            for k, b, f, bs in s.eval_drops[:2]:
+                ovf.append(f"{k} fell {sig(b)}→{sig(f)} after best @{bs}")
             if ovf:
                 t.append("overfit")
                 why["overfit"] = "; ".join(ovf)
@@ -338,13 +379,59 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
 _PATTERNS = [
     ("oom", re.compile(r"out of memory|\boom\b|outofmemory|memoryerror|cannot allocate memory|"
                        r"failed to allocate|resource ?exhausted|oom-kill", re.I)),
-    ("nan_divergence", re.compile(r"\bnan\b|\binf\b|diverg|non-?finite|overflow|exploding|floatingpoint", re.I)),
-    ("time_limit", re.compile(r"time ?limit|timeout|timed ?out|wall ?time|walltime|deadline|"
+    # the run was configured wrong (rejected before training): not a model or infra failure
+    ("invalid_params", re.compile(
+        r"invalidparametererror|invalid (hyper)?param|invalid (value|argument|choice) for|"
+        r"unexpected keyword argument|supports only .{0,40}(penalt|solver|loss)|"
+        r"parameter of \w+ must be|unknown (parameter|hyperparameter)", re.I)),
+    ("nan_divergence", re.compile(
+        # a bare "inf" is not evidence: validation messages say "in the range [1, inf)"
+        r"\bnan\b|(loss|value|gradient|grad)s? (is|are|became|=|of) ?[-+]?inf|\binfinite (loss|value)|diverg|"
+        r"non-?finite|overflow|exploding|floatingpoint", re.I)),
+    # distributed communication failures say "timeout" but are not wall-clock limits
+    ("crash", re.compile(r"nccl|collective operation|distbackenderror|process group|gloo", re.I)),
+    ("time_limit", re.compile(r"time ?limit|time.?budget|timeout|timed ?out|wall ?time|walltime|deadline|"
                               r"time_limit|max(imum)? (run)?time", re.I)),
     ("stalled", re.compile(r"stall|\bhang|\bhung\b|heartbeat|no progress|unresponsive|deadlock", re.I)),
 ]
 
-FAILURE_CLASSES = ("oom", "nan_divergence", "time_limit", "stalled", "crash")
+FAILURE_CLASSES = ("oom", "invalid_params", "nan_divergence", "time_limit", "stalled", "crash", "killed")
+
+_PRUNE_RE = re.compile(r"prun", re.I)
+_TRUE = {"1", "true", "yes", "y", "pruned"}
+
+
+_PREEMPT_RE = re.compile(r"preempt|spot (instance )?(interruption|reclaim)|node[_ ]fail|evicted|eviction", re.I)
+
+
+def preempted_evidence(tags: dict, error_text: str = "") -> str | None:
+    """Evidence that the infrastructure stopped the run (Slurm PREEMPTED, spot reclaim, eviction)."""
+    for k, v in tags.items():
+        kl = k.lower()
+        if kl.startswith(("mlflow.source", "mlflow.note", "runbrief.")):
+            continue
+        if re.search(r"state|status|reason|slurm|job|termination|preempt", kl) and _PREEMPT_RE.search(str(v)):
+            return f"tag {k}={str(v)[:30]}"
+        if "preempt" in kl and str(v).strip().lower() in _TRUE:
+            return f"tag {k}={v}"
+    if error_text and _PREEMPT_RE.search(error_text):
+        return "error text mentions preemption"
+    return None
+
+
+def pruned_evidence(tags: dict) -> str | None:
+    """Evidence that a tuner (Optuna, Ray Tune, ...) pruned the run, from its tags."""
+    for k, v in tags.items():
+        kl, vs = k.lower(), str(v)
+        if kl.startswith(("mlflow.source", "mlflow.note", "runbrief.")):
+            continue
+        if _PRUNE_RE.search(kl) and vs.strip().lower() in _TRUE:
+            return f"tag {k}={vs}"
+        if re.search(r"state|status", kl) and _PRUNE_RE.search(vs):
+            return f"tag {k}={vs[:30]}"
+        if re.search(r"error|exception", kl) and re.search(r"TrialPruned", vs):
+            return f"tag {k}: TrialPruned"
+    return None
 
 
 def _classify_text(text: str) -> str | None:
@@ -363,14 +450,18 @@ def _short(text: str, n: int = 70) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
-def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int) -> tuple[str, str] | None:
-    """Return (failure_class, evidence) or None for healthy runs."""
+def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int,
+                     long_run_s: float | None = None) -> tuple[str, str] | None:
+    """Return (failure_class, evidence) or None for healthy (or tuner-pruned) runs.
+    long_run_s: duration of the longest FINISHED sibling, to tell a time limit from a manual kill."""
     status = s.status
+    if s.pruned or s.preempted or s.segment_of:
+        return None  # intended early stop, infrastructure event, or continued by a resumed run
     et, em = run.get("error_type"), run.get("error_message")
     et = et.strip() if isinstance(et, str) else ""
     em = em.strip() if isinstance(em, str) else ""
     at = f"@step {s.last_step}" if s.last_step is not None else "before first step"
-    prog = f"{s.n_steps}/{full_n} steps" if full_n else f"{s.n_steps} steps"
+    prog = f"{s.span}/{full_n} steps" if full_n else f"{s.span} steps"
 
     if et or em:
         cls = None
@@ -378,7 +469,8 @@ def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int
             cls = (et.lower() if et.lower() in FAILURE_CLASSES else None) or _classify_text(et)
         cls = cls or _classify_text(em)
         if cls is None:
-            cls = "crash"
+            cls = "killed" if status == "KILLED" and re.search(r"keyboardinterrupt|sigterm|sigint|cancel", et + em, re.I) \
+                else "crash"
         # curves contradicting the text: NaNs beat a generic crash message
         if cls == "crash" and s.first_nonfinite:
             cls = "nan_divergence"
@@ -394,10 +486,13 @@ def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int
     if "diverged" in s.tags and status in ("FAILED", "KILLED"):
         return "nan_divergence", f"{status} {at}; {s.reasons['diverged']}; no error tag"
     if status == "KILLED":
-        return "time_limit", (f"KILLED {at} ({prog}) after {fmt_duration(s.duration)}; "
-                              "no error tag, killed by scheduler (likely time limit)")
+        if s.duration and long_run_s and s.duration >= 0.8 * long_run_s:
+            return "time_limit", (f"KILLED {at} ({prog}) after {fmt_duration(s.duration)}, as long as the longest "
+                                  "runs; no error tag (likely time limit)")
+        return "killed", (f"KILLED {at} ({prog})" + (f" after {fmt_duration(s.duration)}" if s.duration else "")
+                          + "; no error info, cause unknown (manual stop or scheduler)")
     if status == "FAILED":
         if s.n_steps <= 2 and mem_hint:
             return "oom", f"FAILED {at} ({prog}), died at start with {mem_hint}; no error tag (likely OOM)"
-        return "crash", f"FAILED {at} ({prog}); no error tag"
+        return "crash", f"FAILED {at} ({prog}); no error info in tags (details may be in the run's artifacts)"
     return None
