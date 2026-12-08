@@ -323,7 +323,11 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         items = []
         for r in bad:
             typ, msg = error_info(r, gt_by_run.get(r["run_id"]))
-            cause = typ or (msg[:60] if msg else ("pruned" if is_pruned(r) else "no error recorded"))
+            cause = typ or (msg[:60] if msg else ("pruned" if is_pruned(r) else None))
+            g = gt_by_run.get(r["run_id"]) or {}
+            if not cause and g.get("exception_type"):   # ground truth, for the human-readable gold only
+                cause = f"{g['exception_type']} (not in tags; ground truth)"
+            cause = cause or "no error recorded"
             items.append(f"{r['run_name']} [{r['status']}: {cause}]")
         add("nonfinished", f"In experiment `{e}`, list every run {scope}, nested runs included, "
                            "with the cause of each.",
