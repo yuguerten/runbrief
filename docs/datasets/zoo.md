@@ -59,8 +59,11 @@ a deleted run's id). A sweep of 20 random composed seeds produced the counts bel
 
 ### Failures with minimal repro shapes
 
-Each row is a test in `test_known_baseline_gaps` (or a named test). It xfails while the gap
-exists and passes once it is fixed.
+Each row is a test in `test_known_baseline_gaps` (or a named test). These tests were xfails
+on main and are now strict assertions, because `feat/generalize-core` fixes every row except the
+50K-run `noise_level` case, which is still a reasoned xfail. **This branch needs
+generalize-core to pass. Merge order: core first, then zoo.** Merged, `test_zoo_invariants.py`
+gives 20 passed and 4 slow tests skipped.
 
 | Gap | Minimal shape | Output on main |
 |---|---|---|

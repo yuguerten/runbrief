@@ -73,8 +73,7 @@ def _gap_kwargs(tool, zoo, aliases):
 
 
 # Each row reproduces one gap seen on main (574e00e) with the smallest shape found by
-# check.minimize. The test passes when the gap is gone and xfails while it is present;
-# any *other* hard violation (crash, cap, UUID, ghost) still fails it.
+# check.minimize. Strict since feat/generalize-core fixed them: a regression fails.
 @pytest.mark.parametrize(("spec", "tool", "inv", "reason"), [
     (ZooSpec(), "list_experiments", "inv3", "experiment summary prints bare aliases"),
     (ZooSpec(), "compare", "inv3", "compare prints bare aliases"),
@@ -110,8 +109,7 @@ def test_known_baseline_gaps(tmp_path, spec, tool, inv, reason):
     else:
         matches = [f for f in failures if f.inv == inv]
     assert not [f for f in failures if f.inv in ("inv1", "inv2", "uuid", "ghost") and f not in matches]
-    if matches:
-        pytest.xfail(f"{reason}. {matches[0].detail}")
+    assert not matches, f"{reason}. {matches[0].detail}"
 
 
 def test_leaderboard_pairs_aliases_with_run_names(tmp_path):
@@ -135,8 +133,7 @@ def test_mlflow_parent_run_id_tag_is_lineage(tmp_path):
     child = next(r for r in zoo.runs if r.parent and r.parent_tags == ("mlflow.parentRunId",))
     alias = {rid: a for a, rid in view.aliases.items()}[child.run_id(zoo.spec.seed)]
     out = run_plan([Call("run", {"alias": alias})], db)[0].out
-    if "parent" not in out:
-        pytest.xfail("sync maps only lineage.parent to runs.parent_run_id; mlflow.parentRunId is ignored")
+    assert "parent" in out, "mlflow.parentRunId must map to runs.parent_run_id"
 
 
 def test_card_does_not_claim_no_metrics(tmp_path):
@@ -146,8 +143,7 @@ def test_card_does_not_claim_no_metrics(tmp_path):
     mirror_pipeline(zoo, db)
     alias = sorted(DBView.load(db).aliases, key=lambda a: int(a[1:]))[0]
     out = run_plan([Call("run", {"alias": alias})], db)[0].out
-    if "no metrics logged" in out:
-        pytest.xfail("digest card says 'no metrics logged' when no metric has a known direction")
+    assert "no metrics logged" not in out, out
 
 
 def test_default_metric_without_val_accuracy(tmp_path):
@@ -155,8 +151,7 @@ def test_default_metric_without_val_accuracy(tmp_path):
     db = tmp_path / "mirror.duckdb"
     mirror_pipeline(zoo, db)
     out = run_plan([Call("leaderboard", {"experiment": zoo.experiments[0]})], db)[0].out
-    if "not found" in out:
-        pytest.xfail("leaderboard default metric is hard-coded to val_accuracy")
+    assert "not found" not in out, out
 
 
 def test_mlflow_roundtrip_matches_direct_mirror(tmp_path):
@@ -210,9 +205,8 @@ def test_deleted_run_alias_after_resync(tmp_path):
     assert after.aliases[kept] == ids["e0-r2"]  # surviving aliases are stable
     res = run_plan([Call("run", {"alias": gone}), Call("compare", {"runs": [gone, kept]})], db)
     crashed = [r for r in res if r.error or "KeyError" in (r.out or "")]
-    if crashed:
-        pytest.xfail("run_aliases keeps deleted runs, so their alias resolves to a missing "
-                     f"run_id and the tool reports a KeyError: {crashed[0].out!r}")
+    assert not crashed, f"deleted run's alias must give a short message: {crashed[0].out!r}"
+    assert all(len(r.out) < 400 for r in res)
 
 
 @pytest.mark.slow
