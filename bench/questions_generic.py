@@ -565,7 +565,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         opts = sorted(pv for _, pv in means)
         add("param_effect", f"In experiment `{e}`, looking at FINISHED runs, which value of the parameter `{k}` gives "
                             f"the best (i.e. {sup}) mean `{m}` ({why})? The values used are: {', '.join(opts)}.",
-            "Give the parameter value only.",
+            "Give the parameter value only, written exactly as listed in the question.",
             {"type": "choice", "options": opts, "gold": best},
             f"{best} (means: " + ", ".join(f"{pv}={fmt_num(mv)}" for mv, pv in means) + ")",
             experiment=e, metric=m, direction=d, param=k, p_value=float(p))
