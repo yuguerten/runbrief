@@ -213,7 +213,16 @@ class Ctx:
     def aliases(self) -> dict[str, str]:
         if not self.has("run_aliases"):
             return {}
-        return dict(self.con.execute("select run_id, alias from run_aliases").fetchall())
+        live = set(self.runs.index)  # aliases of runs deleted in MLflow stay reserved, never shown
+        return {r: a for r, a in self.con.execute("select run_id, alias from run_aliases").fetchall() if r in live}
+
+    @functools.cached_property
+    def retired(self) -> set[str]:
+        """Aliases whose run was deleted in MLflow (numbering stays stable, the alias is not reused)."""
+        if not self.has("run_aliases"):
+            return set()
+        return {a.lower() for r, a in self.con.execute("select run_id, alias from run_aliases").fetchall()
+                if r not in self.runs.index}
 
     @functools.cached_property
     def by_alias(self) -> dict[str, str]:
@@ -395,6 +404,10 @@ class Ctx:
             return self.by_alias[low]
         if low.isdigit() and f"r{low}" in self.by_alias:
             return self.by_alias[f"r{low}"]
+        gone = labeled[1] if labeled else (f"r{low}" if low.isdigit() else low)
+        if gone in self.retired:
+            raise ToolError(f"Run {gone} was deleted in MLflow and is no longer in the mirror. "
+                            "Use leaderboard(experiment) to find current runs.")
         key = low.replace("-", "")
         if key in self.runs.index:
             return key
