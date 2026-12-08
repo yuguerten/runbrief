@@ -975,8 +975,9 @@ def _what_matters(ctx: Ctx, experiment, metric) -> str:
     weak = [r[1] for r in res if r[0] < 0.05]
     lines = table(["param", "R2", "effect"], [[c, f"{r2:.2f}", t] for r2, c, t in strong])
     foot = []
-    if weak:
-        foot.append("no clear effect (R2<0.05): " + ", ".join(weak))
+    if weak:  # strong rows come first: the weak list gets at most 8 names
+        foot.append(f"no clear effect (R2<0.05): " + ", ".join(weak[:8])
+                    + (f" (+{len(weak) - 8} more)" if len(weak) > 8 else ""))
     foot.append("R2: variance share explained by each param alone."
                 + (f" Noise ~{fmt(sigma)}." if sigma else ""))
     if not strong:
