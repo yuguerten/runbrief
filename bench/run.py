@@ -65,6 +65,10 @@ sys.path.insert(0, str(ROOT))
 from bench import grading, questions as Q  # noqa: E402
 
 RESULTS = ROOT / "bench" / "results"
+# Data is shared and not in git: a worktree has no data/, so fall back to the main checkout.
+DATA_ROOT = Path(os.environ.get("BENCH_DATA_ROOT") or
+                 (ROOT if (ROOT / "data").exists() else Path.home() / "fun" / "mlflow-agent-retrieval"))
+DEFAULT_DATASET = "lcbench"
 VENV_BIN = ROOT / ".venv" / "bin"
 OPENCODE = Path(os.environ.get("OPENCODE_BIN", Path.home() / ".opencode" / "bin" / "opencode"))
 CLAUDE = shutil.which("claude") or "claude"
@@ -106,7 +110,8 @@ exec {real} "$@"
 SANDBOX_ROOT = Path(os.environ.get("BENCH_SANDBOX", "/tmp/mar-bench"))
 
 
-def make_sandbox(arm: str, mlflow_db: Path, duck: Path) -> tuple[Path, Path, dict]:
+def make_sandbox(arm: str, mlflow_db: Path, duck: Path,
+                 runbrief_python: Path | None = None) -> tuple[Path, Path, dict]:
     """Return (base_dir, empty_cwd, server_spec). Caller removes base_dir.
 
     The base dir lives under /tmp/mar-bench (no project files nearby); `work/` is the agent cwd."""
@@ -128,7 +133,8 @@ def make_sandbox(arm: str, mlflow_db: Path, duck: Path) -> tuple[Path, Path, dic
         if Path(str(duck) + ".wal").exists():
             shutil.copy2(str(duck) + ".wal", str(dd) + ".wal")
         env["MAR_DUCKDB"] = str(dd)
-        spec = {"command": str(VENV_BIN / "python"), "args": ["-m", "mlflow_agent_retrieval.server"], "env": env}
+        spec = {"command": str(runbrief_python or VENV_BIN / "python"),
+                "args": ["-m", "mlflow_agent_retrieval.server"], "env": env}
     elif arm == "assistant_full":
         env["PATH"] = f"{VENV_BIN}:/usr/local/bin:/usr/bin:/bin"
         spec = {"command": None, "args": [], "env": env}
@@ -614,17 +620,32 @@ def done_keys(path: Path, retry_failed: bool) -> set:
                 d = json.loads(ln)
             except json.JSONDecodeError:
                 continue
-            if retry_failed and (d.get("timeout") or d.get("is_error") or d.get("rate_limited")):
+            if retry_failed and (d.get("timeout") or d.get("is_error") or d.get("rate_limited")
+                                 or d.get("server_unreachable")):
                 continue
             keys.add(d["key"])
     return keys
+
+
+def dataset_paths(name: str, data_root: Path = None) -> dict:
+    """mlflow.db, mirror.duckdb and question file of a dataset.
+
+    lcbench (default) keeps the historical layout: <root>/mlflow.db, <root>/data/mirror.duckdb,
+    bench/questions.json. Any other name: <root>/data/datasets/<name>/{mlflow.db,mirror.duckdb} and
+    bench/datasets/<name>/questions.json (written by bench.questions_generic)."""
+    root = Path(data_root or DATA_ROOT)
+    if name == DEFAULT_DATASET:
+        return {"mlflow_db": root / "mlflow.db", "duckdb": root / "data" / "mirror.duckdb", "qfile": Q.DEFAULT_OUT}
+    d = root / "data" / "datasets" / name
+    return {"mlflow_db": d / "mlflow.db", "duckdb": d / "mirror.duckdb",
+            "qfile": ROOT / "bench" / "datasets" / name / "questions.json"}
 
 
 def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     cli, model = agent.split(":", 1)
     prompt = PROBE_PROMPT if q is None else q.prompt()
     qid = "probe" if q is None else q.id
-    base, cwd, spec = make_sandbox(arm, args.mlflow_db, args.duckdb)
+    base, cwd, spec = make_sandbox(arm, args.mlflow_db, args.duckdb, getattr(args, "runbrief_python", None))
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
         if arm.startswith("assistant_"):
@@ -640,7 +661,8 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     tpath = tdir / f"{arm}__{cli}-{re.sub(r'[^A-Za-z0-9.-]+', '_', model)}__{qid}__{rep}.jsonl"
     tpath.write_text(raw)
     ans, found = grading.extract_answer(r["text"])
-    rec = {"key": cell_key(arm, agent, qid, rep), "arm": arm, "agent": agent, "cli": cli, "model": model,
+    rec = {"key": cell_key(arm, agent, qid, rep), "dataset": getattr(args, "dataset", DEFAULT_DATASET),
+           "arm": arm, "agent": agent, "cli": cli, "model": model,
            "qid": qid, "category": "probe" if q is None else q.category, "rep": rep, "started_at": started,
            "answer": ans, "answer_found": found, "gold": None if q is None else q.gold,
            "isolation_violations": isolation(r, arm), "cwd_files_after": leftovers,
@@ -648,6 +670,10 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     rec.update({k: v for k, v in r.items() if k not in ("text", "all_text")})
     rec["final_text"] = r["text"][-1500:]
     rec["rate_limited"] = rate_limited(r["text"][-400:] + "\n" + str(r.get("error") or ""))
+    # MCP arms: the agent never reached a tool of the server under test (e.g. the server started too
+    # slowly under load and the harness began without it). Infrastructure failure, retried by --retry-failed.
+    rec["server_unreachable"] = q is not None and arm in ("official", "runbrief") and not any(
+        str(n).startswith((f"mcp__{SERVER_NAME}__", f"{SERVER_NAME}_")) for n in (r.get("tool_names") or {}))
     rec["context_overflow"] = context_overflow(raw + "\n" + (r.get("stderr_tail") or "") + "\n" + str(r.get("error") or ""))
     if q is not None:
         g = grading.grade(ans, q.grader) if not (r["timeout"] or not ans) else \
@@ -670,9 +696,13 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--timeout", type=float, default=600, help="seconds per cell")
     ap.add_argument("--tag", default="main", help="results file bench/results/<tag>.jsonl")
-    ap.add_argument("--qfile", type=Path, default=Q.DEFAULT_OUT)
-    ap.add_argument("--mlflow-db", type=Path, default=ROOT / "mlflow.db")
-    ap.add_argument("--duckdb", type=Path, default=ROOT / "data" / "mirror.duckdb")
+    ap.add_argument("--dataset", default=DEFAULT_DATASET,
+                    help="lcbench (default) or a name under data/datasets/; sets --mlflow-db, --duckdb, --qfile")
+    ap.add_argument("--qfile", type=Path, default=None)
+    ap.add_argument("--mlflow-db", type=Path, default=None)
+    ap.add_argument("--duckdb", type=Path, default=None)
+    ap.add_argument("--runbrief-python", type=lambda p: Path(p).absolute(),
+                    help="Python from a different Runbrief checkout, paired with that checkout's mirror")
     ap.add_argument("--retry-failed", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="re-run the selected cells even if recorded (appends; the report keeps the last record)")
@@ -680,6 +710,11 @@ def main(argv=None):
     ap.add_argument("--probe", action="store_true", help="run the isolation probe instead of questions")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    for k, v in dataset_paths(a.dataset).items():   # explicit paths win over the dataset's
+        if getattr(a, k) is None:
+            setattr(a, k, v)
+    if not a.dry_run and not a.mlflow_db.exists():
+        sys.exit(f"dataset {a.dataset!r}: no MLflow store at {a.mlflow_db}")
 
     if a.probe:
         qs = [None]
@@ -694,6 +729,8 @@ def main(argv=None):
             qs = qs[: a.limit]
     arms, agents = a.arms.split(","), a.agents.split(",")
     arms = ["runbrief" if x == "ours" else x for x in arms]
+    if "runbrief" in arms and a.runbrief_python and not os.access(a.runbrief_python, os.X_OK) and not a.dry_run:
+        sys.exit(f"runbrief Python is not executable: {a.runbrief_python}")
     if "runbrief" in arms and not a.duckdb.exists() and not a.dry_run:
         sys.exit(f"arm 'runbrief' needs {a.duckdb} (run sync + digest first)")
     RESULTS.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,574 @@
+[
+ {
+  "id": "q01",
+  "category": "best",
+  "question": "In experiment `vlm/sft-llava-style`, which FINISHED run has the lowest value of metric `eval/loss` (lower is better)? Consider every finished run that logged `eval/loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft"
+   ],
+   "vocab": [
+    "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
+   ],
+   "aliases": {
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "metric": "eval/loss",
+   "direction": "min",
+   "value": 1.016484735585574
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q02",
+  "category": "best",
+  "question": "In experiment `vlm/pretrain-projector`, which FINISHED run has the lowest value of metric `eval/loss` (lower is better)? Consider every finished run that logged `eval/loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "placid-cat-515"
+   ],
+   "vocab": [
+    "calm-seal-417",
+    "caring-shad-482",
+    "gaudy-moth-198",
+    "indecisive-snake-344",
+    "placid-cat-515",
+    "rogue-shark-54",
+    "suave-sloth-817",
+    "whimsical-crab-224",
+    "whimsical-hen-211"
+   ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "placid-cat-515",
+  "meta": {
+   "experiment": "vlm/pretrain-projector",
+   "metric": "eval/loss",
+   "direction": "min",
+   "value": 2.296800154153977
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q03",
+  "category": "topk",
+  "question": "In experiment `vlm/sft-llava-style`, list the 3 FINISHED runs with the highest values of metric `eval/gqa_acc` (higher is better). Consider every finished run that logged `eval/gqa_acc`, nested runs included.",
+  "fmt": "Give a comma-separated list of 3 run names, best first.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
+   ],
+   "vocab": [
+    "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
+   ],
+   "aliases": {
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft, llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont, llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "metric": "eval/gqa_acc",
+   "direction": "max",
+   "values": [
+    63.67628725788088,
+    62.658953211106464,
+    62.22882190129923
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q04",
+  "category": "nonfinished",
+  "question": "In experiment `vlm/pretrain-projector`, list every run whose status is not FINISHED (failed, killed, still running, ...), nested runs included, with the cause of each (say `preempted` for a run whose job was preempted).",
+  "fmt": "Give one item per run, separated by semicolons, as `run name: cause`, e.g. `ANSWER: bold-cat-123: ValueError (NaN in input); calm-dog-7: killed`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "calm-seal-417",
+    "indecisive-snake-344"
+   ],
+   "vocab": [
+    "calm-seal-417",
+    "caring-shad-482",
+    "gaudy-moth-198",
+    "indecisive-snake-344",
+    "placid-cat-515",
+    "rogue-shark-54",
+    "suave-sloth-817",
+    "whimsical-crab-224",
+    "whimsical-hen-211"
+   ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
+   "mode": "f1",
+   "threshold": 1.0,
+   "require": [
+    [
+     "preempt"
+    ]
+   ]
+  },
+  "gold": "calm-seal-417 [KILLED: preempted: no error recorded]; indecisive-snake-344 [FAILED: nccl: no error recorded]",
+  "meta": {
+   "experiment": "vlm/pretrain-projector",
+   "n": 2,
+   "preempted": [
+    "calm-seal-417"
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q05",
+  "category": "diagnose",
+  "question": "Run `llava-vicuna13b-clip336-r336-lr2e-5-665k` in experiment `vlm/sft-llava-style` has status FAILED. Why did it fail? Name the exception type and the key part of the error message.",
+  "fmt": "Give the exception type followed by a short reason, e.g. `ANSWER: ValueError: input contains NaN`.",
+  "grader": {
+   "type": "keywords",
+   "groups": [
+    [
+     "DistBackendError",
+     "dist backend",
+     "dist backend error",
+     "torch.distributed.DistBackendError"
+    ],
+    [
+     "rank",
+     "watchdog",
+     "caught",
+     "collective",
+     "operation",
+     "timeout",
+     "worknccl",
+     "seqnum"
+    ]
+   ],
+   "judge": true
+  },
+  "gold": "torch.distributed.DistBackendError: [Rank 11] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=58090, OpType=ALLREDUCE, NumelIn=12582912, NumelOut=12582912, Timeout(ms)=1800000) ran for 1800094 milliseconds before timing out.",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "run_id": "79cf90b230574362b5228fa10008863e",
+   "error_type": "torch.distributed.DistBackendError"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q06",
+  "category": "diagnose",
+  "question": "Run `llava-vicuna7b-clip336-r336-lr2e-4-665k` in experiment `vlm/sft-llava-style` has status FAILED. Why did it fail? Name the exception type and the key part of the error message.",
+  "fmt": "Give the exception type followed by a short reason, e.g. `ANSWER: ValueError: input contains NaN`.",
+  "grader": {
+   "type": "keywords",
+   "groups": [
+    [
+     "FloatingPointError",
+     "floating point",
+     "floating point error"
+    ],
+    [
+     "loss",
+     "step",
+     "stopping",
+     "training",
+     "grad_norm"
+    ]
+   ],
+   "judge": true
+  },
+  "gold": "FloatingPointError: Loss is nan at step 3224, stopping training (grad_norm=inf).",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "run_id": "8f2a6bfc16d9415083c693074c77cb4f",
+   "error_type": "FloatingPointError"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q07",
+  "category": "compare",
+  "question": "In experiment `vlm/sft-llava-style`, compare runs `llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2` and `llava-vicuna7b-siglip384-r384-lr2e-5-665k` on metric `eval/loss` (lower is better). Which of the two is better?",
+  "fmt": "Give the run name of the better run only.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2"
+   ],
+   "vocab": [
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
+   ],
+   "aliases": {
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2 (llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2=1.082, llava-vicuna7b-siglip384-r384-lr2e-5-665k=1.129)",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "metric": "eval/loss",
+   "direction": "min"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q08",
+  "category": "count_status",
+  "question": "Across ALL experiments on this tracking server, how many runs have status FAILED? Count nested (child) runs too.",
+  "fmt": "Give the number only, e.g. `ANSWER: 17`.",
+  "grader": {
+   "type": "numeric",
+   "value": 4,
+   "abs_tol": 0
+  },
+  "gold": "4",
+  "meta": {
+   "status": "FAILED",
+   "by_experiment": {
+    "vlm/lora-ablation": 0,
+    "vlm/pretrain-projector": 1,
+    "vlm/sft-llava-style": 3
+   }
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q09",
+  "category": "notes",
+  "question": "Has anyone tried \"longer training\"? Look in the free-text run notes. If so, which run?",
+  "fmt": "Give the run name(s), comma-separated, or `none`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-7b-lora-r256-lr5e-4-ep3"
+   ],
+   "vocab": [
+    "calm-seal-417",
+    "caring-shad-482",
+    "gaudy-moth-198",
+    "indecisive-snake-344",
+    "llava-7b-lora-r128-lr1e-4",
+    "llava-7b-lora-r128-lr2e-4",
+    "llava-7b-lora-r128-lr2e-4-ep3",
+    "llava-7b-lora-r16-lr2e-4",
+    "llava-7b-lora-r256-lr2e-4",
+    "llava-7b-lora-r256-lr5e-4-ep3",
+    "llava-7b-lora-r32-lr2e-4",
+    "llava-7b-lora-r64-lr1e-4",
+    "llava-7b-lora-r64-lr2e-4",
+    "llava-7b-lora-r64-lr2e-4-seed7",
+    "llava-7b-lora-r64-lr5e-4",
+    "llava-7b-lora-r8-lr2e-4",
+    "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r336-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "placid-cat-515",
+    "rogue-shark-54",
+    "suave-sloth-817",
+    "whimsical-crab-224",
+    "whimsical-hen-211"
+   ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482",
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r27": "llava-7b-lora-r8-lr2e-4",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r29": "llava-7b-lora-r16-lr2e-4",
+    "r30": "llava-7b-lora-r32-lr2e-4",
+    "r31": "llava-7b-lora-r64-lr2e-4",
+    "r32": "llava-7b-lora-r128-lr2e-4",
+    "r33": "llava-7b-lora-r256-lr2e-4",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k",
+    "r35": "llava-7b-lora-r64-lr1e-4",
+    "r36": "llava-7b-lora-r64-lr5e-4",
+    "r37": "llava-7b-lora-r128-lr1e-4",
+    "r38": "llava-7b-lora-r256-lr5e-4-ep3",
+    "r39": "llava-7b-lora-r128-lr2e-4-ep3",
+    "r40": "llava-7b-lora-r64-lr2e-4-seed7",
+    "r41": "llava-7b-lora-r128-lr2e-4-ep3"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-7b-lora-r256-lr5e-4-ep3",
+  "meta": {
+   "experiment": "vlm/lora-ablation",
+   "phrase": "longer training",
+   "note": "3 epochs at r=256, lr 5e-4: does more capacity + longer training keep helping MMMU?"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q10",
+  "category": "best",
+  "question": "In experiment `vlm/lora-ablation`, which FINISHED run has the highest value of metric `eval/mmmu_acc` (higher is better)? Consider every finished run that logged `eval/mmmu_acc`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-7b-lora-r64-lr2e-4-seed7"
+   ],
+   "vocab": [
+    "llava-7b-lora-r128-lr1e-4",
+    "llava-7b-lora-r128-lr2e-4",
+    "llava-7b-lora-r128-lr2e-4-ep3",
+    "llava-7b-lora-r16-lr2e-4",
+    "llava-7b-lora-r256-lr2e-4",
+    "llava-7b-lora-r256-lr5e-4-ep3",
+    "llava-7b-lora-r32-lr2e-4",
+    "llava-7b-lora-r64-lr1e-4",
+    "llava-7b-lora-r64-lr2e-4",
+    "llava-7b-lora-r64-lr2e-4-seed7",
+    "llava-7b-lora-r64-lr5e-4",
+    "llava-7b-lora-r8-lr2e-4"
+   ],
+   "aliases": {
+    "r27": "llava-7b-lora-r8-lr2e-4",
+    "r29": "llava-7b-lora-r16-lr2e-4",
+    "r30": "llava-7b-lora-r32-lr2e-4",
+    "r31": "llava-7b-lora-r64-lr2e-4",
+    "r32": "llava-7b-lora-r128-lr2e-4",
+    "r33": "llava-7b-lora-r256-lr2e-4",
+    "r35": "llava-7b-lora-r64-lr1e-4",
+    "r36": "llava-7b-lora-r64-lr5e-4",
+    "r37": "llava-7b-lora-r128-lr1e-4",
+    "r38": "llava-7b-lora-r256-lr5e-4-ep3",
+    "r39": "llava-7b-lora-r128-lr2e-4-ep3",
+    "r40": "llava-7b-lora-r64-lr2e-4-seed7",
+    "r41": "llava-7b-lora-r128-lr2e-4-ep3"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-7b-lora-r64-lr2e-4-seed7",
+  "meta": {
+   "experiment": "vlm/lora-ablation",
+   "metric": "eval/mmmu_acc",
+   "direction": "max",
+   "value": 34.61919527092144
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q11",
+  "category": "compare",
+  "question": "In experiment `vlm/sft-llava-style`, compare runs `llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft` and `llava-vicuna7b-clip336-r448-lr2e-5-665k` on metric `eval/mmmu_acc` (higher is better). Which of the two is better?",
+  "fmt": "Give the run name of the better run only.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft"
+   ],
+   "vocab": [
+    "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "llava-vicuna7b-clip336-r448-lr2e-5-665k"
+   ],
+   "aliases": {
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft (llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft=36.85, llava-vicuna7b-clip336-r448-lr2e-5-665k=34.13)",
+  "meta": {
+   "experiment": "vlm/sft-llava-style",
+   "metric": "eval/mmmu_acc",
+   "direction": "max"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q12",
+  "category": "topk",
+  "question": "In experiment `vlm/pretrain-projector`, list the 3 FINISHED runs with the lowest values of metric `train/loss` (lower is better). Consider every finished run that logged `train/loss`, nested runs included.",
+  "fmt": "Give a comma-separated list of 3 run names, best first.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "placid-cat-515",
+    "whimsical-hen-211",
+    "rogue-shark-54"
+   ],
+   "vocab": [
+    "calm-seal-417",
+    "caring-shad-482",
+    "gaudy-moth-198",
+    "indecisive-snake-344",
+    "placid-cat-515",
+    "rogue-shark-54",
+    "suave-sloth-817",
+    "whimsical-crab-224",
+    "whimsical-hen-211"
+   ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "placid-cat-515, whimsical-hen-211, rogue-shark-54",
+  "meta": {
+   "experiment": "vlm/pretrain-projector",
+   "metric": "train/loss",
+   "direction": "min",
+   "values": [
+    2.298652055245864,
+    2.3668128302369347,
+    2.392432842760068
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ }
+]

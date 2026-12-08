@@ -61,7 +61,8 @@ def load(tags):
             overflow = int(bool(r.get("context_overflow")) or any(
                 s in err for s in ("ContextOverflow", "maximum context length", "context_length")))
             rows.append(dict(
-                tag=tag, source_tag=tag, cell=r["key"].split("|", 1)[1], harness=r.get("cli", ""), model=r.get("model", ""), agent=r["agent"], arm=arm,
+                tag=tag, source_tag=tag, dataset=r.get("dataset", "lcbench"),
+                cell=r["key"].split("|", 1)[1], harness=r.get("cli", ""), model=r.get("model", ""), agent=r["agent"], arm=arm,
                 qid=r["qid"], category=r.get("category", ""), correct=int(bool(g.get("correct"))),
                 score=float(g.get("score") or 0), tok_in=t.get("input", 0) or 0,
                 tok_uncached=t.get("input_uncached", 0) or 0, tok_out=t.get("output", 0) or 0,
@@ -118,31 +119,32 @@ def build(rows, out: Path, tag: str, unscored_note=""):
     # ---------------- Results (raw, one row per cell) ----------------
     res = wb.active
     res.title = "Results"
-    cols = ["tag", "harness", "model", "agent", "arm", "qid", "category", "correct", "score",
+    cols = ["tag", "dataset", "harness", "model", "agent", "arm", "qid", "category", "correct", "score",
             "tokens_in", "tokens_in_uncached", "tokens_out", "tokens_total", "tool_calls", "wall_s",
             "cost_usd", "context_overflow", "error", "timeout", "isolation", "answer", "gold", "source_tag"]
     res.append(cols)
     style_header(res, 1, len(cols))
     for r in sorted(rows, key=lambda r: (r["tag"], r["agent"], r["qid"], r["arm"])):
-        res.append([r["tag"], r["harness"], r["model"], r["agent"], r["arm"], r["qid"], r["category"],
+        res.append([r["tag"], r["dataset"], r["harness"], r["model"], r["agent"], r["arm"], r["qid"], r["category"],
                     r["correct"], r["score"], r["tok_in"], r["tok_uncached"], r["tok_out"], r["tok_total"],
                     r["tool_calls"], r["wall_s"], r["cost"], r["overflow"], r["error"], r["timeout"],
                     r["isolation"], r["answer"], r["gold"], r["source_tag"]])
     n = max(res.max_row, 2)
     for row in res.iter_rows(min_row=2, max_row=n):
-        for c in (9,): row[c - 1].number_format = "0.00"
-        for c in (10, 11, 12, 13): row[c - 1].number_format = "#,##0"
-        row[14].number_format = "0.0"
-        row[15].number_format = "$0.000"
+        for c in (10,): row[c - 1].number_format = "0.00"
+        for c in (11, 12, 13, 14): row[c - 1].number_format = "#,##0"
+        row[15].number_format = "0.0"
+        row[16].number_format = "$0.000"
     res.freeze_panes = "A2"
     res.auto_filter.ref = f"A1:{get_column_letter(len(cols))}{n}"
-    widths(res, [12, 10, 34, 44, 10, 6, 10, 8, 7, 11, 11, 10, 11, 9, 8, 9, 9, 7, 8, 15, 40, 40, 20])
+    widths(res, [12, 18, 10, 34, 44, 10, 6, 10, 8, 7, 11, 11, 10, 11, 9, 8, 9, 9, 7, 8, 15, 40, 40, 20])
 
     def rng(col):  # absolute range over Results data for a column name
         L = get_column_letter(cols.index(col) + 1)
         return f"Results!${L}$2:${L}${n}"
 
-    TAG, AGENT, ARM, QID, CAT = rng("tag"), rng("agent"), rng("arm"), rng("qid"), rng("category")
+    TAG, AGENT, ARM, QID, CAT, DATASET = (rng("tag"), rng("agent"), rng("arm"), rng("qid"),
+                                          rng("category"), rng("dataset"))
 
     # ---------------- Leaderboard ----------------
     from openpyxl.chart.label import DataLabelList
@@ -297,7 +299,7 @@ def build(rows, out: Path, tag: str, unscored_note=""):
                      "Ratio above 1x means runbrief used fewer tokens.").font = Font(name=FONT, size=9, italic=True, color=INK2)
     if unscored_note:
         text = unscored_note.replace('"', '""')
-        lb.cell(note + 1, 1, f'=IF({TAG_CELL}="runbrief_v2","{text}","")').font = Font(
+        lb.cell(note + 1, 1, f'=IF(OR({TAG_CELL}="runbrief_v2",{TAG_CELL}="generic_v2"),"{text}","")').font = Font(
             name=FONT, size=9, italic=True, color=INK2)
     lb.freeze_panes = lb.cell(first, 1)
     lb.page_setup.orientation = "landscape"
@@ -342,15 +344,16 @@ def build(rows, out: Path, tag: str, unscored_note=""):
     # ---------------- Paired ----------------
     pr = wb.create_sheet("Paired", 1)
     phdr = ["tag", "agent", "qid", "category", "runbrief correct", "official correct", "winner",
-            "runbrief tokens", "official tokens", "token ratio", "ln(ratio)"]
+            "runbrief tokens", "official tokens", "token ratio", "ln(ratio)", "dataset"]
     pr.append(phdr)
     style_header(pr, 1, len(phdr))
     keyset = {}
     for r in rows:
-        keyset.setdefault((r["tag"], r["agent"], r["qid"]), {})[r["arm"]] = r["category"]
-    pairs = sorted(k + (v["runbrief"],) for k, v in keyset.items() if set(ARMS) <= set(v))
-    for i, (tg, agent, qid, cat) in enumerate(pairs, start=2):
-        c = lambda arm: f'{TAG},A{i},{AGENT},B{i},{QID},C{i},{ARM},"{arm}"'
+        keyset.setdefault((r["tag"], r["dataset"], r["agent"], r["qid"]), {})[r["arm"]] = r["category"]
+    pairs = sorted((tg, agent, qid, v["runbrief"], dataset)
+                   for (tg, dataset, agent, qid), v in keyset.items() if set(ARMS) <= set(v))
+    for i, (tg, agent, qid, cat, dataset) in enumerate(pairs, start=2):
+        c = lambda arm: f'{TAG},A{i},{DATASET},L{i},{AGENT},B{i},{QID},C{i},{ARM},"{arm}"'
         pr.append([tg, agent, qid, cat,
                    f"=AVERAGEIFS({rng('correct')},{c('runbrief')})",
                    f"=AVERAGEIFS({rng('correct')},{c('official')})",
@@ -358,12 +361,12 @@ def build(rows, out: Path, tag: str, unscored_note=""):
                    f"=AVERAGEIFS({rng('tokens_total')},{c('runbrief')})",
                    f"=AVERAGEIFS({rng('tokens_total')},{c('official')})",
                    f"=IFERROR(I{i}/H{i},\"\")",
-                   f"=IFERROR(LN(J{i}),\"\")"])
+                   f"=IFERROR(LN(J{i}),\"\")", dataset])
         for col, fmt in {8: "#,##0", 9: "#,##0", 10: '0.0"x"', 11: "0.00"}.items():
             pr.cell(i, col).number_format = fmt
     pn = max(pr.max_row, 2)
     pr.freeze_panes = "A2"
-    widths(pr, [12, 44, 6, 10, 10, 10, 10, 12, 12, 11, 9])
+    widths(pr, [12, 44, 6, 10, 10, 10, 10, 12, 12, 11, 9, 18])
 
     # ---------------- Stats ----------------
     st = wb.create_sheet("Stats", 1)
@@ -423,13 +426,14 @@ def build(rows, out: Path, tag: str, unscored_note=""):
     nt = wb.create_sheet("Notes")
     notes = [
         ("What this is", "Head-to-head benchmark: the same agent and question answered with runbrief's MCP server vs MLflow's official MCP server (MLFLOW_MCP_TOOLS=experiments,runs)."),
+        ("Dataset aggregation", "Leaderboard scores combine the matched questions from all datasets in the selected version. The Results and Paired sheets identify each dataset separately."),
         ("Data", "900 LCBench runs replayed into MLflow (6 experiments) with injected failures; questions auto-graded against gold answers (bench/questions.py)."),
         ("Source files", "bench/results/<tag>.jsonl, one JSON line per cell; transcripts in bench/results/transcripts/. Re-export: uv run --with openpyxl python -m bench.export_xlsx"),
         ("Tokens", "Per cell: input (including cached prompt tokens) + output, as reported by each CLI. Harnesses count differently, so compare arms within a model, not across harnesses."),
         ("Token ratio", "official mean tokens / runbrief mean tokens; above 1 means runbrief used fewer. The Stats sheet also gives the geometric mean over paired questions."),
         ("Context overflow", "Cells whose error mentions ContextOverflow / maximum context length. A cell can overflow and still be graded correct if the answer came first."),
         ("Isolation", "Each cell runs in an empty temp dir with throwaway DB copies and only the MCP server under test. 'NOT GUARANTEED' = the harness could read local files (e.g. an always-on shell)."),
-        ("V2 model coverage", "The v2 leaderboard combines the original rerun and the Albert model benchmark. Results shows each record's source tag."),
+        ("V2 model coverage", "The generic v2 leaderboard combines GPT-6 Luna and DeepSeek Runbrief reruns with saved matching official results. Results includes each dataset and source tag."),
         ("Official v2 baseline", "V2 rows sourced from leaderboard reuse the matching original official results. The Albert benchmark ran both servers."),
         ("Run names", "Runbrief v2 shows the MLflow run name in a separate leaderboard column alongside its alias."),
         ("Provider quota", "Quota failures are excluded from accuracy and mean tokens. The v2 leaderboard identifies unscored models."),
@@ -470,6 +474,17 @@ def main():
         unavailable = {r["agent"] for r in attempts} - {r["agent"] for r in attempts if r["tool_calls"]}
         if unavailable:
             unscored.append(f"{len(unavailable)} OpenCode-hosted free models (no MCP calls)")
+    if "generic_v2" in a.tags:
+        attempts = []
+        for path in RESULTS.glob("generic_rerun_*.jsonl"):
+            for line in path.read_text().splitlines():
+                if line.strip():
+                    record = json.loads(line)
+                    if record.get("rate_limited"):
+                        attempts.append(record.get("agent", "unknown"))
+        if attempts:
+            names = ", ".join(sorted(set(attempts)))
+            unscored.append(f"{names} (Albert API daily token limit; attempts excluded)")
     unscored_note = "Unscored in v2: " + "; ".join(unscored) if unscored else ""
 
     rows = attach_official_baseline(load(a.tags))
