@@ -67,14 +67,14 @@ def test_leaderboard_only_varying_params_and_order(db):
     out = T.leaderboard("toyA", k=5, db=db)
     lines = out.split("\n")
     assert "learning_rate" in lines[1] and "optimizer" not in out
-    assert lines[1].split()[:4] == ["alias", "final", "best", "run_name"]
+    assert lines[1].split()[:3] == ["run", "final", "best"]
     con = duckdb.connect(str(db), read_only=True)
     with con:
         names = dict(con.execute("select alias, run_name from run_aliases join runs using (run_id)").fetchall())
     for line in lines[2:7]:
-        alias, _, _, name, *_ = line.split()
-        assert name == names[alias]
-    vals = [float(l.split()[1]) for l in lines[2:7]]
+        alias, name, *_ = line.split()
+        assert name == f"({names[alias]})"
+    vals = [float(l.split()[2]) for l in lines[2:7]]
     assert vals == sorted(vals, reverse=True)
     assert "(+4 more runs, use k=9)" in out
 
@@ -82,7 +82,7 @@ def test_leaderboard_only_varying_params_and_order(db):
 def test_leaderboard_lower_is_better(db):
     out = T.leaderboard("toyA", metric="val_cross_entropy", k=3, db=db)
     assert "lower is better" in out
-    vals = [float(l.split()[1]) for l in out.split("\n")[2:5]]
+    vals = [float(l.split()[2]) for l in out.split("\n")[2:5]]
     assert vals == sorted(vals)
 
 
@@ -117,7 +117,7 @@ def test_compare_accepts_uuid_prints_alias(db, ids):
 
 def test_run_card_and_config(db, ids):
     out = T.run(ids["r6"], db=db)
-    assert out.startswith("r6 ·") and "learning_rate=0.5" in out and "nan_divergence" in out
+    assert out.startswith("r6 (cfg-5) ·") and "learning_rate=0.5" in out and "nan_divergence" in out
     assert "optimizer=sgd" in out  # full config, constants included
 
 
@@ -218,9 +218,9 @@ def test_mcp_wiring(db, monkeypatch):
         return res
     res = asyncio.run(go())
     text = res.content[0].text if hasattr(res, "content") else str(res)
-    assert "compare r3 vs r4" in text
+    assert "compare r3 (cfg-2) vs r4 (cfg-3)" in text
 
 
-def test_run_names_in_notes_become_aliases(db):
-    assert "after r2" in T.run("r7", db=db)
-    assert "after r2" in T.search_notes("higher lr", db=db)
+def test_run_names_in_notes_are_preserved(db):
+    assert "after cfg-1" in T.run("r7", db=db)
+    assert "after cfg-1" in T.search_notes("higher lr", db=db)

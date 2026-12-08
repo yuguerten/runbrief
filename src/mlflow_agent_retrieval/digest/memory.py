@@ -158,14 +158,15 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                          "(pass metric=..., or set experiment tag runbrief.primary_metric)"))
     elif not primary:
         lines.append((0, "primary metric: none inferred (set experiment tag runbrief.primary_metric)"))
+    late: list[tuple[int, str]] = []  # rendered after best / importance / failures
     if studies:
-        lines.append((1, "structure: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
+        late.append((1, "structure: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
     if metrics and len(metrics) > 12:
-        lines.append((4, f"metrics ({len(metrics)}): " + fmt_metric_list(metrics, 8)))
+        late.append((4, f"metrics ({len(metrics)}): " + fmt_metric_list(metrics, 8)))
     if preempted:
-        lines.append((2, f"preempted: {preempted} run{'s' if preempted > 1 else ''} (infrastructure, not model failures)"))
+        late.append((2, f"preempted: {preempted} run{'s' if preempted > 1 else ''} (infrastructure, not model failures)"))
     if pruned:
-        lines.append((2, f"pruned by tuner: {pruned} run{'s' if pruned > 1 else ''} (intended early stops, not failures)"))
+        late.append((2, f"pruned by tuner: {pruned} run{'s' if pruned > 1 else ''} (intended early stops, not failures)"))
 
     vary = varying_params(ptab)
     fin_ids = [r for r in runs.loc[runs["status"] == "FINISHED", "run_id"] if pd.notna(final.get(r))]
@@ -175,7 +176,10 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
     if fin_ids:
         f = final.reindex(fin_ids).astype(float).sort_values(ascending=d < 0)
         b = f.index[0]
-        cfg = ", ".join(f"{pname(c)} {fmt_value(ptab.at[b, c])}" for c in vary if c in ptab.columns)
+        irank = {c: i for i, (c, _, _) in enumerate(imp)}
+        shown_c = sorted((c for c in vary if c in ptab.columns), key=lambda c: irank.get(c, len(irank)))
+        cfg = ", ".join(f"{pname(c)} {fmt_value(ptab.at[b, c])}" for c in shown_c[:6]) + \
+            (f" +{len(shown_c) - 6} more" if len(shown_c) > 6 else "")
         lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({dtxt}; {cfg}); "
                          f"median {sig(f.median())} over {len(f)} FINISHED"))
         top_ids = list(f.index[: max(5, len(f) // 10)])  # top 10% (at least 5)
@@ -209,6 +213,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
             parts.append(f"{len(rs)} {cls} [{ex}]" + (f": {pat}" if pat else ""))
         lines.append((1, "failures: " + "; ".join(parts)))
 
+    lines += late
     tc = Counter(t for ts in tags.values() for t in ts)
     if tc:
         lines.append((3, "shapes: " + ", ".join(f"{n} {k}" for k, n in tc.most_common(7))))

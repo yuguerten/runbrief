@@ -22,8 +22,13 @@ import pandas as pd
 import tiktoken
 
 from mlflow_agent_retrieval import config
+from mlflow_agent_retrieval.digest.cards import ident as _ident
+from mlflow_agent_retrieval.digest.groups import REPEAT_PARAM
+from mlflow_agent_retrieval.digest.metrics import fmt_metric_list, infer_metrics, name_direction
 
-PRIMARY = "val_accuracy"
+# Kept for backward compatibility: metric parameters now default to None = the experiment's primary metric
+# (experiment_metrics, written by the digest), never to a hard-coded name.
+PRIMARY = None
 BUDGETS = {
     "list_experiments": 400,
     "overview": 250,
@@ -36,7 +41,7 @@ BUDGETS = {
     "search_notes": 300,
 }
 STATUSES = ("FINISHED", "FAILED", "KILLED", "RUNNING")
-KEY_METRICS = ("val_accuracy", "test_accuracy", "val_cross_entropy", "loss")
+MAX_NOISE_RUNS = 1500  # pairwise noise estimate is O(n^2): sample above this
 MAX_K = 50
 MAX_POINTS = 20
 MAX_COMPARE = 6
@@ -166,8 +171,11 @@ def one_line(text, budget: int = 15) -> str:
 
 
 def lower_is_better(metric: str) -> bool:
-    m = metric.lower()
-    return any(s in m for s in ("loss", "cross_entropy", "error", "mse", "mae", "rmse"))
+    """Name-only fallback; tools use Ctx.direction(experiment, metric)."""
+    return name_direction(metric)[0] < 0
+
+
+DIR_TEXT = {1: "higher is better", -1: "lower is better", 0: "direction unknown"}
 
 
 def did_you_mean(word: str, options, n: int = 3) -> list[str]:
@@ -212,6 +220,7 @@ class Ctx:
         return {a.lower(): r for r, a in self.aliases.items()}
 
     def alias(self, run_id) -> str:
+        """Bare alias (internal use: always print `ident`)."""
         if run_id is None or (isinstance(run_id, float) and math.isnan(run_id)):
             return "-"
         a = self.aliases.get(run_id)
@@ -221,21 +230,116 @@ class Ctx:
             return str(self.runs.at[run_id, "run_name"])
         return "<unknown run>"
 
-    def link_names(self, text: str, exp: str) -> str:
-        """Replace run names (cfg-12) in free text with aliases of that experiment's runs."""
-        er = self.runs[self.runs["experiment_name"] == exp]
-        names = {str(n).lower(): r for r, n in er["run_name"].items()}
-
-        def rep(m):
-            r = names.get(m.group(0).lower())
-            return f"{self.alias(r)}" if r and r in self.aliases else m.group(0)
-        return re.sub(r"\bcfg-\d+\b", rep, text)
+    def ident(self, run_id) -> str:
+        """The run identity printed everywhere: `r12 (run_name)`. Before the digest: the run name."""
+        if run_id is None or (isinstance(run_id, float) and math.isnan(run_id)):
+            return "-"
+        a = self.aliases.get(run_id)
+        name = self.runs.at[run_id, "run_name"] if run_id in self.runs.index else None
+        if a:
+            return _ident(a, name)
+        if run_id in self.runs.index:
+            return " ".join(str(name).split()) if isinstance(name, str) and name.strip() else "<unnamed run>"
+        return "<unknown run>"
 
     def sanitize(self, text: str) -> str:
+        """Run ids in free text become identities; any other UUID-like string is masked."""
         def rep(m):
             key = m.group(0).lower().replace("-", "")
-            return self.aliases.get(key) or "<run>"
+            return self.ident(key) if key in self.runs.index else "<run>"
         return _UUID_RE.sub(rep, text)
+
+    # ---- hierarchy ---------------------------------------------------------------------
+    @functools.cached_property
+    def groups(self) -> pd.DataFrame:
+        """run_id -> kind (sweep/trial/repeats/repeat/segment), group_run_id, n_children, detail."""
+        if not self.has("run_groups"):
+            return pd.DataFrame(columns=["kind", "group_run_id", "n_children", "detail"])
+        return self.df("select * from run_groups").set_index("run_id")
+
+    def candidates(self, exp, status=None):
+        runs = self.exp_runs(exp, status)
+        excluded = self.groups.index[self.groups["kind"].isin(["sweep", "repeat", "segment"])]
+        return runs.loc[~runs.index.isin(excluded)]
+
+    def role(self, rid) -> str:
+        g = self.groups
+        return str(g.at[rid, "kind"]) if rid in g.index else "run"
+
+    def competes(self, rid) -> bool:
+        return self.role(rid) in ("run", "trial", "repeats")
+
+    def children(self, rid) -> list[str]:
+        g = self.groups
+        return list(g.index[(g["group_run_id"] == rid) & g["kind"].isin(["trial", "repeat"])])
+
+    # ---- metric semantics ----------------------------------------------------------------
+    def semantics(self, exp: str) -> pd.DataFrame:
+        """metric -> direction (up/down/unknown), role, reason for one experiment."""
+        cache = self.__dict__.setdefault("_sem", {})
+        if exp in cache:
+            return cache[exp]
+        eid = self.runs.loc[self.runs["experiment_name"] == exp, "experiment_id"]
+        eid = str(eid.iloc[0]) if len(eid) else None
+        df = None
+        if self.has("experiment_metrics") and eid is not None:
+            df = self.df("select metric, direction, role, reason from experiment_metrics where experiment_id = ?",
+                         [eid]).set_index("metric")
+        if df is None or df.empty:  # digest not run yet: infer on the fly from metric names
+            keys = {}
+            if self.has("metrics_latest"):
+                for r, k in self.con.execute(
+                        "select run_id, key from metrics_latest where run_id in (select unnest(?))",
+                        [list(self.exp_runs(exp).index)]).fetchall():
+                    keys.setdefault(r, set()).add(k)
+            tags = dict(self.con.execute("select key, value from experiment_tags where experiment_id = ?",
+                                        [eid]).fetchall()) if self.has("experiment_tags") else {}
+            em = infer_metrics(keys, tags=tags)
+            df = pd.DataFrame([(m, i.direction_word, i.role, i.reason) for m, i in em.infos.items()],
+                              columns=["metric", "direction", "role", "reason"]).set_index("metric")
+        cache[exp] = df
+        return df
+
+    def primary(self, exp: str) -> str | None:
+        sem = self.semantics(exp)
+        p = sem.index[sem["role"] == "primary"]
+        return str(p[0]) if len(p) else None
+
+    def direction(self, exp: str | None, metric: str) -> int:
+        if exp is not None:
+            sem = self.semantics(exp)
+            if metric in sem.index:
+                return {"up": 1, "down": -1}.get(str(sem.at[metric, "direction"]), 0)
+        return name_direction(metric)[0]
+
+    def metric_for(self, exp: str, name) -> str:
+        """Resolve a metric argument; None means the experiment's primary metric."""
+        if name is not None and str(name).strip():
+            return self.metric(name, exp)
+        p = self.primary(exp)
+        if p:
+            return p
+        sem = self.semantics(exp)
+        cands = sem.index[sem["reason"].str.contains("no single primary", na=False)].tolist()
+        quality = sem.index[sem["direction"] != "unknown"].tolist()
+        if cands:
+            raise ToolError(f"{exp} has no single primary metric; evals: {fmt_metric_list(cands, 8)}. "
+                            "Pass metric=... (or set experiment tag runbrief.primary_metric).")
+        if quality:
+            raise ToolError(f"No primary metric could be inferred for {exp}. Pass metric=... "
+                            f"(metrics with a known direction: {fmt_metric_list(quality, 8)}).")
+        names = sem.index.tolist() or self.metric_names
+        raise ToolError(f"No metric of {exp} has a known direction. Pass metric=... "
+                        f"(available: {fmt_metric_list(names, 8)}); set experiment tag "
+                        "runbrief.primary_metric / runbrief.direction to make it permanent.")
+
+    def key_metrics(self, exp: str, n: int = 3) -> list[str]:
+        """Primary first, then other quality metrics: validation, test, other, train."""
+        sem = self.semantics(exp)
+        rank = {"primary": 0, "validation": 1, "test": 2, "other": 3, "train": 4}
+        q = sem[(sem["direction"] != "unknown") & sem["role"].isin(list(rank))]
+        order = sorted(q.index, key=lambda m: (rank[q.at[m, "role"]], len(m), m))
+        return order[:n]
 
     # ---- resolution -----------------------------------------------------------------
     @functools.cached_property
@@ -265,6 +369,9 @@ class Ctx:
         if not s:
             raise ToolError("Give a run alias like r12. Use leaderboard(experiment) to find aliases.")
         low = s.lower()
+        labeled = re.fullmatch(r"(r\d+) \(.*\)", low) or re.fullmatch(r".*\[(r\d+)\]", low)
+        if labeled and labeled[1] in self.by_alias:
+            return self.by_alias[labeled[1]]
         if low in self.by_alias:
             return self.by_alias[low]
         if low.isdigit() and f"r{low}" in self.by_alias:
@@ -282,10 +389,12 @@ class Ctx:
         if len(named) == 1:
             return named[0]
         if len(named) > 1:
-            opts = ", ".join(f"{self.alias(r)} ({self.runs.at[r, 'experiment_name']})" for r in named[:5])
-            raise ToolError(f"Run name '{s}' is ambiguous: {opts}. Use the alias.")
+            opts = "; ".join(f"{self.ident(r)} in {self.runs.at[r, 'experiment_name']}" for r in named[:5])
+            more = f" (+{len(named) - 5} more)" if len(named) > 5 else ""
+            raise ToolError(f"Run name '{s}' is ambiguous, {len(named)} runs share it: {opts}{more}. "
+                            "Use the alias (e.g. r12).")
         shown = s if len(s) <= 12 else s[:8] + "..."
-        sug = did_you_mean(low, list(self.aliases.values()))
+        sug = [self.ident(self.by_alias[a.lower()]) for a in did_you_mean(low, list(self.aliases.values()))]
         msg = f"Run '{shown}' not found."
         if sug:
             msg += " Did you mean: " + ", ".join(sug) + "?"
@@ -300,9 +409,9 @@ class Ctx:
             names |= {r[0] for r in self.con.execute("select distinct key from metrics_latest").fetchall()}
         return sorted(names)
 
-    def metric(self, name) -> str:
-        s = str(name or PRIMARY).strip()
-        names = self.metric_names
+    def metric(self, name, exp=None) -> str:
+        s = str(name).strip()
+        names = self.semantics(exp).index.tolist() if exp is not None else self.metric_names
         if s in names:
             return s
         for m in names:
@@ -371,6 +480,14 @@ class Ctx:
             r = r[r["status"] == status]
         return r
 
+    def benign(self, run_ids) -> dict[str, str]:
+        """Stopped runs that are not failures: run_id -> pruned | preempted | resumed."""
+        if not self.has("run_tags_derived") or not len(run_ids):
+            return {}
+        return dict(self.con.execute(
+            "select run_id, any_value(tag) from run_tags_derived where tag in ('pruned', 'preempted', 'resumed') "
+            "and run_id in (select unnest(?)) group by run_id", [list(run_ids)]).fetchall())
+
     def failures(self, run_ids) -> pd.DataFrame:
         """run_id -> failure_class, evidence. Unclassified FAILED/KILLED/RUNNING runs included."""
         runs = self.runs.loc[[r for r in run_ids if r in self.runs.index]]
@@ -380,7 +497,12 @@ class Ctx:
                         "where run_id in (select unnest(?))", [list(runs.index)])
             for _, x in f.iterrows():
                 rows[x.run_id] = (x.failure_class or "unclassified", x.evidence)
+        benign = self.benign(runs.index) if self.has("run_failures") else {}
         for rid, x in runs.iterrows():
+            if rid in benign:
+                continue  # the digest decided: pruned / preempted / resumed, not a failure
+            if self.has("run_failures") and x.status != "RUNNING":
+                continue  # the digest classified every failure; the rest are healthy
             if rid not in rows and x.status in ("FAILED", "KILLED", "RUNNING"):
                 et = x.error_type if isinstance(x.error_type, str) and x.error_type else x.status
                 cls = et.lower()
@@ -400,6 +522,31 @@ def typed(col: pd.Series) -> pd.Series:
 
 def varying(p: pd.DataFrame) -> list[str]:
     return [c for c in p.columns if p[c].nunique(dropna=False) > 1]
+
+
+_NONE_VALUES = {"none", "nan", "", "null"}
+
+
+def top_varying(p: pd.DataFrame, n: int) -> tuple[list[str], int]:
+    """At most n varying params, those set for the most runs first (mixed model families leave many
+    params unset). Returns (columns, number left out)."""
+    var = varying(p)
+    var.sort(key=lambda c: (-int(p[c].notna().sum()), -p[c].nunique(), c))
+    return var[:n], max(0, len(var) - n)
+
+
+def readable(p: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Drop params that are None everywhere or hold object reprs / long blobs (autolog logs estimator
+    reprs and dozens of None-valued params). Returns (table, number of hidden columns)."""
+    keep = []
+    for c in p.columns:
+        v = p[c].dropna().astype(str)
+        if v.str.strip().str.lower().isin(_NONE_VALUES).all():
+            continue
+        if (v.str.len() > 40).any() or v.str.contains(r"\w\(.*=", regex=True).any():
+            continue
+        keep.append(c)
+    return p[keep], len(p.columns) - len(keep)
 
 
 def _connect(db) -> duckdb.DuckDBPyConnection:
@@ -462,20 +609,25 @@ def noise_level(ctx: Ctx, exp: str, metric: str, n_pairs: int = 10) -> tuple[flo
     (it also contains the small config difference). The median residual std of the last 10
     curve steps is reported as a lower bound.
     """
-    fin = ctx.exp_runs(exp, "FINISHED")
+    fin = ctx.candidates(exp, "FINISHED")
     if fin.empty:
         return None, "no finished runs"
     y = ctx.features(metric, fin.index)["final"].astype(float)
     y = y[np.isfinite(y)]
     est, src = None, ""
     if len(y) >= 4:
-        X = _config_matrix(ctx.params(y.index).reindex(y.index))
+        y = y.sort_index()
+        if len(y) > MAX_NOISE_RUNS:
+            y = y.sample(MAX_NOISE_RUNS, random_state=0)
+        params = ctx.params(y.index).reindex(y.index)
+        X = _config_matrix(params.loc[:, [not REPEAT_PARAM.search(k) for k in params.columns]])
         if X.shape[1]:
             arr, yv = X.to_numpy(), y.to_numpy()
-            D = np.sqrt(((arr[:, None, :] - arr[None, :, :]) ** 2).mean(axis=2))
+            norm = np.einsum("ij,ij->i", arr, arr)
+            D = np.maximum(0, norm[:, None] + norm[None, :] - 2 * (arr @ arr.T))
             iu = np.triu_indices(len(yv), 1)
             d, dy = D[iu], np.abs(yv[iu[0]] - yv[iu[1]])
-            exact = d < 1e-9
+            exact = d < 1e-12
             if exact.sum() >= 3:
                 est, src = float(np.median(dy[exact]) / 0.954), f"{int(exact.sum())} duplicate-config pairs"
             else:
@@ -490,7 +642,7 @@ def noise_level(ctx: Ctx, exp: str, metric: str, n_pairs: int = 10) -> tuple[flo
         sds = []
         for _, g in h.groupby("run_id"):
             g = g[np.isfinite(g["value"]) & (g["value"].abs() < 1e300)]
-            if len(g) >= 5:
+            if len(g) >= 5 and g["step"].nunique() > 1:
                 coef = np.polyfit(g["step"], g["value"], 1)
                 sds.append(float(np.std(g["value"] - np.polyval(coef, g["step"]), ddof=2)))
         tail = float(np.median(sds)) if sds else None
@@ -507,24 +659,20 @@ def _list_experiments(ctx: Ctx) -> str:
     exps = ctx.experiments
     if not exps:
         return "No experiments in the mirror yet. Run sync."
-    fin = ctx.runs[ctx.runs["status"] == "FINISHED"]
-    metric = PRIMARY if PRIMARY in ctx.metric_names else (ctx.metric_names or [PRIMARY])[0]
-    feats = ctx.features(metric, fin.index)
     fail = ctx.failures(ctx.runs.index)
-    lib = lower_is_better(metric)
     rows = []
-    for e in exps:
-        er = ctx.runs[ctx.runs["experiment_name"] == e]
-        f = feats.loc[[r for r in er.index if r in feats.index and r in fin.index], "final"]
-        f = f[np.isfinite(f.astype(float))] if len(f) else f
-        if len(f):
-            rid = f.idxmin() if lib else f.idxmax()
-            best = f"{fmt(f[rid])} ({ctx.alias(rid)})"
-        else:
-            best = "-"
-        nf = int(fail.index.isin(er.index).sum())
-        rows.append([e, str(len(er)), best, str(nf)])
-    lines = table(["experiment", "runs", f"best final {metric}", "failures"], rows)
+    for exp, runs in ctx.runs.groupby("experiment_name", sort=True):
+        metric = ctx.primary(exp)
+        direction = ctx.direction(exp, metric) if metric else 0
+        best = "-"
+        if direction:
+            f = ctx.features(metric, ctx.candidates(exp, "FINISHED").index)["final"].astype(float)
+            f = f[np.isfinite(f) & (f.abs() < 1e300)]
+            if len(f):
+                rid = f.idxmin() if direction < 0 else f.idxmax()
+                best = f"{metric} {fmt(f[rid])} {ctx.ident(rid)}"
+        rows.append([exp, str(len(runs)), best, str(int(fail.index.isin(runs.index).sum()))])
+    lines = table(["experiment", "runs", "best final primary", "failures"], rows)
     head = [f"{len(exps)} experiments ({len(ctx.runs)} runs). Next: overview(experiment)."]
     return fit_rows(head + lines[:1], lines[1:], [], BUDGETS["list_experiments"],
                     lambda s, h: f"(+{h} more experiments cut at token cap)")
@@ -534,11 +682,13 @@ def _param_ranges(p: pd.DataFrame, cols: list[str]) -> str:
     parts = []
     for c in cols:
         v = typed(p[c]).dropna()
+        part = f" [set in {len(v)}/{len(p)}]" if len(v) < len(p) else ""
         if pd.api.types.is_numeric_dtype(v):
-            parts.append(f"{c} {fmt_param(v.min())}–{fmt_param(v.max())}")
+            parts.append(f"{c} {fmt_param(v.min())}–{fmt_param(v.max())}{part}")
+            continue
         else:
             vals = v.value_counts().index.tolist()
-            parts.append(f"{c} {{{','.join(map(str, vals[:4]))}{',...' if len(vals) > 4 else ''}}}")
+            parts.append(f"{c} {{{','.join(fmt_param(x)[:16] for x in vals[:4])}{',...' if len(vals) > 4 else ''}}}{part}")
     return ", ".join(parts)
 
 
@@ -548,22 +698,28 @@ def _overview(ctx: Ctx, experiment) -> str:
     counts = er["status"].value_counts()
     st = ", ".join(f"{s} {int(counts[s])}" for s in STATUSES if s in counts)
     st += "".join(f", {s} {int(n)}" for s, n in counts.items() if s not in STATUSES)
-    p = ctx.params(er.index)
-    var = varying(p) if len(p) else []
-    const = [c for c in p.columns if c not in var]
+    p, hidden = readable(ctx.params(ctx.candidates(exp).index))
+    allvar = varying(p) if len(p) else []
+    var, _ = top_varying(p, len(allvar)) if len(p) else ([], 0)
+    const = [c for c in p.columns if c not in allvar]
     lines = [f"{exp}: {len(er)} runs ({st})"]
-    fin = er[er["status"] == "FINISHED"]
-    metric = PRIMARY if PRIMARY in ctx.metric_names else None
-    if metric and len(fin):
+    fin = ctx.candidates(exp, "FINISHED")
+    metric = ctx.primary(exp)
+    direction = ctx.direction(exp, metric) if metric else 0
+    if direction and len(fin):
         f = ctx.features(metric, fin.index)["final"].astype(float)
         f = f[np.isfinite(f)]
         if len(f):
-            rid = f.idxmax()
-            lines.append(f"best final {metric}: {fmt(f[rid])} ({ctx.alias(rid)}), "
+            rid = f.idxmin() if direction < 0 else f.idxmax()
+            lines.append(f"best final {metric}: {fmt(f[rid])} ({ctx.ident(rid)}), "
                          f"median {fmt(f.median())}")
-    lines.append(f"varying params ({len(var)}): {_param_ranges(p, var) if var else 'none'}")
-    if const:
-        lines.append(f"constant params: {len(const)} (see run(alias))")
+    has_mem = ctx.has("experiment_memory")
+    shown = 4 if has_mem else 8  # the memory already lists explored ranges
+    more = f" (+{len(var) - shown} more)" if len(var) > shown else ""
+    lines.append(f"varying params ({len(var)}): {_param_ranges(p, var[:shown]) + more if var else 'none'}")
+    if const or hidden:
+        lines.append(f"constant params: {len(const)}" + (f", {hidden} None/long params hidden" if hidden else "")
+                     + " (see run(alias))")
     lines.append("next: leaderboard, what_matters, failures")
     mem = None
     if ctx.has("experiment_memory"):
@@ -573,7 +729,14 @@ def _overview(ctx: Ctx, experiment) -> str:
     if mem:
         lines = [l for l in lines if not l.startswith("best final")]
         room = BUDGETS["overview"] - n_tokens("\n".join(lines)) - 15
-        lines.insert(1, "memory: " + clip_text(ctx.sanitize(mem).strip(), max(room, 20)))
+        # whole memory lines only: a cut mid-line could split a run identity
+        kept = []
+        for ln in ctx.sanitize(mem).strip().split("\n"):
+            if n_tokens("\n".join(kept + [ln])) > max(room, 20):
+                continue  # skip a long line, later shorter ones may still fit
+            kept.append(ln)
+        if kept:
+            lines.insert(1, "memory: " + "\n".join(kept))
     return "\n".join(lines)
 
 
@@ -596,44 +759,73 @@ def _k(k, default=10, hi=MAX_K) -> int:
     return min(k, hi)
 
 
-def _leaderboard(ctx: Ctx, experiment, metric, k, status) -> str:
+def _group_scope(ctx: Ctx, exp: str, group, st) -> tuple[pd.DataFrame, str]:
+    """group: a parent run (alias / name / id) -> its children; or 'tag=value' -> runs with that tag."""
+    g = str(group).strip()
+    if "=" in g and not g.lower().startswith("r"):
+        k_, v_ = (x.strip() for x in g.split("=", 1))
+        ids = [r for r, in ctx.con.execute("select run_id from tags where key = ? and value = ?", [k_, v_]).fetchall()]
+        er = ctx.exp_runs(exp, st)
+        er = er.loc[er.index.isin(ids)]
+        if er.empty:
+            raise ToolError(f"No runs in {exp} with tag {k_}={v_}.")
+        return er, f" with tag {k_}={v_}"
+    pid = ctx.run_id(g)
+    kids = ctx.children(pid)
+    if not kids:
+        raise ToolError(f"{ctx.ident(pid)} has no child runs. group= takes a sweep or repeats parent, "
+                        "or tag=value.")
+    er = ctx.runs.loc[kids]
+    if st:
+        er = er[er["status"] == st]
+    return er, f" under {ctx.ident(pid)}"
+
+
+def _leaderboard(ctx: Ctx, experiment, metric, k, status, group=None) -> str:
     exp = ctx.experiment(experiment)
-    metric = ctx.metric(metric)
+    metric = ctx.metric_for(exp, metric)
     st = _status_filter(status)
     k = _k(k)
-    er = ctx.exp_runs(exp, st)
+    scope = ""
+    if group is not None and str(group).strip():
+        er, scope = _group_scope(ctx, exp, group, st)
+    else:
+        er = ctx.candidates(exp, st)
     if er.empty:
         return f"No {st or ''} runs in {exp}. Status counts: overview('{exp}')."
     f = ctx.features(metric, er.index)
     f = f.loc[[r for r in er.index if r in f.index]].copy()
     if f.empty:
         return f"No '{metric}' values for {st or 'any'} runs in {exp}."
-    lib = lower_is_better(metric)
+    direction = ctx.direction(exp, metric)
     f["final"] = f["final"].astype(float)
     f["_key"] = f["final"].where(np.isfinite(f["final"]))
-    f = f.sort_values("_key", ascending=lib, na_position="last")
+    if direction:
+        f = f.sort_values("_key", ascending=direction < 0, na_position="last", kind="stable")
     top = f.head(k)
-    p = ctx.params(top.index).reindex(top.index)
-    var = varying(p) if len(top) > 1 else []
+    p, hidden = readable(ctx.params(top.index).reindex(top.index))
+    var, n_more = top_varying(p, 8) if len(top) > 1 else ([], 0)
     tags = ctx.tags(top.index)
-    header = ["alias", "final", "best", "run_name"] + var + (["tags"] if tags else [])
+    header = ["run", "final", "best"] + var + (["tags"] if tags else [])
     rows = []
     for rid, x in top.iterrows():
-        name = ctx.sanitize(" ".join(str(er.at[rid, "run_name"] or "-").split()))
-        row = [ctx.alias(rid), fmt_final(x["final"]), fmt(x["best"]), name]
+        row = [ctx.sanitize(ctx.ident(rid)), fmt_final(x["final"]), fmt(x["best"]) if direction else "-"]
         row += [fmt_param(p.at[rid, c]) for c in var]
         if tags:
             row.append(",".join(tags.get(rid, [])) or "-")
         rows.append(row)
     lines = table(header, rows)
-    head = [f"{exp}: top {len(top)} of {len(f)} {st or 'ALL'} runs by final {metric} "
-            f"({'lower' if lib else 'higher'} is better)"] + lines[:1]
+    order = f"top {len(top)}" if direction else f"{len(top)} unranked"
+    head = [f"{exp}{scope}: {order} of {len(f)} {st or 'ALL'} runs by final {metric} "
+            f"({DIR_TEXT[direction]})"] + lines[:1]
     foot = []
     if len(f) > len(top):
         foot.append(f"(+{len(f) - len(top)} more runs, use k={min(len(f), MAX_K)})")
-    const = len(p.columns) - len(var)
-    if const:
-        foot.append(f"{const} other params identical across these runs; run(alias) shows all.")
+    const = len(p.columns) - len(var) - n_more
+    if n_more:
+        foot.append(f"{n_more} more varying params not shown (set for fewer runs).")
+    if const or hidden:
+        foot.append(f"{const + hidden} other params identical, None or too long to show; run(alias) shows all.")
     out = fit_rows(head, lines[1:], [], BUDGETS["leaderboard"] - n_tokens("\n".join(foot)),
                    lambda s, h: f"(+{h} more rows cut at token cap, use k={max(s, 1)})")
     if "cut at token cap" in out:
@@ -693,15 +885,18 @@ def _adj_r2(y: pd.Series, groups: pd.Series, k: int) -> float:
 
 def _what_matters(ctx: Ctx, experiment, metric) -> str:
     exp = ctx.experiment(experiment)
-    metric = ctx.metric(metric)
-    fin = ctx.exp_runs(exp, "FINISHED")
+    metric = ctx.metric_for(exp, metric)
+    direction = ctx.direction(exp, metric)
+    if not direction:
+        return f"{metric}: direction unknown in {exp}. Set runbrief.direction to rank effects."
+    fin = ctx.candidates(exp, "FINISHED")
     f = ctx.features(metric, fin.index)["final"].astype(float)
     bad = int((~np.isfinite(f)).sum())
     f = f[np.isfinite(f)]
     if len(f) < 6:
         return f"Only {len(f)} finished runs with finite {metric} in {exp}: too few to rank params."
     p = ctx.params(f.index).reindex(f.index)
-    lib = lower_is_better(metric)
+    lib = direction < 0
     res = []
     for c in varying(p):
         x = typed(p[c])
@@ -737,11 +932,9 @@ def _parse_runs(runs) -> list[str]:
     if runs is None:
         return []
     if isinstance(runs, str):
-        runs = re.split(r"[\s,;]+", runs)
-    out = []
-    for r in runs:
-        out += [x for x in re.split(r"[\s,;]+", str(r)) if x]
-    return out
+        return [r for r in re.split(r"[,;]\s*|\s+(?=r\d+(?:\s|$))", runs.strip()) if r]
+    return [str(ref).strip() for ref in runs if str(ref).strip()]
+
 
 
 def _compare(ctx: Ctx, runs) -> str:
@@ -755,22 +948,20 @@ def _compare(ctx: Ctx, runs) -> str:
     ids = list(dict.fromkeys(ctx.run_id(r) for r in refs))
     if len(ids) < 2:
         raise ToolError("Those aliases point to the same run. Give 2 different runs.")
-    al = [ctx.alias(r) for r in ids]
+    al = [ctx.ident(r) for r in ids]
     exps = ctx.runs.loc[ids, "experiment_name"].tolist()
     lines = [f"compare {' vs '.join(al)}" + (f" ({exps[0]})" if len(set(exps)) == 1 else "")]
     if len(set(exps)) > 1:
         lines.append("WARNING: different experiments (datasets); metrics are not comparable: "
                      + ", ".join(f"{a}={e}" for a, e in zip(al, exps)))
-    p = ctx.params(ids).reindex(ids)
+    p, _ = readable(ctx.params(ids).reindex(ids))
     var = varying(p)
     if var:
         lines += table(["param"] + al, [[c] + [fmt_param(p.at[r, c]) for r in ids] for c in var])
     lines.append(f"({len(p.columns) - len(var)} params identical)" if var else "all params identical")
     mrows = []
     prim = None
-    for m in KEY_METRICS[:3]:
-        if m not in ctx.metric_names:
-            continue
+    for m in list(dict.fromkeys(m for exp in exps for m in ctx.key_metrics(exp)))[:3]:
         f = ctx.features(m, ids).reindex(ids)
         if f["final"].isna().all():
             continue
@@ -794,17 +985,17 @@ def _compare(ctx: Ctx, runs) -> str:
     extra = []
     tags = ctx.tags(ids)
     if tags:
-        extra.append("tags: " + "; ".join(f"{ctx.alias(r)} {','.join(tags.get(r, [])) or '-'}" for r in ids))
+        extra.append("tags: " + "; ".join(f"{ctx.ident(r)} {','.join(tags.get(r, [])) or '-'}" for r in ids))
     fail = ctx.failures(ids)
     if len(fail):
-        extra.append("failure: " + "; ".join(f"{ctx.alias(r)} {fail.at[r, 'failure_class']}"
+        extra.append("failure: " + "; ".join(f"{ctx.ident(r)} {fail.at[r, 'failure_class']}"
                                             for r in ids if r in fail.index))
     if prim:
         f = ctx.features(prim, ids).reindex(ids)["final"].astype(float)
         fin = f[np.isfinite(f)]
-        if len(fin) >= 2 and len(set(exps)) == 1:
-            lib = lower_is_better(prim)
-            best = fin.idxmin() if lib else fin.idxmax()
+        direction = ctx.direction(exps[0], prim)
+        if len(fin) >= 2 and len(set(exps)) == 1 and direction:
+            best = fin.idxmin() if direction < 0 else fin.idxmax()
             sigma, src = noise_level(ctx, exps[0], prim)
             parts = []
             for r in fin.index:
@@ -816,9 +1007,9 @@ def _compare(ctx: Ctx, runs) -> str:
                                "likely real" if d >= 3 * sigma else "weak")
                 else:
                     verdict = "unknown noise"
-                parts.append(f"{ctx.alias(best)} > {ctx.alias(r)} by {fmt(d)}: {verdict}")
+                parts.append(f"{ctx.ident(best)} > {ctx.ident(r)} by {fmt(d)}: {verdict}")
             lines.append(f"significance ({prim}): " + "; ".join(parts) + ".")
-            lines.append(f"One seed per config: gaps under 2x noise are inconclusive. "
+            lines.append(f"Gaps under 2x estimated noise are inconclusive. "
                          f"Noise ~{fmt(sigma)} ({src}).")
         elif len(fin) < 2:
             lines.append(f"significance: fewer than 2 runs have a finite final {prim}.")
@@ -830,26 +1021,40 @@ def _compare(ctx: Ctx, runs) -> str:
 def _run(ctx: Ctx, alias) -> str:
     rid = ctx.run_id(alias)
     x = ctx.runs.loc[rid]
-    head = f"{ctx.alias(rid)} · {x.experiment_name} · {x.run_name} · {x.status}"
-    if isinstance(x.parent_run_id, str) and x.parent_run_id:
-        head += f" · parent {ctx.alias(x.parent_run_id)}"
+    head = f"{ctx.ident(rid)} · {x.experiment_name} · {x.status}"
+    role = ctx.role(rid)
+    if role != "run":
+        group = ctx.groups.at[rid, "group_run_id"]
+        children = ctx.children(rid)
+        head += f" · {role}"
+        if children:
+            head += f" ({len(children)} child runs)"
+        if isinstance(group, str):
+            head += f" · {'continued as' if role == 'segment' else 'parent'} {ctx.ident(group)}"
+    elif isinstance(x.parent_run_id, str) and x.parent_run_id:
+        head += f" · parent {ctx.ident(x.parent_run_id)}"
     p = ctx.params([rid])
-    cfg = "config: " + (" ".join(f"{k}={fmt_param(v)}" for k, v in p.iloc[0].dropna().items())
-                        if len(p) else "(no params)")
+    if len(p):
+        items = [(k, v) for k, v in p.iloc[0].dropna().items() if str(v).strip().lower() not in _NONE_VALUES]
+        n_none = len(p.columns) - len(items)
+        cfg = "config: " + " ".join(f"{k}={fmt_param(v)}" for k, v in items) + \
+            (f" (+{n_none} None-valued)" if n_none else "")
+    else:
+        cfg = "config: (no params)"
     extra = []
     card = None
     if ctx.has("run_cards"):
         c = ctx.con.execute("select card from run_cards where run_id = ?", [rid]).fetchone()
         card = c[0] if c else None
     if isinstance(x.note, str) and x.note.strip():  # full note: cards truncate it
-        note = ctx.link_names(" ".join(x.note.split()), x.experiment_name)
-        extra.append("note: " + clip_text(note, 90))
+        note = ctx.sanitize(" ".join(x.note.split()))
+        extra.append('MLflow note: "' + clip_text(note, 90) + '"')
     reasons = [f"{t} ({ctx.sanitize(r)})" for t, r in ctx.tag_reasons(rid) if r]
     if reasons:
         extra.append("why: " + clip_text("; ".join(reasons), 50))
     if not card:
         bits = []
-        for m in KEY_METRICS[:3]:
+        for m in ctx.key_metrics(x.experiment_name):
             f = ctx.features(m, [rid])
             if len(f):
                 bits.append(f"{m} final {fmt(f['final'].iloc[0])} best {fmt(f['best'].iloc[0])}")
@@ -863,31 +1068,59 @@ def _run(ctx: Ctx, alias) -> str:
         msg = one_line(x.error_message, 30)
         extra.append(f"error: {msg}" if msg.startswith(et) else f"error: {et}: {msg}")
     fixed = n_tokens("\n".join([head, cfg] + extra)) + 10
-    card = ctx.link_names(ctx.sanitize(card), x.experiment_name)
+    card = ctx.sanitize(card)
     card = clip_text(card, max(BUDGETS["run"] - fixed, 30))
     return "\n".join([head, card] + extra + [cfg])
 
 
 def _curve(ctx: Ctx, alias, metric, points) -> str:
     rid = ctx.run_id(alias)
-    metric = ctx.metric(metric)
+    exp = ctx.runs.at[rid, "experiment_name"]
+    metric = ctx.metric_for(exp, metric)
+    direction = ctx.direction(exp, metric)
     pts = _k(points, hi=MAX_POINTS) if points is not None else 10
-    h = ctx.df("select step, value from metric_history where run_id = ? and key = ? order by step",
-               [rid, metric])
-    a = ctx.alias(rid)
-    if h.empty:
+    args = [rid, metric]
+    where = "from metric_history where run_id = ? and key = ?"
+    finite = "value is not null and isfinite(value) and abs(value) < 1e300"
+    stats = ctx.con.execute(
+        f"select count(*), min(step), max(step), min(timestamp), max(timestamp), "
+        f"min(step) filter (where not coalesce({finite}, false)) {where}", args
+    ).fetchone()
+    count, first_step, last_step, first_at, last_at, first_invalid = stats
+    a = ctx.ident(rid)
+    if not count:
         return f"{a} has no '{metric}' history. Try run('{a}') to see what it logged."
-    idx = sorted(set(np.linspace(0, len(h) - 1, min(pts, len(h))).round().astype(int)))
-    pairs = " ".join(f"{int(h.step[i])}:{fmt(h.value[i])}" for i in idx)
-    v = h.value.to_numpy(dtype=float)
-    finite = np.isfinite(v)
-    out = f"{a} {metric} by step ({len(h)} steps, {len(idx)} shown): {pairs}"
-    if finite.any():
-        bi = int(np.nanargmin(np.where(finite, v, np.nan)) if lower_is_better(metric)
-                 else np.nanargmax(np.where(finite, v, np.nan)))
-        out += f" | best {fmt(v[bi])}@{int(h.step[bi])}"
-    if not finite.all():
-        out += f" | first non-finite at step {int(h.step[int(np.argmin(finite))])}"
+    by_time = first_step == last_step and first_at != last_at
+    order = "timestamp, value" if by_time else "step, timestamp, value"
+    pick = np.linspace(1, count, min(pts, count)).round().astype(int).tolist()
+    h = ctx.con.execute(f"""
+        select step, timestamp, value from (
+            select step, timestamp, value, row_number() over (order by {order}) as position {where}
+        ) where position in (select unnest(?)) order by position
+    """, [*args, pick]).fetchall()
+
+    def coordinate(step, stamp):
+        return fmt((stamp - first_at) / 1000) if by_time and stamp is not None else str(step)
+
+    axis, units = ("elapsed seconds", "points") if by_time else ("step", "steps")
+    pairs = " ".join(f"{coordinate(step, stamp)}:{fmt(value)}" for step, stamp, value in h)
+    out = f"{a} {metric} by {axis} ({count} {units}, {len(h)} shown): {pairs}"
+    if direction:
+        order_value = "asc" if direction < 0 else "desc"
+        best = ctx.con.execute(f"select step, timestamp, value {where} and {finite} "
+                               f"order by value {order_value}, {order} limit 1", args).fetchone()
+        if best:
+            step, stamp, value = best
+            out += f" | best {fmt(value)}@{coordinate(step, stamp)}"
+    else:
+        out += " | direction unknown"
+    if first_invalid is not None:
+        if by_time:
+            stamp = ctx.con.execute(f"select min(timestamp) {where} and not coalesce({finite}, false)",
+                                    args).fetchone()[0]
+            out += f" | first non-finite at {coordinate(first_invalid, stamp)} seconds"
+        else:
+            out += f" | first non-finite at step {first_invalid}"
     tags = ctx.tags([rid]).get(rid, [])
     if tags:
         out += f" | tags: {','.join(tags)}"
@@ -930,15 +1163,17 @@ def _failures(ctx: Ctx, experiment) -> str:
         scope, title = ctx.runs, "all experiments"
     fail = ctx.failures(scope.index)
     if fail.empty:
-        return f"No failed, killed or stalled runs in {title} ({len(scope)} runs)."
-    p = ctx.params(scope.index)
+        ok = Counter(ctx.benign(scope.index).values())
+        extra = (" Not failures: " + ", ".join(f"{n} {t}" for t, n in ok.most_common()) + ".") if ok else ""
+        return f"No failed, killed or stalled runs in {title} ({len(scope)} runs).{extra}"
+    p, _ = readable(ctx.params(scope.index))
     lines = [f"failures in {title}: {len(fail)} of {len(scope)} runs"]
     groups = fail.groupby("failure_class")
     order = groups.size().sort_values(ascending=False)
     blocks = []
     for cls, cnt in order.items():
         g = fail[fail["failure_class"] == cls]
-        al = sorted((ctx.alias(r) for r in g.index), key=lambda a: (len(a), a))
+        al = [ctx.ident(r) for r in sorted(g.index, key=lambda r: (len(ctx.alias(r)), ctx.alias(r)))]
         ex = " ".join(al[:4]) + (f" +{len(al) - 4}" if len(al) > 4 else "")
         line = f"{cls} x{cnt}: {ex}"
         if not experiment:
@@ -954,7 +1189,12 @@ def _failures(ctx: Ctx, experiment) -> str:
         if len(ev) and experiment:
             line += f'\n  e.g. "{one_line(ev.iloc[0], 18)}"'
         blocks.append(line)
-    return fit_rows(lines, blocks, ["next: run(alias), curve(alias)"], BUDGETS["failures"],
+    foot = []
+    ok = Counter(ctx.benign(scope.index).values())
+    if ok:
+        foot.append("not failures: " + ", ".join(f"{n} {t}" for t, n in ok.most_common())
+                    + " (tuner pruning, infrastructure preemption, or continued by a resumed run)")
+    return fit_rows(lines, blocks, foot + ["next: run(alias), curve(alias)"], BUDGETS["failures"],
                     lambda s, h: f"(+{h} more failure classes cut at token cap)")
 
 
@@ -1090,8 +1330,8 @@ def _search_notes(ctx: Ctx, query, experiment, k) -> str:
     rows = []
     for rid, s in hits:
         e = "" if exp else f" {ctx.runs.at[rid, 'experiment_name']}"
-        snip = ctx.link_names(_snippet(fields[rid], q), ctx.runs.at[rid, "experiment_name"])
-        rows.append(f"{ctx.alias(rid)}{e} {fmt(s)}: {ctx.sanitize(snip)}")
+        snip = _snippet(fields[rid], q)
+        rows.append(f"{ctx.ident(rid)}{e} {fmt(s)}: {ctx.sanitize(snip)}")
     head = [f"search '{q}'{where}: {len(hits)} matching runs (BM25 over notes, errors, cards)"]
     shown = rows[:k]
     foot = [f"(+{len(rows) - k} more, use k={min(len(rows), 20)})"] if len(rows) > k else []
@@ -1101,7 +1341,7 @@ def _search_notes(ctx: Ctx, query, experiment, k) -> str:
 
 # --------------------------------------------------------------------------- public API
 def list_experiments(*, db=None) -> str:
-    """One line per experiment: runs, best final val_accuracy (alias), failures. ≤400 tokens."""
+    """One line per experiment: runs, best final primary metric and run name, failures. ≤400 tokens."""
     return _call("list_experiments", _list_experiments, db)
 
 
@@ -1110,13 +1350,15 @@ def overview(experiment: str, *, db=None) -> str:
     return _call("overview", _overview, db, experiment)
 
 
-def leaderboard(experiment: str, metric: str = PRIMARY, k: int = 10, status: str = "FINISHED",
-                *, db=None) -> str:
-    """Top-k runs by final metric with aliases, run names and varying params. ≤600 tokens."""
-    return _call("leaderboard", _leaderboard, db, experiment, metric, k, status)
+def leaderboard(experiment: str, metric: str | None = PRIMARY, k: int = 10, status: str = "FINISHED",
+                group: str | None = None, *, db=None) -> str:
+    """Top-k runs by final metric (default: the experiment's primary) with `alias (run name)` and varying
+    params. Sweep parents, seed/fold children and resumed segments are left out unless group= selects a
+    parent's children (or tag=value). ≤600 tokens."""
+    return _call("leaderboard", _leaderboard, db, experiment, metric, k, status, group)
 
 
-def what_matters(experiment: str, metric: str = PRIMARY, *, db=None) -> str:
+def what_matters(experiment: str, metric: str | None = PRIMARY, *, db=None) -> str:
     """Hyperparameter importance (binned R2) and effect direction. ≤200 tokens."""
     return _call("what_matters", _what_matters, db, experiment, metric)
 
@@ -1131,7 +1373,7 @@ def run(alias: str, *, db=None) -> str:
     return _call("run", _run, db, alias)
 
 
-def curve(alias: str, metric: str = PRIMARY, points: int = 10, *, db=None) -> str:
+def curve(alias: str, metric: str | None = PRIMARY, points: int = 10, *, db=None) -> str:
     """Downsampled metric curve on one line. ≤120 tokens."""
     return _call("curve", _curve, db, alias, metric, points)
 

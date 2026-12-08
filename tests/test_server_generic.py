@@ -1,0 +1,107 @@
+"""Public MCP-tool behavior on non-LCBench mirrors."""
+import re
+from generic_data import build, build_axes
+import pytest
+
+from mlflow_agent_retrieval.digest.core import run_digest
+from mlflow_agent_retrieval.server import tools as T
+
+
+@pytest.fixture(scope="module")
+def generic(tmp_path_factory):
+    path = tmp_path_factory.mktemp("generic-server") / "mirror.duckdb"
+    mirror = build(path)
+    run_digest(mirror.con)
+    mirror.con.close()
+    return path
+
+
+def test_inferred_regression_metric_and_sweep_scope(generic):
+    out = T.leaderboard("house-prices-xgb", db=generic)
+    assert "rmse" in out and "lower is better" in out
+    assert "optuna-study-xgb" not in out
+    values = [float(line.split()[2]) for line in out.splitlines()[2:] if line.startswith("r")]
+    assert len(values) > 1 and values == sorted(values)
+    assert "lower is better" in T.leaderboard("house-prices-xgb", metric="val_rmse", db=generic)
+
+
+def test_unknown_direction_keeps_metrics_unranked(generic):
+    assert "known direction" in T.leaderboard("custom-metrics", db=generic)
+    out = T.leaderboard("custom-metrics", metric="wobble", db=generic)
+    assert "unranked" in out and "direction unknown" in out
+    assert "direction unknown" in T.what_matters("custom-metrics", metric="wobble", db=generic)
+
+
+def test_nested_parents_and_timestamp_only_curves(tmp_path):
+    path = tmp_path / "mirror.duckdb"
+    mirror = build_axes(path)
+    run_digest(mirror.con)
+    mirror.con.close()
+    out = T.leaderboard("forecast-backtest", metric="mape_h1", db=path)
+    assert "model-depth" in out and "fold-0" not in out
+    assert "child runs" in T.run("model-depth4", db=path)
+    curve = T.curve("ts-only", metric="train/loss", db=path)
+    assert "elapsed seconds" in curve and "10 points" in curve
+
+
+@pytest.fixture(scope="module")
+def axes_db(tmp_path_factory):
+    path = tmp_path_factory.mktemp("axes-server") / "mirror.duckdb"
+    mirror = build_axes(path)
+    run_digest(mirror.con)
+    mirror.con.close()
+    return path
+
+
+def test_no_primary_asks_for_a_metric(axes_db):
+    out = T.leaderboard("vlm-pretrain", db=axes_db)
+    assert "no single primary metric" in out and "eval/gqa_acc" in out
+    out = T.leaderboard("vlm-pretrain", metric="eval/gqa_acc", db=axes_db)
+    assert "higher is better" in out and "vlm-lr0 " not in out  # the preempted segment is not ranked
+    assert "vlm-lr0-resume" in out
+
+
+def test_group_scopes_children(generic):
+    out = T.leaderboard("house-prices-xgb", group="optuna-study-xgb", k=20, db=generic)
+    assert "under r1 (optuna-study-xgb)" in out and "brave-owl-0" in out
+    assert "no child runs" in T.leaderboard("house-prices-xgb", group="brave-owl-0", db=generic)
+
+
+def test_pruned_and_preempted_are_not_failures(generic, axes_db):
+    out = T.failures("house-prices-xgb", db=generic)
+    assert "silly-yak-99" not in out.split("not failures")[0] and "1 pruned" in out
+    out = T.failures("vlm-pretrain", db=axes_db)
+    assert "preempted" in out and "vlm-lr0 (" not in out.split("not failures")[0]
+
+
+def test_duplicate_run_names_are_ambiguous(generic):
+    out = T.run("clever-cat-1", db=generic)
+    assert "ambiguous" in out and "2 runs share it" in out
+
+
+ALIAS = re.compile(r"\br\d+\b")
+
+
+def _calls(exp, run_ref):
+    return [lambda db: T.list_experiments(db=db), lambda db: T.overview(exp, db=db), lambda db: T.leaderboard(exp, db=db),
+            lambda db: T.what_matters(exp, db=db), lambda db: T.failures(db=db), lambda db: T.failures(exp, db=db),
+            lambda db: T.run(run_ref, db=db), lambda db: T.curve(run_ref, db=db),
+            lambda db: T.compare(["r2", "r3"], db=db), lambda db: T.search_notes("error", db=db)]
+
+
+@pytest.mark.parametrize("which,exp,run_ref", [
+    ("generic", "house-prices-xgb", "r3"), ("generic", "churn-sklearn", "r20"), ("generic", "custom-metrics", "r30"),
+    ("axes", "forecast-backtest", "r1"), ("axes", "vlm-pretrain", "r33"),
+])
+def test_every_alias_printed_with_its_name(generic, axes_db, which, exp, run_ref):
+    db = generic if which == "generic" else axes_db
+    import duckdb
+    con = duckdb.connect(str(db), read_only=True)
+    names = dict(con.execute("select alias, run_name from run_aliases join runs using (run_id)").fetchall())
+    con.close()
+    for call in _calls(exp, run_ref):
+        out = call(db)
+        assert out.strip()
+        text = re.sub(r'note: ".*?"|"[^"\n]*"', "", out)  # quoted user text is verbatim
+        for m in ALIAS.finditer(text):
+            assert text[m.end():].startswith(f" ({names[m.group(0)]}"), (m.group(0), out)
