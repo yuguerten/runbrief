@@ -34,7 +34,7 @@ UP_TOKENS = {
 DOWN_TOKENS = {
     "loss", "error", "err", "rmse", "mse", "mae", "mape", "smape", "rmsle", "msle", "logloss", "mlogloss",
     "nll", "nloglik", "entropy", "crossentropy", "perplexity", "ppl", "wer", "cer", "deviance", "brier",
-    "l1", "l2", "huber", "hamming", "kullback", "fid", "kid", "lpips", "eer", "ece", "bpb", "bpd", "mpjpe", "merror", "regret", "fpr", "fnr", "mad", "medae",
+    "l1", "l2", "huber", "hamming", "kullback", "fid", "kid", "lpips", "mase", "rmsse", "wape", "wql", "crps", "pinball", "msis", "mqloss", "eer", "ece", "bpb", "bpd", "mpjpe", "merror", "regret", "fpr", "fnr", "mad", "medae",
 }
 # names of things that are tracked but are not quality metrics
 OTHER_TOKENS = {

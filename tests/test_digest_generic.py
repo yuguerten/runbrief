@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 
+import numpy as np
+
 import pytest
 
 from generic_data import build
@@ -231,3 +233,30 @@ def test_timestamp_only_steps_and_untrusted_note(axes):
 
 def test_axes_identity(axes):
     test_every_alias_has_its_run_name(axes)
+
+
+def test_domain_names_and_failure_text():
+    from mlflow_agent_retrieval.digest.analysis import _classify_text
+    assert name_direction("mase")[0] == -1 and name_direction("smape_h7")[0] == -1
+    assert name_direction("val_map")[0] == 1  # token match, not substring
+    assert _classify_text("DistBackendError: Watchdog caught collective operation timeout") == "crash"
+    assert _classify_text("must be an int in the range [1, inf)") is None
+    assert _classify_text("trial exceeded its 2s time budget") == "time_limit"
+
+
+def test_per_series_runs_are_compared_within_a_series():
+    from generic_data import Mirror
+    rng = np.random.default_rng(1)
+    m = Mirror()
+    exp = ("20", "per-series")
+    for s_ in range(8):
+        scale = 10.0 ** s_
+        for model, q in (("ets", 0.8), ("arima", 1.0), ("naive", 1.3)):
+            m.add(f"{s_}{model}", exp, f"{model}-{s_}", {"rmse": scale * q * (1 + rng.normal(0, 0.01))},
+                  params={"model": model}, tags={"series_id": f"S{s_}"})
+    run_digest(m.con)
+    assert m.con.execute("SELECT tag FROM experiment_partitions").fetchall() == [("series_id",)]
+    (summary,) = m.con.execute("SELECT summary FROM experiment_memory").fetchone()
+    assert "runs are per series_id" in summary and "model=ets wins 8/8" in summary
+    card = m.con.execute("SELECT card FROM run_cards WHERE run_id=?", [m.ids["3ets"]]).fetchone()[0]
+    assert "#1/3 in series_id" in card

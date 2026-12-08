@@ -333,6 +333,17 @@ class Ctx:
                         f"(available: {fmt_metric_list(names, 8)}); set experiment tag "
                         "runbrief.primary_metric / runbrief.direction to make it permanent.")
 
+    def partition(self, exp: str) -> tuple[str, int] | None:
+        """(tag, n_values) when the digest found runs on different data (series_id, dataset ...)."""
+        if not self.has("experiment_partitions"):
+            return None
+        eid = self.runs.loc[self.runs["experiment_name"] == exp, "experiment_id"]
+        if not len(eid):
+            return None
+        row = self.con.execute("select tag, n_values from experiment_partitions where experiment_id = ?",
+                               [str(eid.iloc[0])]).fetchone()
+        return (row[0], int(row[1])) if row else None
+
     def key_metrics(self, exp: str, n: int = 3) -> list[str]:
         """Primary first, then other quality metrics: validation, test, other, train."""
         sem = self.semantics(exp)
@@ -819,6 +830,10 @@ def _leaderboard(ctx: Ctx, experiment, metric, k, status, group=None) -> str:
     head = [f"{exp}{scope}: {order} of {len(f)} {st or 'ALL'} runs by final {metric} "
             f"({DIR_TEXT[direction]})"] + lines[:1]
     foot = []
+    part = ctx.partition(exp) if not scope else None
+    if part:
+        head.insert(1, f"WARNING: runs are per {part[0]} ({part[1]} values); {metric} is not comparable across "
+                       f"{part[0]}s. Rank within one: leaderboard(..., group='{part[0]}=<value>').")
     if len(f) > len(top):
         foot.append(f"(+{len(f) - len(top)} more runs, use k={min(len(f), MAX_K)})")
     const = len(p.columns) - len(var) - n_more
@@ -895,8 +910,15 @@ def _what_matters(ctx: Ctx, experiment, metric) -> str:
     f = f[np.isfinite(f)]
     if len(f) < 6:
         return f"Only {len(f)} finished runs with finite {metric} in {exp}: too few to rank params."
-    p = ctx.params(f.index).reindex(f.index)
+    p, _ = readable(ctx.params(f.index).reindex(f.index))
     lib = direction < 0
+    part = ctx.partition(exp)
+    if part:  # runs on different series/datasets: rank within each group (1 = best of its group)
+        grp = pd.Series({r: v for r, v in ctx.con.execute(
+            "select run_id, value from tags where key = ? and run_id in (select unnest(?))",
+            [part[0], list(f.index)]).fetchall()}).reindex(f.index)
+        f = (f * direction).groupby(grp).rank(pct=True)
+        metric, lib = f"within-{part[0]} rank of {metric} (1 = best)", False
     res = []
     for c in varying(p):
         x = typed(p[c])
@@ -1103,6 +1125,8 @@ def _curve(ctx: Ctx, alias, metric, points) -> str:
         return fmt((stamp - first_at) / 1000) if by_time and stamp is not None else str(step)
 
     axis, units = ("elapsed seconds", "points") if by_time else ("step", "steps")
+    if not by_time and re.search(r"_by_|by_horizon|per_(class|horizon|layer)", metric, re.I):
+        axis, units = "index (the step is a position such as a horizon, not training time)", "points"
     pairs = " ".join(f"{coordinate(step, stamp)}:{fmt(value)}" for step, stamp, value in h)
     out = f"{a} {metric} by {axis} ({count} {units}, {len(h)} shown): {pairs}"
     if direction:

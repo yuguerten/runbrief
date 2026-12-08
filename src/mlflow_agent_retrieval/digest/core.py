@@ -28,6 +28,7 @@ DDL = {
     "experiment_memory": "experiment_id VARCHAR PRIMARY KEY, summary VARCHAR, n_tokens INTEGER, updated_at TIMESTAMP",
     "experiment_metrics": "experiment_id VARCHAR, metric VARCHAR, direction VARCHAR, role VARCHAR, reason VARCHAR, "
                           "n_runs INTEGER",
+    "experiment_partitions": "experiment_id VARCHAR PRIMARY KEY, tag VARCHAR, n_values INTEGER, r2 DOUBLE",
     "run_groups": "run_id VARCHAR PRIMARY KEY, kind VARCHAR, group_run_id VARCHAR, n_children INTEGER, detail VARCHAR",
 }
 
@@ -169,6 +170,58 @@ def _readable(ep: pd.DataFrame) -> pd.DataFrame:
     return ep[keep]
 
 
+def _partition(ids, run_tags, final, ep) -> tuple[str, int, float] | None:
+    """A tag that splits runs into groups on different data (series_id, dataset, task ...), detected from data:
+    present on >= 90% of runs, 3+ values with 2+ runs each, configs varying inside groups, and the group alone
+    explaining >= 50% of the variance of the (log) primary metric. Returns (tag, n_values, r2) or None."""
+    n = len(ids)
+    if n < 6:
+        return None
+    y = final.reindex(ids).astype(float)
+    if (y > 0).all():
+        y = np.log10(y)
+    tot = float(((y - y.mean()) ** 2).sum())
+    if not tot > 0:
+        return None
+    keys = Counter(k for r in ids for k in run_tags.get(r, {}) if not k.startswith(("mlflow.", "runbrief.")))
+    best = None
+    for k, c in keys.items():
+        if c < 0.9 * n:
+            continue
+        grp = pd.Series({r: run_tags.get(r, {}).get(k) for r in ids})
+        sizes = grp.value_counts()
+        if len(sizes) < 3 or len(sizes) > n / 2 or (sizes < 2).mean() > 0.2:
+            continue
+        sub = ep.reindex(ids).astype(str)
+        cfg_vary = [sub.loc[list(gi.index)].nunique().max() > 1 for _, gi in grp.groupby(grp)]
+        if not ep.shape[1] or np.mean(cfg_vary) < 0.5:
+            continue  # the tag labels configurations, not data
+        if any((grp.groupby(sub[c]).nunique() <= 1).all() for c in sub.columns if sub[c].nunique() > 1):
+            continue  # a param determines the tag (model -> model_family): it describes the config
+        within = float(sum(((yy - yy.mean()) ** 2).sum() for _, yy in y.groupby(grp)))
+        r2 = 1 - within / tot
+        if r2 >= 0.5 and (best is None or r2 > best[2]):
+            best = (k, int(len(sizes)), r2)
+    return best
+
+
+def _partition_text(part, ids, run_tags, final, d, ep, imp, idn) -> str:
+    tag, k, r2 = part
+    grp = pd.Series({r: run_tags[r].get(tag) for r in ids})
+    y = final.reindex(ids).astype(float) * d
+    winners = y.groupby(grp).idxmax().dropna()
+    text = (f"runs are per {tag} ({k} values; {tag} alone explains {r2:.0%} of the variance): compare within one "
+            f"{tag}, e.g. leaderboard(group='{tag}={grp.iloc[0]}')")
+    top = [c for c, _, _ in imp[:1]] or [c for c in ep.columns if ep[c].nunique() > 1][:1]
+    if top:
+        c = top[0]
+        cnt = Counter(str(ep.at[w, c]) for w in winners if w in ep.index)
+        if cnt:
+            v, m = cnt.most_common(1)[0]
+            text += f"; best per {tag}: {pname(c)}={v} wins {m}/{len(winners)}"
+    return text
+
+
 def _sanitize_note(note):
     """Notes are untrusted user text: one line, no control characters, bounded length."""
     note = _clean(note)
@@ -307,7 +360,7 @@ def run_digest(con, verbose: bool = False) -> dict:
         if ends:
             ref_now = max(ref_now or 0.0, max(ends))
 
-        tag_rows, fail_rows, card_rows, mem_rows = [], [], [], []
+        tag_rows, fail_rows, card_rows, mem_rows, part_rows = [], [], [], [], []
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         exp_stats = []
 
@@ -406,11 +459,25 @@ def run_digest(con, verbose: bool = False) -> dict:
             # ranking and importance on FINISHED competing runs with a healthy final value
             fin_mask = (er["status"] == "FINISHED").to_numpy() & final.reindex(ids).notna().to_numpy()
             fin_ids = [r for r, m in zip(ids, fin_mask) if m and r not in failures and g.competes(r)]
-            imp = importance(ep.loc[fin_ids], final.reindex(fin_ids)) if prim and d and len(ep.columns) else []
+            part = _partition(fin_ids, run_tags, final, ep) if prim and d else None
+            y = final.reindex(fin_ids)
+            if part:  # different series / datasets: compare within a group (rank 1 = best of its group)
+                grp = pd.Series({r: run_tags[r].get(part[0]) for r in fin_ids})
+                y = (y * d).groupby(grp).rank(pct=True)
+                part_rows.append((str(exp_id), part[0], part[1], round(part[2], 3)))
+            imp = importance(ep.loc[fin_ids], y) if prim and d and len(ep.columns) else []
             order = [c for c, _, _ in imp] + [c for c in vary if c not in {c for c, _, _ in imp}]
             ranked = final.reindex(fin_ids).dropna().sort_values(ascending=d < 0) if d else pd.Series(dtype=float)
-            rank_of = {r: i + 1 for i, r in enumerate(ranked.index)}
-            best_id = ranked.index[0] if len(ranked) else None
+            if part:
+                rank_of, ranked_n = {}, {}
+                for _, gi in ranked.groupby(grp.reindex(ranked.index), sort=False):
+                    for i, r in enumerate(gi.index):
+                        rank_of[r], ranked_n[r] = i + 1, len(gi)
+                best_id = None  # no experiment-wide best across groups
+            else:
+                rank_of = {r: i + 1 for i, r in enumerate(ranked.index)}
+                ranked_n = {r: len(ranked) for r in ranked.index}
+                best_id = ranked.index[0] if len(ranked) else None
 
             parents = {}
             exp_short = str(er["experiment_name"].iloc[0] or exp_id).split("/")[-1][:14]
@@ -458,7 +525,7 @@ def run_digest(con, verbose: bool = False) -> dict:
                     metric=prim if fi is not None else None,
                     final=fval(rid), best=fval(rid, "best"),
                     best_step=None if fval(rid, "best_step") is None else int(fval(rid, "best_step")),
-                    rank=f"#{rank_of[rid]}/{len(ranked)}" if rid in rank_of else None,
+                    rank=(f"#{rank_of[rid]}/{ranked_n[rid]}" + (f" in {part[0]}" if part else "")) if rid in rank_of else None,
                     tags=fmt_tags(s.tags, s.overfit_severity, fail[0] if fail else None, s.p_plateau_step, unit),
                     failure=fail[0] if fail else None, last_step=s.last_step, full_steps=full_n or None,
                     duration=s.duration, note=note, silent_s=s.silent_s, unit=unit,
@@ -487,7 +554,9 @@ def run_digest(con, verbose: bool = False) -> dict:
                                    parents, d=d, sweeps=mem_runs.set_index("run_id")["sweep_batch"],
                                    studies=structure, pruned=sum(1 for s in sigs if s.pruned),
                                    preempted=sum(1 for s in sigs if s.preempted),
-                                   ambiguous=em.ambiguous, metrics=sorted(keys))
+                                   ambiguous=em.ambiguous, metrics=sorted(keys),
+                                   partition=_partition_text(part, fin_ids, run_tags, final, d, ep, imp, idn)
+                                   if part else None)
             mem_rows.append((str(exp_id), summary, n_tokens(summary), now))
             exp_stats.append((exp_id, len(ids), time.perf_counter() - te))
 
@@ -495,6 +564,8 @@ def run_digest(con, verbose: bool = False) -> dict:
             metric_rows, columns=["experiment_id", "metric", "direction", "role", "reason", "n_runs"]))
         _replace(con, "run_groups", pd.DataFrame(g.rows(), columns=["run_id", "kind", "group_run_id", "n_children",
                                                                     "detail"]))
+        _replace(con, "experiment_partitions", pd.DataFrame(part_rows, columns=["experiment_id", "tag", "n_values",
+                                                                                "r2"]))
         _replace(con, "run_features", feats)
         _replace(con, "run_tags_derived", pd.DataFrame(tag_rows, columns=["run_id", "tag", "reason"]))
         _replace(con, "run_failures", pd.DataFrame(fail_rows, columns=["run_id", "failure_class", "evidence"]))

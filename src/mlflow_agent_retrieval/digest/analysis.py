@@ -102,6 +102,7 @@ class RunSignals:
     tags: list[str] = field(default_factory=list)
     reasons: dict[str, str] = field(default_factory=dict)
     overfit_severity: str | None = None
+    eval_drops: list = field(default_factory=list)  # (metric, best, final, best_step) for other eval curves
     pruned: str | None = None  # evidence when a tuner pruned this run (intended early stop)
     preempted: str | None = None  # evidence of an infrastructure preemption (not a model failure)
     segment_of: str | None = None  # set when a later run resumed this one (one logical training)
@@ -121,7 +122,10 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
     mine = curves  # metric key -> (steps, values, timestamps) for this run only
     if not mine:
         return sig_
-    ref = mine.get(roles.primary) or max(mine.values(), key=lambda c: len(c[0]))
+    # the reference curve: the primary, else the longest training-time curve (metrics logged "by horizon" /
+    # "by class" use the step as an index, not as training progress)
+    timed = {k: c for k, c in mine.items() if not re.search(r"_by_|by_horizon|per_(class|horizon|layer)", k, re.I)}
+    ref = mine.get(roles.primary) or max((timed or mine).values(), key=lambda c: len(c[0]))
     sig_.n_steps = len(ref[0])
     sig_.last_step = int(ref[0][-1]) if len(ref[0]) else None
     sig_.span = (sig_.last_step + 1) if sig_.last_step is not None and sig_.last_step >= 0 else sig_.n_steps
@@ -182,6 +186,24 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
         v = _norm(v[np.isfinite(v)], scales.get(roles.val_alt, 1.0), 1)
         if len(v) >= 2:
             sig_.alt_gain = float(v.max() - v[0])
+
+    # ---- other validation metrics (one per eval set) that fell clearly after their best
+    used = {roles.primary, roles.val_loss, roles.val_alt}
+    for k, (st_, v_, _) in mine.items():
+        dk = roles.d(k)
+        if k in used or dk == 0 or roles.splits.get(k) != "validation":
+            continue
+        ok = np.isfinite(v_)
+        st_, v_ = st_[ok], v_[ok]
+        if len(v_) < 5:
+            continue
+        g = v_ * dk
+        ib = int(np.argmax(g))
+        tail = float(np.mean(g[-tail_window(len(g)):]))
+        span = float(st_[-1] - st_[0]) or 1.0
+        rel = (g[ib] - tail) / max(abs(g[ib]), 1e-12)
+        if rel > 0.03 and (st_[ib] - st_[0]) < 0.7 * span and ib >= 2:
+            sig_.eval_drops.append((k, float(v_[ib]), float(np.mean(v_[-tail_window(len(v_)):])), int(st_[ib])))
 
     # ---- val loss rising after its minimum
     if roles.val_loss in mine:
@@ -314,6 +336,8 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
                     and s.p_best_step is not None and max(3, 0.1 * span) <= s.p_best_step < 0.7 * span
                     and not truncated):
                 ovf.append(f"val metric fell {s.p_drop_from_best * 100:.1f}pts after best @{s.p_best_step}")
+            for k, b, f, bs in s.eval_drops[:2]:
+                ovf.append(f"{k} fell {sig(b)}→{sig(f)} after best @{bs}")
             if ovf:
                 t.append("overfit")
                 why["overfit"] = "; ".join(ovf)
@@ -359,6 +383,8 @@ _PATTERNS = [
         # a bare "inf" is not evidence: validation messages say "in the range [1, inf)"
         r"\bnan\b|(loss|value|gradient|grad)s? (is|are|became|=|of) ?[-+]?inf|\binfinite (loss|value)|diverg|"
         r"non-?finite|overflow|exploding|floatingpoint", re.I)),
+    # distributed communication failures say "timeout" but are not wall-clock limits
+    ("crash", re.compile(r"nccl|collective operation|distbackenderror|process group|gloo", re.I)),
     ("time_limit", re.compile(r"time ?limit|time.?budget|timeout|timed ?out|wall ?time|walltime|deadline|"
                               r"time_limit|max(imum)? (run)?time", re.I)),
     ("stalled", re.compile(r"stall|\bhang|\bhung\b|heartbeat|no progress|unresponsive|deadlock", re.I)),

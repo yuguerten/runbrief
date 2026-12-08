@@ -84,7 +84,7 @@ def failure_pattern(ptab: pd.DataFrame, failed: list[str], others: list[str]) ->
         if c in nums:
             continue
         vf = ptab[c].reindex(failed)
-        if vf.nunique(dropna=False) == 1:
+        if vf.nunique(dropna=False) == 1 and vf.notna().all():  # "param unset" is not a pattern
             v = vf.iloc[0]
             frac = float((ptab[c].reindex(others) == v).mean())
             if best is None or frac < best[3]:
@@ -146,7 +146,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                  tags: dict[str, list[str]], imp: list[tuple[str, float, int]], parents: dict[str, str],
                  d: int = 1, sweeps: pd.Series | None = None, studies: list[str] | None = None,
                  pruned: int = 0, preempted: int = 0, ambiguous: list[str] | None = None,
-                 metrics: list[str] | None = None) -> str:
+                 metrics: list[str] | None = None, partition: str | None = None) -> str:
     """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
     `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
@@ -173,7 +173,10 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
     if d == 0:
         fin_ids = []  # no ranking without a direction
     pm = primary or "metric"
-    if fin_ids:
+    top_ids: list[str] = []
+    if partition:
+        lines.append((0, partition))
+    elif fin_ids:
         f = final.reindex(fin_ids).astype(float).sort_values(ascending=d < 0)
         b = f.index[0]
         irank = {c: i for i, (c, _, _) in enumerate(imp)}
@@ -183,6 +186,8 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
         lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({dtxt}; {cfg}); "
                          f"median {sig(f.median())} over {len(f)} FINISHED"))
         top_ids = list(f.index[: max(5, len(f) // 10)])  # top 10% (at least 5)
+    elif not primary:
+        pass  # already said: no primary metric
     elif primary and d == 0:
         lines.append((0, f"primary metric {pm}: direction unknown, no ranking (set tag runbrief.direction)"))
     else:
@@ -193,13 +198,16 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
         parts = []
         nums = numeric_cols(ptab[[c for c, _, _ in imp[:3]]])
         for c, share, sgn in imp[:3]:
-            hint = {1: ", higher better", -1: ", lower better"}.get(sgn, "")
+            # sgn is the sign of rho(param, y); y is the metric itself (or a within-group rank where higher
+            # is better), so for a lower-is-better metric the sign flips
+            hint = {1: ", higher better", -1: ", lower better"}.get(sgn * (1 if partition else (d or 1)), "")
             if c in nums and len(top_ids) >= 3:
                 x = nums[c].reindex(top_ids).dropna()
                 if len(x):
                     hint += f", top10% {fmt_value(x.min())}..{fmt_value(x.max())}"
             parts.append(f"{pname(c)} {share:.2f}{hint}")
-        lines.append((1, f"importance (RF permutation on final {pm}): " + "; ".join(parts)))
+        on = f"within-group rank of {pm}" if partition else f"final {pm}"
+        lines.append((1, f"importance (RF permutation on {on}): " + "; ".join(parts)))
 
     if failures:
         byc: dict[str, list[str]] = {}
@@ -226,7 +234,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
     if sweeps is not None and sweeps.notna().any():
         sb = sweeps.dropna()
         line = f"sweeps: {sb.nunique()} batches"
-        if fin_ids:
+        if fin_ids and not partition:
             bb = sweeps.get(f.index[0])
             if bb is not None and pd.notna(bb):
                 line += f"; best run from batch {bb}"
