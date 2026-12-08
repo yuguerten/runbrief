@@ -291,3 +291,13 @@ def test_long_run_names_are_shortened_before_metrics():
                   duration=93600.0, note="a long note " * 10, n_steps=40)
     text, n = make_card(c)
     assert n <= CARD_MAX and "eval/mmmu_acc 33.9" in text and text.startswith("r23 (llava"), text
+
+
+def test_config_errors_are_invalid_params():
+    from mlflow_agent_retrieval.digest.analysis import _classify_text
+    assert _classify_text("sklearn.utils._param_validation.InvalidParameterError: The 'max_features' parameter "
+                          "of RandomForestRegressor must be an int in the range [1, inf). Got 'auto' instead.") \
+        == "invalid_params"
+    assert _classify_text("ValueError: Solver newton-cg supports only 'l2' or None penalties, got l1 penalty.") \
+        == "invalid_params"
+    assert _classify_text("Loss is NaN at step 30") == "nan_divergence"

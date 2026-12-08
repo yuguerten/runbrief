@@ -379,6 +379,11 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
 _PATTERNS = [
     ("oom", re.compile(r"out of memory|\boom\b|outofmemory|memoryerror|cannot allocate memory|"
                        r"failed to allocate|resource ?exhausted|oom-kill", re.I)),
+    # the run was configured wrong (rejected before training): not a model or infra failure
+    ("invalid_params", re.compile(
+        r"invalidparametererror|invalid (hyper)?param|invalid (value|argument|choice) for|"
+        r"unexpected keyword argument|supports only .{0,40}(penalt|solver|loss)|"
+        r"parameter of \w+ must be|unknown (parameter|hyperparameter)", re.I)),
     ("nan_divergence", re.compile(
         # a bare "inf" is not evidence: validation messages say "in the range [1, inf)"
         r"\bnan\b|(loss|value|gradient|grad)s? (is|are|became|=|of) ?[-+]?inf|\binfinite (loss|value)|diverg|"
@@ -390,7 +395,7 @@ _PATTERNS = [
     ("stalled", re.compile(r"stall|\bhang|\bhung\b|heartbeat|no progress|unresponsive|deadlock", re.I)),
 ]
 
-FAILURE_CLASSES = ("oom", "nan_divergence", "time_limit", "stalled", "crash", "killed")
+FAILURE_CLASSES = ("oom", "invalid_params", "nan_divergence", "time_limit", "stalled", "crash", "killed")
 
 _PRUNE_RE = re.compile(r"prun", re.I)
 _TRUE = {"1", "true", "yes", "y", "pruned"}
