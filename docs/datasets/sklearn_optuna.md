@@ -7,7 +7,7 @@ happened. The goal is to show where runbrief (sync, digest, server), which so fa
 LCBench, stops generalising.
 
 - Generator: `scripts/make_sweep_dataset.py`, logic in `src/mlflow_agent_retrieval/datasets/`
-- Data (not in git): `~/fun/mlflow-agent-retrieval/data/datasets/sklearn_optuna/`
+- Data (not in git): `data/datasets/sklearn_optuna/` in the main checkout
   - `mlflow.db` + `artifacts/`: the tracking store (22 MB + 18 MB, mostly autolog PNGs)
   - `ground_truth.parquet`: one row per non-FINISHED run. **Benchmark only.**
   - `experiments.parquet`: per experiment, the task, the primary metric and its direction, logging style. **Benchmark only.**
@@ -17,18 +17,20 @@ LCBench, stops generalising.
 ## Regenerate
 
 ```bash
-cd ~/fun/runbrief-wt/dataset-sklearn-optuna      # or the main checkout once merged
-export MLFLOW_TRACKING_URI=sqlite:////home/yuguerten/fun/mlflow-agent-retrieval/data/datasets/sklearn_optuna/mlflow.db
-export MAR_DUCKDB=/home/yuguerten/fun/mlflow-agent-retrieval/data/datasets/sklearn_optuna/mirror.duckdb
-uv run python scripts/make_sweep_dataset.py --reset          # --out defaults to the dir of MLFLOW_TRACKING_URI
+# from the main checkout; in a worktree, point OUT at the main checkout's data/ instead
+OUT=$PWD/data/datasets/sklearn_optuna
+export MLFLOW_TRACKING_URI=sqlite:///$OUT/mlflow.db
+export MAR_DUCKDB=$OUT/mirror.duckdb
+uv run python scripts/make_sweep_dataset.py --reset --out $OUT
 uv run python -m mlflow_agent_retrieval.sync --full
 uv run python -m mlflow_agent_retrieval.digest
 ```
 
 Options: `--seed N` (default 0), `--jobs N` threads per model (default 2), `--small` (about 53 runs in
 about 30 s, used by `tests/test_datasets_sweep.py`), `--only xgb_optuna digits_mlp ...`.
-Without `MLFLOW_TRACKING_URI` the default `--out` is `<checkout>/data/datasets/sklearn_optuna`,
-which in a worktree is the worktree itself (that's why the env var matters).
+The default `--out` is `<checkout>/data/datasets/sklearn_optuna`; in a worktree that is the
+worktree itself, so pass `--out` explicitly. `--reset` refuses to delete anything unless the
+directory is empty or holds this generator's `manifest.json` (`"dataset": "sklearn_optuna"`).
 
 Cost of the full run (seed 0, `--jobs 2`, busy 8-core laptop): **243 s wall time, 396 s CPU time, 780 MB peak RSS**.
 California housing (~400 KB) is downloaded once into `~/scikit_learn_data`.

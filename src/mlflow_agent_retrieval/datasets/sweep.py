@@ -36,11 +36,33 @@ def _quiet() -> None:
         logging.getLogger(name).setLevel(logging.ERROR)
 
 
+DATASET_NAME = "sklearn_optuna"
+_OWN_FILES = ("mlflow.db", "artifacts", "ground_truth.parquet", "experiments.parquet", "manifest.json")
+
+
+def check_resettable(out: Path) -> None:
+    """Refuse to delete anything unless ``out`` holds a dataset written by this generator.
+
+    An empty or missing directory is fine. Otherwise ``out/manifest.json`` must exist and name
+    this dataset, so a mistyped --out can never wipe another tracking store (e.g. LCBench's)."""
+    if not out.exists() or not any(out.iterdir()):
+        return
+    mf = out / "manifest.json"
+    try:
+        name = json.loads(mf.read_text()).get("dataset")
+    except (OSError, ValueError):
+        name = None
+    if name != DATASET_NAME:
+        raise RuntimeError(f"refusing to reset {out}: no manifest.json with dataset={DATASET_NAME!r} "
+                           "(not a directory written by make_sweep_dataset)")
+
+
 def generate(out_dir: str | Path, seed: int = 0, small: bool = False, jobs: int = 2, reset: bool = False,
              only: list[str] | None = None, log=print) -> dict:
     out = Path(out_dir).resolve()
     if reset:
-        for p in ("mlflow.db", "artifacts", "ground_truth.parquet", "experiments.parquet", "manifest.json"):
+        check_resettable(out)
+        for p in _OWN_FILES:
             q = out / p
             shutil.rmtree(q) if q.is_dir() else q.unlink(missing_ok=True)
     out.mkdir(parents=True, exist_ok=True)
@@ -74,7 +96,7 @@ def generate(out_dir: str | Path, seed: int = 0, small: bool = False, jobs: int 
     gt.to_parquet(out / "ground_truth.parquet", index=False)
     exps.to_parquet(out / "experiments.parquet", index=False)
     manifest = {
-        "seed": seed, "small": small, "jobs": jobs, "seconds": total, "timings": rec.timings,
+        "dataset": DATASET_NAME, "seed": seed, "small": small, "jobs": jobs, "seconds": total, "timings": rec.timings,
         "runs": int(len(stored)), "runs_by_experiment": rec.run_counts,
         "status": stored["status"].value_counts().to_dict(),
         "failure_kinds": gt["failure_kind"].value_counts().to_dict(),

@@ -138,3 +138,20 @@ def test_deterministic_run_names(tmp_path):
     assert a["status"] == b["status"]
     assert list(ga["run_name"]) == list(gb["run_name"])
     assert list(ga["exception_message"]) == list(gb["exception_message"])
+
+
+def test_reset_refuses_foreign_directory(tmp_path):
+    foreign = tmp_path / "lcbench_root"
+    foreign.mkdir()
+    (foreign / "mlflow.db").write_text("not ours")
+    (foreign / "artifacts").mkdir()
+    with pytest.raises(RuntimeError, match="refusing to reset"):
+        generate(foreign, small=True, reset=True, log=lambda *_: None)
+    (foreign / "manifest.json").write_text(json.dumps({"dataset": "something_else"}))
+    with pytest.raises(RuntimeError, match="refusing to reset"):
+        generate(foreign, small=True, reset=True, log=lambda *_: None)
+    assert (foreign / "mlflow.db").read_text() == "not ours" and (foreign / "artifacts").is_dir()
+
+
+def test_manifest_names_the_dataset(ds):
+    assert json.loads((ds["out"] / "manifest.json").read_text())["dataset"] == "sklearn_optuna"

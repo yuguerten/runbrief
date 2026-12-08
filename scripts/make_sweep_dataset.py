@@ -21,20 +21,13 @@ from mlflow_agent_retrieval.datasets.sweep import generate  # noqa: E402
 
 
 
-def default_out() -> str:
-    """The directory of MLFLOW_TRACKING_URI when it is a sqlite file, else <root>/data/datasets/sklearn_optuna.
-    In a git worktree <root> is the worktree, so set MLFLOW_TRACKING_URI or pass --out."""
-    uri = os.environ.get("MLFLOW_TRACKING_URI", "")
-    if uri.startswith("sqlite:///"):
-        return os.path.dirname(uri.removeprefix("sqlite:///")) or "."
-    return str(config.DATA / "datasets" / "sklearn_optuna")
-
+DEFAULT_OUT = config.DATA / "datasets" / "sklearn_optuna"
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default=default_out(),
-                    help="output directory (default: the directory of a sqlite MLFLOW_TRACKING_URI, "
-                         "else <root>/data/datasets/sklearn_optuna)")
+    ap.add_argument("--out", default=str(DEFAULT_OUT),
+                    help=f"output directory (default {DEFAULT_OUT}; in a git worktree pass the shared data dir). "
+                         "--reset only deletes a directory holding this generator's manifest.json")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--small", action="store_true", help="a few runs per experiment (tests)")
     ap.add_argument("--jobs", type=int, default=2, help="threads per model (xgboost/lightgbm/RF/BLAS)")
