@@ -24,7 +24,9 @@ uv run python scripts/probe_dataset.py "$dataset" \
   --call "curve('r53', 'smape_by_horizon')"
 ```
 
-Use a fresh output directory to keep an existing snapshot, or pass `--reset` to replace its tracking database and ground truth. Add `--small --source synthetic` for an offline smoke test. Wall-clock fit limits can change which configurations finish on different hardware. The observed full fixture took 125 s after source loading. Baseline sync took 5.4 s for 5,496 metric-history points, digest took 0.6 s and the resulting DuckDB mirror was 5.3 MB. Data and the local probe transcript remain outside Git. Only benchmark code reads `ground_truth.parquet`.
+The ETS and ARIMA configs need statsmodels and the LightGBM configs need lightgbm. Neither is a project dependency, so run the generator with `uv run --with statsmodels --with lightgbm`. Without them those configs are skipped, and `test_ts_real_failures` is always skipped under a plain `uv run pytest`. Run `uv run --with statsmodels --with lightgbm pytest tests/test_datasets_domains.py` to cover it.
+
+Use a fresh output directory to keep an existing snapshot, or pass `--reset` to replace its tracking database and ground truth. `--reset` only deletes a directory that holds this generator's `.runbrief-dataset.json` manifest with `"dataset": "timeseries"`; anything else is refused. Add `--small --source synthetic` for an offline smoke test. Wall-clock fit limits can change which configurations finish on different hardware. The observed full fixture took 125 s after source loading. Baseline sync took 5.4 s for 5,496 metric-history points, digest took 0.6 s and the resulting DuckDB mirror was 5.3 MB. Data and the local probe transcript remain outside Git. Only benchmark code reads `ground_truth.parquet`.
 
 ## Observed against the baseline (574e00e)
 

@@ -22,7 +22,7 @@ uv run python scripts/probe_dataset.py "$dataset" \
   --call "curve('r19', 'train/loss')"
 ```
 
-Use a fresh output directory to keep an existing snapshot, or pass `--reset` to replace its tracking database and ground truth. Add `--small` for a fast smoke test. The observed full fixture took 23.4 s to generate 132,232 points. Baseline sync took 7.0 s, digest took 0.8 s and the DuckDB mirror was 7.1 MB. Data and the local probe transcript remain outside Git. Only benchmark code reads `ground_truth.parquet`.
+Use a fresh output directory to keep an existing snapshot, or pass `--reset` to replace its tracking database and ground truth. `--reset` only deletes a directory that holds this generator's `.runbrief-dataset.json` manifest with `"dataset": "vlm_sim"`; anything else is refused. Add `--small` for a fast smoke test. The observed full fixture took 23.4 s to generate 132,232 points. Baseline sync took 7.0 s, digest took 0.8 s and the DuckDB mirror was 7.1 MB. Data and the local probe transcript remain outside Git. Only benchmark code reads `ground_truth.parquet`.
 
 ## Observed against the baseline (574e00e)
 

@@ -175,3 +175,36 @@ def test_ts_ground_truth_structure(tsd):
     exp = gt[gt["kind"] == "experiment"].set_index("experiment_name")
     assert '"smape"' in exp.loc[ts.EXP_BACKTEST, "details"] and '"min"' in exp.loc[ts.EXP_BACKTEST, "details"]
     assert (gt["kind"] == "structure").sum() >= 2
+
+
+# ----------------------------------------------------------------------------- reset safety
+
+
+def test_reset_refuses_foreign_directory(tmp_path):
+    from mlflow_agent_retrieval.datasets.domain_common import MANIFEST
+    foreign = tmp_path / "foreign"
+    foreign.mkdir()
+    (foreign / "mlflow.db").write_bytes(b"someone else's store")
+    with pytest.raises(PermissionError):
+        vlm_sim.generate(foreign, small=True, reset=True)
+    with pytest.raises(PermissionError):
+        ts.generate(foreign, small=True, source="synthetic", reset=True, workers=1)
+    assert (foreign / "mlflow.db").read_bytes() == b"someone else's store"
+    # another dataset's manifest is not enough either
+    (foreign / MANIFEST).write_text('{"dataset": "timeseries"}')
+    with pytest.raises(PermissionError):
+        vlm_sim.generate(foreign, small=True, reset=True)
+    assert (foreign / "mlflow.db").exists()
+
+
+def test_reset_accepts_own_directory(vlm):
+    # a fresh process, as from the CLI: MLflow caches sqlite engines per URI inside one process
+    import subprocess
+    import sys
+    from pathlib import Path
+    d, _, _ = vlm
+    script = Path(__file__).resolve().parents[1] / "scripts" / "make_vlm_dataset.py"
+    out = subprocess.run([sys.executable, str(script), "--small", "--reset", "--out", str(d)],
+                         capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert "runs=" in out.stdout

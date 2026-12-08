@@ -416,7 +416,7 @@ def generate(out_dir: Path, *, small: bool = False, source: str = "m4", reset: b
              workers: int = 2, tracking_uri: str | None = None) -> Result:
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    uri = prepare_store(out_dir, tracking_uri, reset=reset)
+    uri = prepare_store(out_dir, tracking_uri, reset=reset, dataset="timeseries")
     mlflow.set_tracking_uri(uri)
     # create experiments with a per-dataset artifact root
     client = MlflowClient(uri)

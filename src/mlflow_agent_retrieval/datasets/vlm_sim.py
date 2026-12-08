@@ -458,7 +458,7 @@ def log_run(client: MlflowClient, exp_ids: dict, sp: Spec, run_ids: list[str]) -
 def generate(out_dir: Path, *, small: bool = False, reset: bool = False, tracking_uri: str | None = None) -> dict:
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    uri = prepare_store(out_dir, tracking_uri, reset=reset)
+    uri = prepare_store(out_dir, tracking_uri, reset=reset, dataset="vlm_sim")
     client = MlflowClient(uri)
     t0 = time.perf_counter()
     common = {"dataset.simulated": "true",

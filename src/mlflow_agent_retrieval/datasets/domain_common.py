@@ -39,13 +39,32 @@ def reset_store(uri: str) -> None:
     shutil.rmtree(db.parent / "mlartifacts", ignore_errors=True)
 
 
-def prepare_store(out_dir: Path, tracking_uri: str | None, *, reset: bool) -> str:
+MANIFEST = ".runbrief-dataset.json"
+
+
+def read_manifest(d: Path) -> dict | None:
+    try:
+        return json.loads((Path(d) / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def prepare_store(out_dir: Path, tracking_uri: str | None, *, reset: bool, dataset: str) -> str:
+    """Return the tracking URI, refusing to touch a directory this generator did not create.
+
+    ``reset`` only deletes a store whose directory holds our manifest with the same dataset name,
+    so a typo in ``--out`` can never wipe another dataset (or LCBench's ``mlflow.db``)."""
     uri = tracking_uri or sqlite_uri(out_dir)
     db = db_path_from_uri(uri)
-    if reset:
+    owned = (read_manifest(db.parent) or {}).get("dataset") == dataset
+    if db.exists() or (db.parent / "ground_truth.parquet").exists():
+        if not reset:
+            raise FileExistsError(f"Tracking store {db} already exists. Use a fresh --out directory or --reset.")
+        if not owned:
+            raise PermissionError(f"Refusing to reset {db.parent}: no {MANIFEST} for dataset '{dataset}' there.")
         reset_store(uri)
-    elif db.exists():
-        raise FileExistsError(f"Tracking store {db} already exists. Use a fresh --out directory or --reset.")
+    db.parent.mkdir(parents=True, exist_ok=True)
+    (db.parent / MANIFEST).write_text(json.dumps({"dataset": dataset, "generator": "mlflow_agent_retrieval.datasets"}) + "\n")
     return uri
 
 
