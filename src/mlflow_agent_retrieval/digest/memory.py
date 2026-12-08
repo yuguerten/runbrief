@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .fmt import fmt_value, n_tokens, pname, sig
+from .metrics import fmt_metric_list
 
 MEMORY_BUDGET = 300
 
@@ -144,17 +145,25 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                  final: pd.Series, alias: dict[str, str], failures: dict[str, tuple[str, str]],
                  tags: dict[str, list[str]], imp: list[tuple[str, float, int]], parents: dict[str, str],
                  d: int = 1, sweeps: pd.Series | None = None, studies: list[str] | None = None,
-                 pruned: int = 0) -> str:
+                 pruned: int = 0, preempted: int = 0, ambiguous: list[str] | None = None,
+                 metrics: list[str] | None = None) -> str:
     """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
     `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
     st = Counter(runs["status"].fillna("UNKNOWN"))
     lines.append((0, f"{exp_name}: {len(runs)} runs (" + ", ".join(f"{n} {k}" for k, n in st.most_common()) + ")"))
     dtxt = {1: "higher is better", -1: "lower is better"}.get(d, "direction unknown")
-    if not primary:
+    if not primary and ambiguous:
+        lines.append((0, f"no single primary metric; evals: {fmt_metric_list(ambiguous, 6)} "
+                         "(pass metric=..., or set experiment tag runbrief.primary_metric)"))
+    elif not primary:
         lines.append((0, "primary metric: none inferred (set experiment tag runbrief.primary_metric)"))
     if studies:
-        lines.append((1, "studies: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
+        lines.append((1, "structure: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
+    if metrics and len(metrics) > 12:
+        lines.append((4, f"metrics ({len(metrics)}): " + fmt_metric_list(metrics, 8)))
+    if preempted:
+        lines.append((2, f"preempted: {preempted} run{'s' if preempted > 1 else ''} (infrastructure, not model failures)"))
     if pruned:
         lines.append((2, f"pruned by tuner: {pruned} run{'s' if pruned > 1 else ''} (intended early stops, not failures)"))
 

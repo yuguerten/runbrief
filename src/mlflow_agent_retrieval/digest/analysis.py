@@ -73,8 +73,9 @@ class RunSignals:
     run_id: str
     experiment_id: str
     status: str
-    n_steps: int = 0
+    n_steps: int = 0  # logged points of the reference curve (after downsampling)
     last_step: int | None = None
+    span: int = 0  # last_step + 1: progress in steps, independent of the logging interval
     first_nonfinite: tuple[str, int] | None = None  # (metric, step): serious (val metrics / unrecovered)
     transient_nonfinite: tuple[str, int] | None = None  # train-only non-finite values the run recovered from
     # primary (normalised to fraction when accuracy-like, sign so that higher = better)
@@ -102,6 +103,8 @@ class RunSignals:
     reasons: dict[str, str] = field(default_factory=dict)
     overfit_severity: str | None = None
     pruned: str | None = None  # evidence when a tuner pruned this run (intended early stop)
+    preempted: str | None = None  # evidence of an infrastructure preemption (not a model failure)
+    segment_of: str | None = None  # set when a later run resumed this one (one logical training)
 
 
 def _norm(values: np.ndarray, scale: float, d: int) -> np.ndarray:
@@ -121,6 +124,7 @@ def run_signals(run: dict, curves: dict, roles: Roles, scales: dict[str, float])
     ref = mine.get(roles.primary) or max(mine.values(), key=lambda c: len(c[0]))
     sig_.n_steps = len(ref[0])
     sig_.last_step = int(ref[0][-1]) if len(ref[0]) else None
+    sig_.span = (sig_.last_step + 1) if sig_.last_step is not None and sig_.last_step >= 0 else sig_.n_steps
     # first non-finite value across all metrics
     # "serious" = in a validation metric / the primary, or still non-finite at the last step;
     # a train loss that briefly hits inf and recovers (happens in real LCBench runs) is only transient
@@ -240,7 +244,7 @@ def _robust_hi(values: list[float], k: float = 4.0) -> float:
 
 def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
     """Assign derived tags in place. `sigs` are all runs of ONE experiment."""
-    n_sib = [s.n_steps for s in sigs if s.n_steps > 0]
+    n_sib = [s.span for s in sigs if s.span > 0]
     full_n = float(np.median(n_sib)) if len(n_sib) >= 3 else (max(n_sib) if n_sib else 0)
     rough_hi = _robust_hi([s.p_rough for s in sigs])
     gap_hi = _robust_hi([s.gap_growth for s in sigs], k=3.0)
@@ -255,10 +259,10 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
     for s in sigs:
         t, why = [], {}
         # an early-stopped FINISHED run (boosting, early stopping) is not truncated
-        truncated = s.status != "FINISHED" and full_n > 0 and s.n_steps < 0.9 * full_n
+        truncated = s.status != "FINISHED" and full_n > 0 and s.span < 0.9 * full_n
         if truncated:
             t.append("truncated")
-            why["truncated"] = f"{s.n_steps}/{int(full_n)} steps"
+            why["truncated"] = f"{s.span}/{int(full_n)} steps"
 
         # stalled: RUNNING and no updates for much longer than siblings take
         if s.status == "RUNNING":
@@ -269,9 +273,9 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
                 t.append("stalled")
                 why["stalled"] = f"no update for {fmt_duration(gap)} (siblings finish in {fmt_duration(med_dur)})" \
                     if med_dur else f"no update for {fmt_duration(gap)}"
-            elif truncated or s.n_steps == 0:
+            elif truncated or s.span == 0:
                 t.append("stalled")
-                why["stalled"] = f"RUNNING, stuck at {s.n_steps}/{int(full_n)} steps"
+                why["stalled"] = f"RUNNING, stuck at {s.span}/{int(full_n)} steps"
 
         diverged = False
         if s.first_nonfinite:
@@ -363,6 +367,24 @@ _PRUNE_RE = re.compile(r"prun", re.I)
 _TRUE = {"1", "true", "yes", "y", "pruned"}
 
 
+_PREEMPT_RE = re.compile(r"preempt|spot (instance )?(interruption|reclaim)|node[_ ]fail|evicted|eviction", re.I)
+
+
+def preempted_evidence(tags: dict, error_text: str = "") -> str | None:
+    """Evidence that the infrastructure stopped the run (Slurm PREEMPTED, spot reclaim, eviction)."""
+    for k, v in tags.items():
+        kl = k.lower()
+        if kl.startswith(("mlflow.source", "mlflow.note", "runbrief.")):
+            continue
+        if re.search(r"state|status|reason|slurm|job|termination|preempt", kl) and _PREEMPT_RE.search(str(v)):
+            return f"tag {k}={str(v)[:30]}"
+        if "preempt" in kl and str(v).strip().lower() in _TRUE:
+            return f"tag {k}={v}"
+    if error_text and _PREEMPT_RE.search(error_text):
+        return "error text mentions preemption"
+    return None
+
+
 def pruned_evidence(tags: dict) -> str | None:
     """Evidence that a tuner (Optuna, Ray Tune, ...) pruned the run, from its tags."""
     for k, v in tags.items():
@@ -399,13 +421,13 @@ def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int
     """Return (failure_class, evidence) or None for healthy (or tuner-pruned) runs.
     long_run_s: duration of the longest FINISHED sibling, to tell a time limit from a manual kill."""
     status = s.status
-    if s.pruned:
-        return None
+    if s.pruned or s.preempted or s.segment_of:
+        return None  # intended early stop, infrastructure event, or continued by a resumed run
     et, em = run.get("error_type"), run.get("error_message")
     et = et.strip() if isinstance(et, str) else ""
     em = em.strip() if isinstance(em, str) else ""
     at = f"@step {s.last_step}" if s.last_step is not None else "before first step"
-    prog = f"{s.n_steps}/{full_n} steps" if full_n else f"{s.n_steps} steps"
+    prog = f"{s.span}/{full_n} steps" if full_n else f"{s.span} steps"
 
     if et or em:
         cls = None

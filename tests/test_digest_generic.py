@@ -116,14 +116,14 @@ def test_failures_without_contract_tags(mirror):
 
 def test_studies(mirror):
     con, study = mirror.con, mirror.ids["study"]
-    kind, n = con.execute("SELECT kind, n_trials FROM run_groups WHERE run_id=?", [study]).fetchone()
-    assert (kind, n) == ("study", 17)
-    trial = con.execute("SELECT kind, study_run_id FROM run_groups WHERE run_id=?", [mirror.ids["t1"]]).fetchone()
+    kind, n = con.execute("SELECT kind, n_children FROM run_groups WHERE run_id=?", [study]).fetchone()
+    assert (kind, n) == ("sweep", 17)
+    trial = con.execute("SELECT kind, group_run_id FROM run_groups WHERE run_id=?", [mirror.ids["t1"]]).fetchone()
     assert trial == ("trial", study)
     card = con.execute("SELECT card FROM run_cards WHERE run_id=?", [study]).fetchone()[0]
     assert "17 trials" in card and "best trial r" in card and "pruned" in card
     (summary,) = con.execute("SELECT summary FROM experiment_memory WHERE experiment_id='10'").fetchone()
-    assert "studies:" in summary and "lower is better" in summary
+    assert "structure:" in summary and "lower is better" in summary
     assert "16 runs" not in summary and "17 runs" in summary  # the parent is not counted as a run
     # the parent's params (n_trials, sampler) are not treated as hyperparameters
     assert "sampler" not in summary
@@ -138,6 +138,96 @@ def test_every_alias_has_its_run_name(mirror):
     texts = [c for (c,) in con.execute("SELECT card FROM run_cards").fetchall()]
     texts += [s for (s,) in con.execute("SELECT summary FROM experiment_memory").fetchall()]
     for t in texts:
+        t = re.sub(r'note: ".*?"', "", t)  # notes are user text, quoted verbatim
         for m in ALIAS.finditer(t):
             after = t[m.end():]
             assert after.startswith(f" ({names[m.group(0)]}"), (m.group(0), t)
+
+
+from generic_data import build_axes  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def axes():
+    m = build_axes()
+    run_digest(m.con)
+    return m
+
+
+def test_repeats_parent_ranked_with_mean_of_children(axes):
+    con, p = axes.con, axes.ids["model2"]
+    assert con.execute("SELECT kind, n_children FROM run_groups WHERE run_id=?", [p]).fetchone() == ("repeats", 4)
+    assert con.execute("SELECT kind FROM run_groups WHERE run_id=?", [axes.ids["model2_fold0"]]).fetchone() == ("repeat",)
+    # per-horizon metrics: no single primary, the memory says so instead of picking one
+    sem = _sem(con, "13")
+    assert "primary" not in {v[1] for v in sem.values()}
+    (summary,) = con.execute("SELECT summary FROM experiment_memory WHERE experiment_id='13'").fetchone()
+    assert "no single primary" in summary and "mape_h*" in summary
+    # the parent got the mean of its folds for every per-horizon metric
+    folds = [axes.ids[f"model2_fold{f}"] for f in range(4)]
+    mean = con.execute("SELECT avg(final) FROM run_features WHERE metric='mape_h7' AND run_id IN (SELECT unnest(?))",
+                       [folds]).fetchone()[0]
+    assert con.execute("SELECT final FROM run_features WHERE run_id=? AND metric='mape_h7'", [p]).fetchone()[0] == \
+        pytest.approx(mean)
+    assert con.execute("SELECT kind, detail FROM run_groups WHERE run_id=?", [axes.ids["orphan"]]).fetchone()[1] \
+        .startswith("parent ffffffff not synced")
+
+
+def test_override_tag_wins(axes):
+    con = axes.con
+    con.execute("INSERT INTO experiment_tags VALUES ('13', 'runbrief.primary_metric', 'mape_h7')")
+    try:
+        run_digest(con)
+        sem = _sem(con, "13")
+        assert sem["mape_h7"][:2] == ("down", "primary")
+        rank = con.execute("SELECT card FROM run_cards WHERE run_id=?", [axes.ids["model2"]]).fetchone()[0]
+        assert "#" in rank  # parents of folds are ranked
+        assert "#" not in con.execute("SELECT card FROM run_cards WHERE run_id=?",
+                                      [axes.ids["model2_fold0"]]).fetchone()[0]
+    finally:
+        con.execute("DELETE FROM experiment_tags")
+        run_digest(con)
+
+
+def test_many_eval_sets_and_system_metrics(axes):
+    sem = _sem(axes.con, "14")
+    assert "primary" not in {v[1] for v in sem.values()}
+    assert sem["system/gpu_0_utilization"][:2] == ("unknown", "system")
+    assert sem["train/lr"][0] == "unknown" and sem["train/grad_norm"][0] == "unknown"
+    (summary,) = axes.con.execute("SELECT summary FROM experiment_memory WHERE experiment_id='14'").fetchone()
+    assert "no single primary metric; evals:" in summary and "eval/gqa_acc" in summary
+
+
+def test_long_curves_are_downsampled_but_exact(axes):
+    con, rid = axes.con, axes.ids["vlm2"]
+    n, best = con.execute("SELECT n_steps, best FROM run_features WHERE run_id=? AND metric='eval/vqav2_acc'",
+                          [rid]).fetchone()
+    assert n == 3000
+    assert best == pytest.approx(con.execute("SELECT max(value) FROM metric_history WHERE run_id=? AND "
+                                             "key='eval/vqav2_acc'", [rid]).fetchone()[0])
+
+
+def test_preempted_and_resumed(axes):
+    con, first, cont = axes.con, axes.ids["vlm0"], axes.ids["vlm0b"]
+    assert con.execute("SELECT * FROM run_failures WHERE run_id=?", [first]).fetchone() is None
+    assert {"preempted", "resumed"} <= _tags(con, first)
+    assert con.execute("SELECT kind, group_run_id FROM run_groups WHERE run_id=?", [first]).fetchone() == \
+        ("segment", cont)
+    # the continuation carries the whole logical training
+    n = con.execute("SELECT n_steps FROM run_features WHERE run_id=? AND metric='train/loss'", [cont]).fetchone()[0]
+    assert n == 3000
+    card = con.execute("SELECT card FROM run_cards WHERE run_id=?", [first]).fetchone()[0]
+    assert "resumed as r" in card and "vlm-lr0-resume" in card
+
+
+def test_timestamp_only_steps_and_untrusted_note(axes):
+    con, rid = axes.con, axes.ids["tsonly"]
+    n, best_step = con.execute("SELECT n_steps, best_step FROM run_features WHERE run_id=? AND metric='train/loss'",
+                               [rid]).fetchone()
+    assert n == 10 and best_step == 9  # ordered by timestamp, not collapsed onto step 0
+    card = con.execute("SELECT card FROM run_cards WHERE run_id=?", [rid]).fetchone()[0]
+    assert "\x07" not in card and card.count("\n") == 1
+
+
+def test_axes_identity(axes):
+    test_every_alias_has_its_run_name(axes)

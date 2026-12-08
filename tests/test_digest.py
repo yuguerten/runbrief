@@ -194,11 +194,11 @@ def test_cards(digested):
     assert len(rows) == len(ids)
     for rid, alias, card, nt in rows:
         assert nt == n_tokens(card)
-        assert nt <= 70, card
+        assert nt <= 76, card
         assert card.startswith(alias)
         assert "uuid" not in card  # aliases, never raw ids
     toks = [r[3] for r in rows]
-    assert 30 <= np.mean(toks) <= 70
+    assert 30 <= np.mean(toks) <= 76
     card = dict((r[0], r[2]) for r in rows)
     alias = dict((r[0], r[1]) for r in rows)
     child = card[ids["child"]]

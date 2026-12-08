@@ -28,12 +28,13 @@ UP_TOKENS = {
     "accuracy", "acc", "auc", "aucpr", "auprc", "roc", "f1", "fbeta", "precision", "recall", "r2",
     "map", "ndcg", "bleu", "rouge", "iou", "miou", "dice", "score", "mcc", "kappa", "ap", "top1", "top5",
     "sensitivity", "specificity", "tpr", "mrr", "psnr", "ssim", "jaccard", "explained", "hits", "hit",
-    "average",
+    "average", "rew", "reward", "rewards", "return", "returns", "success", "win", "meteor", "cider", "spice", "chrf",
+    "sacrebleu", "exact", "pass", "auroc", "mAP".lower(),
 }
 DOWN_TOKENS = {
     "loss", "error", "err", "rmse", "mse", "mae", "mape", "smape", "rmsle", "msle", "logloss", "mlogloss",
     "nll", "nloglik", "entropy", "crossentropy", "perplexity", "ppl", "wer", "cer", "deviance", "brier",
-    "l1", "l2", "huber", "hamming", "kl", "kullback", "merror", "regret", "fpr", "fnr", "mad", "medae",
+    "l1", "l2", "huber", "hamming", "kullback", "fid", "kid", "lpips", "eer", "ece", "bpb", "bpd", "mpjpe", "merror", "regret", "fpr", "fnr", "mad", "medae",
 }
 # names of things that are tracked but are not quality metrics
 OTHER_TOKENS = {
@@ -185,6 +186,7 @@ class MetricInfo:
 class ExperimentMetrics:
     infos: dict[str, MetricInfo] = field(default_factory=dict)
     primary: str | None = None
+    ambiguous: list[str] = field(default_factory=list)  # equally good candidates when no single primary
 
     def d(self, metric: str | None) -> int:
         if metric is None:
@@ -311,6 +313,19 @@ def infer_metrics(keys_by_run: dict[str, set[str]], curves: dict[str, list] | No
         return (SPLIT_RANK.get(i.split if i.role != "other" else None, 1), family_rank(i.metric),
                 -i.n_runs, len(i.metric), i.metric)
     best = obj[0] if obj else min(cands, key=rank)
+    if not obj:
+        # many equally ranked candidates (one per eval set / horizon / class) and no aggregate: say so
+        peers = sorted((i for i in cands if rank(i)[:2] == rank(best)[:2]), key=rank)
+        if len(peers) >= 3:
+            toks = {i.metric: set(parse_name(i.metric).tokens) for i in peers}
+            agg = [i for i in peers if all(toks[i.metric] < toks[j.metric] for j in peers if j is not i)]
+            if agg:
+                best = agg[0]
+            else:
+                out.ambiguous = [i.metric for i in peers]
+                for i in peers:
+                    i.reason = f"one of {len(peers)} equally ranked candidates, no single primary; " + i.reason
+                return out
     split_txt = {None: "no split in name", "validation": "validation split", "test": "test split",
                  "train": "train split (no validation metric found)"}[best.split if best.role != "other" else None]
     td = parse_direction_word(tags.get("runbrief.direction"))
@@ -320,3 +335,34 @@ def infer_metrics(keys_by_run: dict[str, set[str]], curves: dict[str, list] | No
                    + best.reason)
     best.role, out.primary = "primary", best.metric
     return out
+
+
+def collapse_metrics(names, min_prefix: int = 5) -> list[tuple[str, list[str]]]:
+    """Group metric families for display: digits become '*' (mape_h7 -> mape_h*, layer_3/grad -> layer_*/grad,
+    precision@10 -> precision@*); then >= min_prefix names sharing everything but their last token
+    (val_f1/cat, val_f1/dog ...) become val_f1/*. Returns [(display, members)] in name order."""
+    names = sorted(set(names))
+    by_pat: dict[str, list[str]] = {}
+    for n in names:
+        by_pat.setdefault(re.sub(r"\d+", "*", n), []).append(n)
+    out, singles = [], []
+    for pat, ms in by_pat.items():
+        (out.append((pat, ms)) if len(ms) > 1 else singles.extend(ms))
+    by_pre: dict[str, list[str]] = {}
+    for n in singles:
+        m = re.match(r"^(.*[/_.\-])[^/_.\-]+$", n)
+        by_pre.setdefault(m.group(1) if m else n, []).append(n)
+    for pre, ms in by_pre.items():
+        if len(ms) >= min_prefix:
+            out.append((pre + "*", ms))
+        else:
+            out.extend((n, [n]) for n in ms)
+    return sorted(out, key=lambda t: t[0])
+
+
+def fmt_metric_list(names, limit: int = 12) -> str:
+    """'a, b, mape_h* (x28), ...' with families collapsed and a '+N more' tail."""
+    groups = collapse_metrics(names)
+    parts = [d if len(ms) == 1 else f"{d} (x{len(ms)})" for d, ms in groups]
+    more = len(parts) - limit
+    return ", ".join(parts[:limit]) + (f" (+{more} more)" if more > 0 else "")

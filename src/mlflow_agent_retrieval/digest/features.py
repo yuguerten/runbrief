@@ -60,6 +60,13 @@ def split_curves(mh: pd.DataFrame) -> dict[tuple[str, str], tuple[np.ndarray, np
     """(run_id, key) -> (steps, values, timestamps), deduplicated per step (last write wins)."""
     if mh.empty:
         return {}
+    mh = mh[["run_id", "key", "step", "value", "timestamp"]].copy()
+    # step semantics: a curve logged with a constant step (all 0, timestamps only) is ordered by time
+    g = mh.groupby(["run_id", "key"], sort=False)
+    flat = (g["step"].transform("nunique") == 1) & (g["timestamp"].transform("nunique") > 1)
+    if flat.any():
+        sub = mh[flat].sort_values(["run_id", "key", "timestamp"], kind="mergesort")
+        mh.loc[sub.index, "step"] = sub.groupby(["run_id", "key"], sort=False).cumcount().to_numpy()
     mh = mh.sort_values(["run_id", "key", "step", "timestamp"], kind="mergesort")
     mh = mh.drop_duplicates(["run_id", "key", "step"], keep="last")
     rid = mh["run_id"].to_numpy()
@@ -76,11 +83,14 @@ def split_curves(mh: pd.DataFrame) -> dict[tuple[str, str], tuple[np.ndarray, np
     return {(rid[s], key[s]): (step[s:e], val[s:e], ts[s:e]) for s, e in zip(starts, ends)}
 
 
-def compute_features(curves: dict, dir_of=None) -> pd.DataFrame:
-    """dir_of(run_id, metric) -> direction; default: name-only."""
+def compute_features(curves: dict, dir_of=None, counts: dict | None = None) -> pd.DataFrame:
+    """dir_of(run_id, metric) -> direction; default: name-only.
+    counts: (run_id, metric) -> true number of points when the curve was downsampled."""
     rows = []
     for (run_id, key), (s, v, _) in curves.items():
         f = curve_features(s, v, key, dir_of(run_id, key) if dir_of else None)
+        if counts and (run_id, key) in counts:
+            f["n_steps"] = int(counts[(run_id, key)])
         f["run_id"] = run_id
         rows.append(f)
     cols = ["run_id", "metric", "final", "best", "best_step", "n_steps", "tail_slope", "first_nonfinite_step"]

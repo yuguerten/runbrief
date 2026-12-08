@@ -8,7 +8,7 @@ import pandas as pd
 
 from .fmt import fmt_duration, fmt_value, mname, n_tokens, pname, sig, truncate_words
 
-CARD_MAX = 70  # ~60 before run names were added next to every alias
+CARD_MAX = 76  # ~60 before run names were added next to every alias
 
 
 def is_significant(c: str, old, new, ranges: dict) -> bool:
@@ -139,11 +139,12 @@ class CardInput:
     unit: str = "ep"  # "ep" for per-epoch curves, "step" otherwise
     n_steps: int | None = None  # points in the primary curve (1 = final value only)
     status_note: str | None = None  # replaces the duration segment, e.g. "pruned"
+    has_metrics: bool = False  # metrics were logged, even if none is the primary
 
 
 def _metric_seg(c: CardInput) -> str:
     if not c.metric:
-        return "no metrics logged"
+        return "no primary metric value" if c.has_metrics else "no metrics logged"
     m = mname(c.metric)
     if c.final is None and c.best is None:
         return f"{m} n/a"
