@@ -38,7 +38,7 @@ class Ctx:
     tracking_uri: str
     artifact_root: object
     rec: Recorder
-    budget_xgb_s: float = 6.0
+    budget_xgb_s: float = 2.0
     budget_digits_s: float = 12.0
 
     def rng(self, salt: int) -> np.random.Generator:
@@ -85,7 +85,7 @@ XGB_SPEC = ExperimentSpec(
     has_curves=True, nested_optuna=True, failure_convention=CONV_TAGS,
     description="Two Optuna TPE studies (wide, then refined) of XGBRegressor; parent run per study, "
                 "one nested child run per trial. eval_set=[train, val] so validation_0-rmse is the TRAIN "
-                "curve and validation_1-rmse the validation curve. MedianPruner; per-trial time budget.")
+                "curve and validation_1-rmse the validation curve. PercentilePruner(75); per-trial wall-clock budget (KILLED when exceeded).")
 
 
 class _XgbTrialCallback(xgb.callback.TrainingCallback):
@@ -182,13 +182,13 @@ def run_xgb_optuna(ctx: Ctx) -> None:
         if space is None:
             space = _xgb_space_refined(best_prev)
         sampler = optuna.samplers.TPESampler(seed=int(rng.integers(1 << 30)), n_startup_trials=2 if ctx.small else 10)
-        pruner = optuna.pruners.MedianPruner(n_startup_trials=2 if ctx.small else 8, n_warmup_steps=20,
-                                             interval_steps=10)
+        pruner = optuna.pruners.PercentilePruner(75.0, n_startup_trials=2 if ctx.small else 10,
+                                                 n_warmup_steps=20 if ctx.small else 50, interval_steps=10)
         study = optuna.create_study(study_name=study_name, direction="minimize", sampler=sampler, pruner=pruner)
         start_run(rng)
         ctx.rec.count(spec.name)
         mlflow.set_tags({"optuna.study_name": study_name, "optuna.sampler": "TPESampler",
-                         "optuna.pruner": "MedianPruner", "optuna.role": "study_parent"})
+                         "optuna.pruner": "PercentilePruner(75)", "optuna.role": "study_parent"})
         if best_prev is not None:
             mlflow.set_tag("mlflow.note.content",
                            f"refined search around the xgb-wide best (val rmse {fmt(best_val_prev)}): "
@@ -217,7 +217,7 @@ LGBM_SPEC = ExperimentSpec(
     has_curves=True, nested_optuna=True, failure_convention=CONV_TAGS,
     description="Optuna TPE study of LGBMClassifier (objective: best validation binary logloss) with nested "
                 "trial runs, per-iteration valid_0-binary_logloss / valid_0-auc from autolog, early stopping, "
-                "MedianPruner. Final test_roc_auc / test_f1 / test_log_loss logged manually.")
+                "PercentilePruner(75). Final test_roc_auc / test_f1 / test_log_loss logged manually.")
 
 
 def run_lgbm_optuna(ctx: Ctx) -> None:
@@ -273,12 +273,13 @@ def run_lgbm_optuna(ctx: Ctx) -> None:
         return float(model.best_score_["valid_0"]["binary_logloss"])
 
     sampler = optuna.samplers.TPESampler(seed=int(rng.integers(1 << 30)), n_startup_trials=2 if ctx.small else 10)
-    pruner = optuna.pruners.MedianPruner(n_startup_trials=2 if ctx.small else 8, n_warmup_steps=10, interval_steps=5)
+    pruner = optuna.pruners.PercentilePruner(75.0, n_startup_trials=2 if ctx.small else 10,
+                                             n_warmup_steps=10 if ctx.small else 25, interval_steps=5)
     study = optuna.create_study(study_name="lgbm-cancer", direction="minimize", sampler=sampler, pruner=pruner)
     start_run(rng)
     ctx.rec.count(spec.name)
     mlflow.set_tags({"optuna.study_name": "lgbm-cancer", "optuna.sampler": "TPESampler",
-                     "optuna.pruner": "MedianPruner", "optuna.role": "study_parent"})
+                     "optuna.pruner": "PercentilePruner(75)", "optuna.role": "study_parent"})
     mlflow.log_params({"n_trials": n, "early_stopping_rounds": 30})
     study.optimize(objective, n_trials=n)
     states = [t.state.name for t in study.trials]
@@ -512,12 +513,12 @@ def run_housing_mlp(ctx: Ctx) -> None:
     rng = ctx.rng(5)
     max_train = 1500 if ctx.small else 6000
     sp = data.scaled(data.housing(ctx.seed, max_train))
-    n, epochs = (4, 6) if ctx.small else (32, 30)
+    n, epochs = (4, 6) if ctx.small else (45, 30)
     sizes = [(32,), (64,), (64, 32), (128, 64)]
     kw = dict(max_epochs=epochs, patience=4, budget_s=60.0, convention=CONV_REASON_TAG)
     results = []
     for i in range(n):
-        cfg = _sample_mlp(rng, sizes, (3e-4, 3e-2), (1e-3, 0.2), [64, 128, 256])
+        cfg = _sample_mlp(rng, sizes, (3e-4, 3e-2), (1e-3, 0.5), [64, 128, 256])
         if i == 1:  # always include one SGD config that really diverges
             cfg.update(solver="sgd", learning_rate_init=0.3, momentum=0.9)
         out, name = _mlp_run(ctx, spec, "regression", cfg, sp, rng, **kw)
