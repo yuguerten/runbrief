@@ -1,0 +1,618 @@
+[
+ {
+  "id": "q01",
+  "category": "best",
+  "question": "In experiment `hf/translation-opus-mt-en-fr`, which FINISHED run has the lowest value of metric `train/train_loss` (lower is better)? Consider every finished run that logged `train/train_loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "Golmote/marian-finetuned-smash-up-en-to-fr"
+   ],
+   "vocab": [
+    "AlbertCapacitacion/marian-finetuned-kde4-en-to-fr",
+    "AnujPatnaik1/marian-finetuned-kde4-en-to-fr",
+    "Ara113/marian-finetuned-kde4-en-to-fr",
+    "Areeb123/En-Fr_Translation_Model",
+    "Castling/marian-finetuned-kde4-en-to-fr",
+    "Cchychen/marian-finetuned-kde4-en-to-fr",
+    "Ccikun/marian-finetuned-kde4-en-to-fr",
+    "Chengfq/marian-finetuned-kde4-en-to-fr",
+    "Chessmen/marian-finetuned-kde4-en-to-fr",
+    "Dangurangu/marian-finetuned-kde4-en-to-fr",
+    "Den-sota/marian-finetuned-kde4-en-to-fr",
+    "DeveloperAya/Translation",
+    "Golmote/marian-finetuned-smash-up-en-to-fr",
+    "Gopal1853/marian-finetuned-kde4-en-to-fr",
+    "HusseinEid/marian-finetuned-kde4-en-to-fr",
+    "JJinBBangMan/marian-finetuned-kde4-en-to-fr",
+    "KRadim/marian-finetuned-kde4-en-to-fr",
+    "Miladsaeedi70/marian-finetuned-kde4-en-to-fr",
+    "NurAzzamWafiuddin/marian-finetuned-kde4-en-to-fr",
+    "PideyZ/marian-finetuned-kde4-en-to-fr",
+    "Surbhipatil/dany-en-to-fr",
+    "Surbhit/marian-finetuned-kde4-en-to-fr",
+    "Utshav/marian-finetunded-kde4-en-to-fr",
+    "Yanmife/marian-finetuned-kde4-en-to-fr",
+    "arielb30/marian-finetuned-kde4-en-to-fr",
+    "ashaduzzaman/marian-finetuned-kde4-en-to-fr",
+    "benjaminsul/marian-finetuned-kde4-en-to-fr",
+    "cotysong113/marian-finetuned-kde4-en-to-fr",
+    "delayedkarma/marian-finetuned-kde4-en-to-fr",
+    "diana9m/marian-finetuned-kde4-en-to-fr",
+    "dzungever/marian-finetuned-kde4-en-to-fr",
+    "engineerkhan/marian-finetuned-kde4-en-to-fr",
+    "harjot-singh/marian-finetuned-kde4-en-to-fr",
+    "hcy5561/marian-finetuned-kde4-en-to-fr",
+    "heshamourad/marian-finetuned-kde4-en-to-fr",
+    "hx03-info/marian-finetuned-kde4-en-to-fr",
+    "lambertg/marian-finetuned-kde4-en-to-fr",
+    "leoli04/marian-finetuned-kde4-en-to-fr",
+    "ljb0967/marian-finetuned-kde4-en-to-fr",
+    "lucaslingle/marian-finetuned-kde4-en-to-fr",
+    "mithegooie/marian-finetuned-kde4-en-to-fr",
+    "nsega/marian-finetuned-kde4-en-to-fr",
+    "pqanh149/marian-finetuned-kde4-en-to-fr",
+    "qfang0770/marian-finetuned-kde4-en-to-fr",
+    "quangvu197/marian-finetuned-kde4-en-to-fr",
+    "quantman/marian-finetuned-kde4-en-to-fr",
+    "qver3nc1a/marian-finetuned-opus100-en-to-fr",
+    "rachel521/marian-finetuned-kde4-en-to-fr",
+    "rajbhirud/eng-to-fra-model",
+    "rayanrfd/marian-finetuned-english-darija",
+    "renshou753/marian-finetuned-kde4-en-to-fr",
+    "samming12/marian-finetuned-kde4-en-to-fr",
+    "shekarneo/marian-finetuned-kde4-en-to-fr",
+    "shengtiancai/marian-finetuned-kde4-en-to-fr",
+    "shre-db/marian-finetuned-kde4-en-to-fr",
+    "tarasz98/marian-finetuned-francophonia-en-to-fr",
+    "werikcyano/marian-finetuned-kde4-en-to-fr",
+    "x122418/marian-finetuned-kde4-en-to-fr",
+    "yasmineelabbar/marian-finetuned-kde4-en-to-fr",
+    "zzzyyyyyy/marian-finetuned-kde4-translation"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "Golmote/marian-finetuned-smash-up-en-to-fr",
+  "meta": {
+   "experiment": "hf/translation-opus-mt-en-fr",
+   "metric": "train/train_loss",
+   "direction": "min",
+   "value": 0.3422461152076721
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q02",
+  "category": "best",
+  "question": "In experiment `hf/textcls-distilbert-base-uncased`, which FINISHED run has the lowest value of metric `eval/loss` (lower is better)? Consider every finished run that logged `eval/loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "ele-sage/distilbert-base-uncased-name-classifier"
+   ],
+   "vocab": [
+    "OMNeethu/Sentiment_analysis_finetuning",
+    "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+    "Sinchana511/imdb-distilbert",
+    "abhay250/my_awesome_model",
+    "ele-sage/distilbert-base-uncased-name-classifier",
+    "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+    "harveygrowform/autotrain-940k9-f45tq",
+    "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+    "jayllan23/ISY503-sentiment_analysis",
+    "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+    "kusumasanjaykumar/imdb-distilbert",
+    "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+    "marianthraper/imdb-distilbert",
+    "muellerzr/sequence_classification",
+    "ratnesh07/fake-news-distilbert-model",
+    "sam-iksha/my_awesome_model",
+    "shravan1nala/tejas-fake-news-model",
+    "thainq107/absa-restaurants-distilbert-base-uncased"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "ele-sage/distilbert-base-uncased-name-classifier",
+  "meta": {
+   "experiment": "hf/textcls-distilbert-base-uncased",
+   "metric": "eval/loss",
+   "direction": "min",
+   "value": 0.02252604253590107
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q03",
+  "category": "topk",
+  "question": "In experiment `hf/summarization-t5-small`, list the 3 FINISHED runs with the lowest values of metric `train/loss` (lower is better). Consider every finished run that logged `train/loss`, nested runs included.",
+  "fmt": "Give a comma-separated list of 3 run names, best first.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "paulh27/xsum_unaligned_smallT5",
+    "paulh27/t5-small-finetuned-xsum",
+    "BeenaSamuel/results_t5base"
+   ],
+   "vocab": [
+    "BeenaSamuel/results_t5base",
+    "Deepanshu7284/t5-small-finetuned-cnn-news",
+    "GabsAki/t5-small-finetuned-scientific-articles",
+    "Jiraheya/samsum_model_t5_small_10_epochs",
+    "MK-5/t5-small-Abstractive-Summarizer",
+    "MadhuTechy/t5-small-finetuned-cnn-news",
+    "Pdmk/t5-small-finetuned-summary_pd",
+    "RMWeerasinghe/t5-small-finetuned-BBCNews",
+    "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+    "Rahmat82/t5-small-finetuned-summarization-xsum",
+    "SurAyush/news-summarizer-t5",
+    "Vexemous/t5-small-finetuned-multinews",
+    "Vexemous/t5-small-finetuned-samsum",
+    "Vexemous/t5-small-finetuned-xsum",
+    "antonkurylo/centralized-t5-small-billsum",
+    "antonkurylo/t5-small-billsum",
+    "ashaduzzaman/t5-small-finetuned-billsum",
+    "chanifrusydi/t5-dialogue-summarization",
+    "ecat3rina/t5-small-finetuned-qmsum",
+    "glfarnold/results",
+    "hientptran/t5-small-finetuned-tldr",
+    "hientptran/t5-small-finetuned-xsum",
+    "jwhong2006/wikisum",
+    "kdk07718/t5-small-finetuned-cnn-news",
+    "monika420/t5-small-finetuned-cnn-news",
+    "paulh27/t5-small-finetuned-xsum",
+    "paulh27/xsum_unaligned_smallT5",
+    "rahuljainx911/t5-small-finetuned-cnn-news",
+    "santiviquez/t5-small-finetuned-samsum-en",
+    "shubh711/t5-small-finetuned-cnn-news",
+    "spoorthij27/t5-small-finetuned-cnn-news",
+    "user10383/t5-small-finetuned-samsum"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "paulh27/xsum_unaligned_smallT5, paulh27/t5-small-finetuned-xsum, BeenaSamuel/results_t5base",
+  "meta": {
+   "experiment": "hf/summarization-t5-small",
+   "metric": "train/loss",
+   "direction": "min",
+   "values": [
+    0.0,
+    0.004100000020116568,
+    0.44119998812675476
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q04",
+  "category": "compare",
+  "question": "In experiment `hf/summarization-t5-small`, compare runs `Deepanshu7284/t5-small-finetuned-cnn-news` and `SurAyush/news-summarizer-t5` on metric `eval/loss` (lower is better). Which of the two is better?",
+  "fmt": "Give the run name of the better run only.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "SurAyush/news-summarizer-t5"
+   ],
+   "vocab": [
+    "Deepanshu7284/t5-small-finetuned-cnn-news",
+    "SurAyush/news-summarizer-t5"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "SurAyush/news-summarizer-t5 (Deepanshu7284/t5-small-finetuned-cnn-news=2.225, SurAyush/news-summarizer-t5=0.6177)",
+  "meta": {
+   "experiment": "hf/summarization-t5-small",
+   "metric": "eval/loss",
+   "direction": "min"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q05",
+  "category": "param_effect",
+  "question": "In experiment `hf/translation-opus-mt-en-fr`, looking at FINISHED runs, which value of the parameter `save_safetensors` gives the best (i.e. lowest) mean `eval/loss` (lower is better)? The values used are: False, True.",
+  "fmt": "Give the parameter value only, written exactly as listed in the question.",
+  "grader": {
+   "type": "choice",
+   "options": [
+    "False",
+    "True"
+   ],
+   "gold": "False"
+  },
+  "gold": "False (means: False=0.8558, True=1.057)",
+  "meta": {
+   "experiment": "hf/translation-opus-mt-en-fr",
+   "metric": "eval/loss",
+   "direction": "min",
+   "param": "save_safetensors",
+   "p_value": 0.0005635589138047017
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q06",
+  "category": "best",
+  "question": "In experiment `hf/asr-whisper-small`, which FINISHED run has the lowest value of metric `eval/loss` (lower is better)? Consider every finished run that logged `eval/loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "deepdml/whisper-small-ar-quran-mix-norm"
+   ],
+   "vocab": [
+    "ARTPARK-IISc/whisper-small-vaani-kannada",
+    "Anass-Srk/fine-tuned-whisper-small-darija",
+    "Ansu/whisper-small-basque",
+    "Bagus/whisper-small-id-cv17",
+    "Beknazar312/whisper-base-ky",
+    "CasperMuz/whisper-small-sna",
+    "Danieljava/whisper-small-finetuned-asr",
+    "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+    "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+    "DigitalUmuganda/whisper_small_kinyarwanda",
+    "Dragneel/whisper-small-nepali",
+    "FaisaI/tadabur-Whisper-Small",
+    "InoWouw/whisper-small-irish",
+    "Kishan7448/whisper-small-hi",
+    "KrorngAI/whisper-small-finetuned-km",
+    "Lingalingeswaran/whisper-small-sinhala",
+    "LyngualLabs/whisper-small-yoruba",
+    "Mollel/ASR-Swahili-Small",
+    "NightPrince/stt-arabic-whisper-finetuned-diactires",
+    "RingoJet/whisper-small-egyptian-arabic-mgb3",
+    "Sagicc/whisper-small-sr-yodas-v2",
+    "Sekiraw/whisper-small-hyper-tuned",
+    "ShynBui/whisper-small-vi",
+    "TenzinGayche/tibetan-whisper-small",
+    "Turiya33333/whisper-small-bengali-5DB-1e5",
+    "Vira21/Whisper-Small-Khmer",
+    "abduaziz/whisper-small-tajik",
+    "adalat-ai/whisper-small-ml-rmft",
+    "ales/whisper-small-belarusian",
+    "alvanlii/whisper-small-cantonese",
+    "amitkangra2020/whisper-small-marathi",
+    "ara7698/whisper-small-arabic",
+    "aymanebiri/whisper-small-darija",
+    "baikai1022/whisper-small-cantonese-v2",
+    "bardsai/whisper-small-pl",
+    "basharalrfooh/whisper-small-quran",
+    "chappM/whisper-amharic-small-v2",
+    "chimdee5588/whisper-small-hi",
+    "cifope/whisper-small-wolof",
+    "deepdml/whisper-small-ar-quran-mix-norm",
+    "fireant/whisper-small-hi",
+    "gacky1601/whisper-small-taiwanese-asr-v2",
+    "hamaada/whisper-finetuned-somali-stt",
+    "hypaai/wspr_small_2025-11-11_12-12-17",
+    "itsally/Dataset",
+    "ixxan/whisper-small-uyghur-common-voice",
+    "ixxan/whisper-small-uyghur-thugy20",
+    "janiduchamika/whisper-small-sinhala-general-185k",
+    "kavyamanohar/whisper-small-malayalam",
+    "khier12/800min_whisper_small_FT_Algerian_Dialect",
+    "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+    "mirodil/whisper-small-uzbek",
+    "neurlang/ipa-whisper-small",
+    "razhan/whisper-small-ckb",
+    "roshna-omer/whisper-small-Kurdish-Sorani",
+    "roshna-omer/whisper-small-Kurdish-Sorani-10",
+    "sajjadathar/whisper-small-ur",
+    "san2003m/whisper-small-atc",
+    "seastar105/whisper-small-komixv2",
+    "seniruk/whisper-small-si",
+    "shinsu/whisper-small-hi",
+    "stillerman/stammer-small",
+    "stillerman/whisper-small-en-yelling",
+    "thantzinphyo/Whisper-Small-ASR",
+    "tiffany101/whisper-twi-v2",
+    "vrclc/Whisper-small-Malayalam",
+    "wiekeharmsen/whisper-small-dart-100cor",
+    "xezpeleta/whisper-small-eu",
+    "ychafiqui/whisper-small-darija",
+    "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "deepdml/whisper-small-ar-quran-mix-norm",
+  "meta": {
+   "experiment": "hf/asr-whisper-small",
+   "metric": "eval/loss",
+   "direction": "min",
+   "value": 0.0002536695683375001
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q07",
+  "category": "compare",
+  "question": "In experiment `hf/asr-whisper-small`, compare runs `seniruk/whisper-small-si` and `khier12/800min_whisper_small_FT_Algerian_Dialect` on metric `train/train_loss` (lower is better). Which of the two is better?",
+  "fmt": "Give the run name of the better run only.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "khier12/800min_whisper_small_FT_Algerian_Dialect"
+   ],
+   "vocab": [
+    "seniruk/whisper-small-si",
+    "khier12/800min_whisper_small_FT_Algerian_Dialect"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "khier12/800min_whisper_small_FT_Algerian_Dialect (seniruk/whisper-small-si=0.1106, khier12/800min_whisper_small_FT_Algerian_Dialect=3.783e-05)",
+  "meta": {
+   "experiment": "hf/asr-whisper-small",
+   "metric": "train/train_loss",
+   "direction": "min"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q08",
+  "category": "topk",
+  "question": "In experiment `hf/textcls-distilbert-base-uncased`, list the 3 FINISHED runs with the highest values of metric `eval/accuracy` (higher is better). Consider every finished run that logged `eval/accuracy`, nested runs included.",
+  "fmt": "Give a comma-separated list of 3 run names, best first.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "ele-sage/distilbert-base-uncased-name-classifier",
+    "shravan1nala/tejas-fake-news-model",
+    "harveygrowform/autotrain-940k9-f45tq"
+   ],
+   "vocab": [
+    "OMNeethu/Sentiment_analysis_finetuning",
+    "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+    "Sinchana511/imdb-distilbert",
+    "abhay250/my_awesome_model",
+    "ele-sage/distilbert-base-uncased-name-classifier",
+    "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+    "harveygrowform/autotrain-940k9-f45tq",
+    "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+    "jayllan23/ISY503-sentiment_analysis",
+    "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+    "kusumasanjaykumar/imdb-distilbert",
+    "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+    "marianthraper/imdb-distilbert",
+    "muellerzr/sequence_classification",
+    "ratnesh07/fake-news-distilbert-model",
+    "sam-iksha/my_awesome_model",
+    "shravan1nala/tejas-fake-news-model",
+    "thainq107/absa-restaurants-distilbert-base-uncased"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "ele-sage/distilbert-base-uncased-name-classifier, shravan1nala/tejas-fake-news-model, harveygrowform/autotrain-940k9-f45tq",
+  "meta": {
+   "experiment": "hf/textcls-distilbert-base-uncased",
+   "metric": "eval/accuracy",
+   "direction": "max",
+   "values": [
+    0.9939261674880981,
+    0.9832291007041931,
+    0.9822695255279541
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q09",
+  "category": "best",
+  "question": "In experiment `hf/summarization-t5-small`, which FINISHED run has the lowest value of metric `train/train_loss` (lower is better)? Consider every finished run that logged `train/train_loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "hientptran/t5-small-finetuned-tldr"
+   ],
+   "vocab": [
+    "BeenaSamuel/results_t5base",
+    "Deepanshu7284/t5-small-finetuned-cnn-news",
+    "GabsAki/t5-small-finetuned-scientific-articles",
+    "Jiraheya/samsum_model_t5_small_10_epochs",
+    "MK-5/t5-small-Abstractive-Summarizer",
+    "MadhuTechy/t5-small-finetuned-cnn-news",
+    "Pdmk/t5-small-finetuned-summary_pd",
+    "RMWeerasinghe/t5-small-finetuned-BBCNews",
+    "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+    "Rahmat82/t5-small-finetuned-summarization-xsum",
+    "SurAyush/news-summarizer-t5",
+    "Vexemous/t5-small-finetuned-multinews",
+    "Vexemous/t5-small-finetuned-samsum",
+    "Vexemous/t5-small-finetuned-xsum",
+    "antonkurylo/centralized-t5-small-billsum",
+    "antonkurylo/t5-small-billsum",
+    "ashaduzzaman/t5-small-finetuned-billsum",
+    "chanifrusydi/t5-dialogue-summarization",
+    "ecat3rina/t5-small-finetuned-qmsum",
+    "glfarnold/results",
+    "hientptran/t5-small-finetuned-tldr",
+    "hientptran/t5-small-finetuned-xsum",
+    "jwhong2006/wikisum",
+    "kdk07718/t5-small-finetuned-cnn-news",
+    "monika420/t5-small-finetuned-cnn-news",
+    "paulh27/t5-small-finetuned-xsum",
+    "paulh27/xsum_unaligned_smallT5",
+    "rahuljainx911/t5-small-finetuned-cnn-news",
+    "santiviquez/t5-small-finetuned-samsum-en",
+    "shubh711/t5-small-finetuned-cnn-news",
+    "spoorthij27/t5-small-finetuned-cnn-news",
+    "user10383/t5-small-finetuned-samsum"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "hientptran/t5-small-finetuned-tldr",
+  "meta": {
+   "experiment": "hf/summarization-t5-small",
+   "metric": "train/train_loss",
+   "direction": "min",
+   "value": 0.0
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q10",
+  "category": "compare",
+  "question": "In experiment `hf/textcls-distilbert-base-uncased`, compare runs `shravan1nala/tejas-fake-news-model` and `lgk03/distilBERT-NDD.html.content_tags_multiclass` on metric `eval/accuracy` (higher is better). Which of the two is better?",
+  "fmt": "Give the run name of the better run only.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "shravan1nala/tejas-fake-news-model"
+   ],
+   "vocab": [
+    "shravan1nala/tejas-fake-news-model",
+    "lgk03/distilBERT-NDD.html.content_tags_multiclass"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "shravan1nala/tejas-fake-news-model (shravan1nala/tejas-fake-news-model=0.9832, lgk03/distilBERT-NDD.html.content_tags_multiclass=0.925)",
+  "meta": {
+   "experiment": "hf/textcls-distilbert-base-uncased",
+   "metric": "eval/accuracy",
+   "direction": "max"
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q11",
+  "category": "topk",
+  "question": "In experiment `hf/textcls-distilbert-base-uncased`, list the 3 FINISHED runs with the lowest values of metric `train/train_loss` (lower is better). Consider every finished run that logged `train/train_loss`, nested runs included.",
+  "fmt": "Give a comma-separated list of 3 run names, best first.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "ele-sage/distilbert-base-uncased-name-classifier",
+    "shravan1nala/tejas-fake-news-model",
+    "harveygrowform/autotrain-940k9-f45tq"
+   ],
+   "vocab": [
+    "OMNeethu/Sentiment_analysis_finetuning",
+    "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+    "Sinchana511/imdb-distilbert",
+    "abhay250/my_awesome_model",
+    "ele-sage/distilbert-base-uncased-name-classifier",
+    "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+    "harveygrowform/autotrain-940k9-f45tq",
+    "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+    "jayllan23/ISY503-sentiment_analysis",
+    "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+    "kusumasanjaykumar/imdb-distilbert",
+    "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+    "marianthraper/imdb-distilbert",
+    "muellerzr/sequence_classification",
+    "ratnesh07/fake-news-distilbert-model",
+    "sam-iksha/my_awesome_model",
+    "shravan1nala/tejas-fake-news-model",
+    "thainq107/absa-restaurants-distilbert-base-uncased"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "ele-sage/distilbert-base-uncased-name-classifier, shravan1nala/tejas-fake-news-model, harveygrowform/autotrain-940k9-f45tq",
+  "meta": {
+   "experiment": "hf/textcls-distilbert-base-uncased",
+   "metric": "train/train_loss",
+   "direction": "min",
+   "values": [
+    0.026513490825891495,
+    0.0859844833612442,
+    0.10065145790576935
+   ]
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ },
+ {
+  "id": "q12",
+  "category": "best",
+  "question": "In experiment `hf/translation-opus-mt-en-fr`, which FINISHED run has the lowest value of metric `train/loss` (lower is better)? Consider every finished run that logged `train/loss`, nested runs included.",
+  "fmt": "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
+  "grader": {
+   "type": "names",
+   "gold": [
+    "tarasz98/marian-finetuned-francophonia-en-to-fr"
+   ],
+   "vocab": [
+    "AlbertCapacitacion/marian-finetuned-kde4-en-to-fr",
+    "AnujPatnaik1/marian-finetuned-kde4-en-to-fr",
+    "Ara113/marian-finetuned-kde4-en-to-fr",
+    "Areeb123/En-Fr_Translation_Model",
+    "Castling/marian-finetuned-kde4-en-to-fr",
+    "Cchychen/marian-finetuned-kde4-en-to-fr",
+    "Ccikun/marian-finetuned-kde4-en-to-fr",
+    "Chengfq/marian-finetuned-kde4-en-to-fr",
+    "Chessmen/marian-finetuned-kde4-en-to-fr",
+    "Dangurangu/marian-finetuned-kde4-en-to-fr",
+    "Den-sota/marian-finetuned-kde4-en-to-fr",
+    "DeveloperAya/Translation",
+    "Golmote/marian-finetuned-smash-up-en-to-fr",
+    "Gopal1853/marian-finetuned-kde4-en-to-fr",
+    "HusseinEid/marian-finetuned-kde4-en-to-fr",
+    "JJinBBangMan/marian-finetuned-kde4-en-to-fr",
+    "KRadim/marian-finetuned-kde4-en-to-fr",
+    "Miladsaeedi70/marian-finetuned-kde4-en-to-fr",
+    "NurAzzamWafiuddin/marian-finetuned-kde4-en-to-fr",
+    "PideyZ/marian-finetuned-kde4-en-to-fr",
+    "Surbhipatil/dany-en-to-fr",
+    "Surbhit/marian-finetuned-kde4-en-to-fr",
+    "Utshav/marian-finetunded-kde4-en-to-fr",
+    "Yanmife/marian-finetuned-kde4-en-to-fr",
+    "arielb30/marian-finetuned-kde4-en-to-fr",
+    "ashaduzzaman/marian-finetuned-kde4-en-to-fr",
+    "benjaminsul/marian-finetuned-kde4-en-to-fr",
+    "cotysong113/marian-finetuned-kde4-en-to-fr",
+    "delayedkarma/marian-finetuned-kde4-en-to-fr",
+    "diana9m/marian-finetuned-kde4-en-to-fr",
+    "dzungever/marian-finetuned-kde4-en-to-fr",
+    "engineerkhan/marian-finetuned-kde4-en-to-fr",
+    "harjot-singh/marian-finetuned-kde4-en-to-fr",
+    "hcy5561/marian-finetuned-kde4-en-to-fr",
+    "heshamourad/marian-finetuned-kde4-en-to-fr",
+    "hx03-info/marian-finetuned-kde4-en-to-fr",
+    "lambertg/marian-finetuned-kde4-en-to-fr",
+    "leoli04/marian-finetuned-kde4-en-to-fr",
+    "ljb0967/marian-finetuned-kde4-en-to-fr",
+    "lucaslingle/marian-finetuned-kde4-en-to-fr",
+    "mithegooie/marian-finetuned-kde4-en-to-fr",
+    "nsega/marian-finetuned-kde4-en-to-fr",
+    "pqanh149/marian-finetuned-kde4-en-to-fr",
+    "qfang0770/marian-finetuned-kde4-en-to-fr",
+    "quangvu197/marian-finetuned-kde4-en-to-fr",
+    "quantman/marian-finetuned-kde4-en-to-fr",
+    "qver3nc1a/marian-finetuned-opus100-en-to-fr",
+    "rachel521/marian-finetuned-kde4-en-to-fr",
+    "rajbhirud/eng-to-fra-model",
+    "rayanrfd/marian-finetuned-english-darija",
+    "renshou753/marian-finetuned-kde4-en-to-fr",
+    "samming12/marian-finetuned-kde4-en-to-fr",
+    "shekarneo/marian-finetuned-kde4-en-to-fr",
+    "shengtiancai/marian-finetuned-kde4-en-to-fr",
+    "shre-db/marian-finetuned-kde4-en-to-fr",
+    "tarasz98/marian-finetuned-francophonia-en-to-fr",
+    "werikcyano/marian-finetuned-kde4-en-to-fr",
+    "x122418/marian-finetuned-kde4-en-to-fr",
+    "yasmineelabbar/marian-finetuned-kde4-en-to-fr",
+    "zzzyyyyyy/marian-finetuned-kde4-translation"
+   ],
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "tarasz98/marian-finetuned-francophonia-en-to-fr",
+  "meta": {
+   "experiment": "hf/translation-opus-mt-en-fr",
+   "metric": "train/loss",
+   "direction": "min",
+   "value": 0.3630000054836273
+  },
+  "preamble": "You have access to an MLflow tracking server through the tools available to you. It holds machine-learning experiments; some runs may be nested under a parent run (for example hyperparameter-search trials). Refer to runs by their MLflow run names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}"
+ }
+]

@@ -1335,6 +1335,7 @@
     [
      "failed",
      "num_leaves",
+     "lightgbm",
      "python",
      "config_auto",
      "line"
@@ -1367,6 +1368,7 @@
      "likelihood",
      "optimization",
      "failed",
+     "converge",
      "mle_retvals"
     ]
    ],

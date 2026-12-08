@@ -219,7 +219,9 @@ def message_keywords(msg: str, exclude: str = "") -> list[str]:
     out = []
     for w in words:
         lw = w.lower()
-        if lw in STOP or lw in exclude.lower() or lw in out:
+        # only the type's own name is excluded: words inside it ("exceeded" in TrialTimeBudgetExceeded)
+        # are legitimate ways to restate the message
+        if lw in STOP or lw == exclude.split(".")[-1].lower() or lw in out:
             continue
         out.append(lw)
     return out[:8]

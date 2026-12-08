@@ -212,3 +212,8 @@ def test_preemption_required_only_when_visible():
     run["tags"]["slurm.job_state"] = "PREEMPTED"
     assert QG.is_preempted(run, {"kind": "run", "cause": "preempted"})
     assert QG.gt_kind({"kind": "structure", "cause": "resumed_from"}) is None
+
+
+def test_diagnose_keywords_keep_words_shared_with_type():
+    kws = QG.message_keywords("run exceeded its 12s time budget after 5 epochs", exclude="x.TrialTimeBudgetExceeded")
+    assert "exceeded" in kws and "budget" in kws
