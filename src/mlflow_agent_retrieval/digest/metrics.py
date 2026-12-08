@@ -70,6 +70,7 @@ _COMPOUND = [
     ("roc_auc", "auc"), ("r2_score", "r2"), ("accuracy_score", "accuracy"), ("f1_score", "f1"),
     ("precision_score", "precision"), ("recall_score", "recall"),
 ]
+_EVAL_SET = re.compile(r"^(validation_\d+|valid_\d+|eval_\d+|val_\d+)[-_/.](.+)$", re.I)
 SPLIT_RANK = {"validation": 0, None: 1, "test": 2, "train": 3}
 _DIR_WORDS = {"up": 1, "higher": 1, "max": 1, "maximize": 1, "maximise": 1, "+1": 1, "1": 1,
               "down": -1, "lower": -1, "min": -1, "minimize": -1, "minimise": -1, "-1": -1}
@@ -314,6 +315,39 @@ def infer_metrics(keys_by_run: dict[str, set[str]], curves: dict[str, list] | No
                 -i.n_runs, len(i.metric), i.metric)
     best = obj[0] if obj else min(cands, key=rank)
     if not obj:
+        # booster eval sets (validation_0-rmse, validation_1-rmse): the same metric on several datasets.
+        # Training code often passes the training set first; a set that scores much better than its peers
+        # looks like the training data, so it is demoted (data-driven, with the evidence in the reason).
+        peers = [i for i in cands if rank(i)[:2] == rank(best)[:2]]
+        by_base: dict[str, list[MetricInfo]] = {}
+        demoted: set[str] = set()
+        for i in peers:
+            m_ = _EVAL_SET.match(i.metric)
+            if m_:
+                by_base.setdefault(m_.group(2).lower(), []).append(i)
+        for base, grp in by_base.items():
+            if len(grp) < 2:
+                continue
+            med = {}
+            for i in grp:
+                last = [v[np.isfinite(v)][-1] for _, v in curves.get(i.metric, []) if np.isfinite(v).any()]
+                if last:
+                    med[i.metric] = float(np.median(last)) * i.direction  # higher = better
+            if len(med) < 2:
+                continue
+            worst = min(med, key=med.get)
+            for i in grp:
+                if i.metric == worst or i.metric not in med:
+                    continue
+                gap = med[i.metric] - med[worst]
+                if gap > 0.2 * max(abs(med[worst]), 1e-12):
+                    i.role, i.split = "train", "train"
+                    demoted.add(i.metric)
+                    i.reason = (f"scores much better than {worst} (median final {abs(med[i.metric]):.3g} vs "
+                                f"{abs(med[worst]):.3g}): likely the training set; " + i.reason)
+            cands = [i for i in cands if i.metric not in demoted]
+            if best not in cands:
+                best = min(cands, key=rank)
         # many equally ranked candidates (one per eval set / horizon / class) and no aggregate: say so
         peers = sorted((i for i in cands if rank(i)[:2] == rank(best)[:2]), key=rank)
         if len(peers) >= 3:

@@ -355,8 +355,11 @@ def assign_tags(sigs: list[RunSignals], ref_now_ms: float | None) -> None:
 _PATTERNS = [
     ("oom", re.compile(r"out of memory|\boom\b|outofmemory|memoryerror|cannot allocate memory|"
                        r"failed to allocate|resource ?exhausted|oom-kill", re.I)),
-    ("nan_divergence", re.compile(r"\bnan\b|\binf\b|diverg|non-?finite|overflow|exploding|floatingpoint", re.I)),
-    ("time_limit", re.compile(r"time ?limit|timeout|timed ?out|wall ?time|walltime|deadline|"
+    ("nan_divergence", re.compile(
+        # a bare "inf" is not evidence: validation messages say "in the range [1, inf)"
+        r"\bnan\b|(loss|value|gradient|grad)s? (is|are|became|=|of) ?[-+]?inf|\binfinite (loss|value)|diverg|"
+        r"non-?finite|overflow|exploding|floatingpoint", re.I)),
+    ("time_limit", re.compile(r"time ?limit|time.?budget|timeout|timed ?out|wall ?time|walltime|deadline|"
                               r"time_limit|max(imum)? (run)?time", re.I)),
     ("stalled", re.compile(r"stall|\bhang|\bhung\b|heartbeat|no progress|unresponsive|deadlock", re.I)),
 ]
@@ -460,5 +463,5 @@ def classify_failure(s: RunSignals, run: dict, mem_hint: str | None, full_n: int
     if status == "FAILED":
         if s.n_steps <= 2 and mem_hint:
             return "oom", f"FAILED {at} ({prog}), died at start with {mem_hint}; no error tag (likely OOM)"
-        return "crash", f"FAILED {at} ({prog}); no error tag"
+        return "crash", f"FAILED {at} ({prog}); no error info in tags (details may be in the run's artifacts)"
     return None

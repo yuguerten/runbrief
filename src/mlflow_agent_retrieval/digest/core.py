@@ -152,6 +152,23 @@ def _ptab(params_by_run: dict[str, dict], ids) -> pd.DataFrame:
     return df.astype(object).where(df.notna(), None) if len(df.columns) else df
 
 
+_NONE_PARAM = {"none", "nan", "", "null"}
+
+
+def _readable(ep: pd.DataFrame) -> pd.DataFrame:
+    """Drop params that are None everywhere or hold object reprs / long blobs (autolog logs estimator reprs
+    and dozens of None-valued params): they flood cards and memory without telling anything."""
+    keep = []
+    for c in ep.columns:
+        v = ep[c].dropna().astype(str)
+        if v.str.strip().str.lower().isin(_NONE_PARAM).all():
+            continue
+        if (v.str.len() > 40).any() or v.str.contains(r"\w\(.*=", regex=True).any():
+            continue
+        keep.append(c)
+    return ep[keep]
+
+
 def _sanitize_note(note):
     """Notes are untrusted user text: one line, no control characters, bounded length."""
     note = _clean(note)
@@ -300,7 +317,7 @@ def run_digest(con, verbose: bool = False) -> dict:
             ids = list(er["run_id"])
             em = sem[exp_id]
             ep = _ptab(params_by_run, ids)
-            ep = ep.dropna(axis=1, how="all") if len(ep.columns) else ep
+            ep = _readable(ep.dropna(axis=1, how="all")) if len(ep.columns) else ep
             comp = [r for r in ids if g.competes(r)]
             plain = [r for r in ids if not g.is_parent(r)]  # runs that trained something themselves
             keys = {k for r in ids for k in by_run.get(r, {})}
@@ -362,6 +379,16 @@ def run_digest(con, verbose: bool = False) -> dict:
                 return None if v is None or pd.isna(v) else v
             final = pd.Series({r: fval(r) for r in ids}, dtype=float)
 
+            # silent divergence: a FINISHED run whose final lower-is-better value is orders of magnitude
+            # worse than the experiment's median (e.g. SGD on unscaled data ending at rmse 1e16)
+            if d < 0:
+                fv = final.reindex([r for r in plain]).dropna()
+                med = float(fv.median()) if len(fv) >= 5 else float("nan")
+                for r, v in fv.items():
+                    s_ = sig_of[r]
+                    if med > 0 and v > 100 * med and "diverged" not in s_.tags:
+                        s_.tags.append("diverged")
+                        s_.reasons["diverged"] = f"final {prim} {sig(v)} is {sig(v / med)}x the median run"
             failures = {}
             for row, s in zip(er.to_dict("records"), sigs):
                 hint = None
@@ -499,7 +526,9 @@ def _study_card(rid, idn, exp_short, row, g, er, prim, d, final, failures, sigs)
     n_pruned = sum(1 for r in trials if sigs.get(r) is not None and sigs[r].pruned)
     n_fail = sum(1 for r in trials if r in failures)
     counts = ", ".join(f"{n} {k}" for k, n in st.most_common())
-    extra = "".join([f", {n_pruned} pruned" if n_pruned else "", f", {n_fail} failed" if n_fail else ""])
+    n_failed_st = st.get("FAILED", 0)
+    extra = "".join([f", {n_pruned} pruned" if n_pruned else "",
+                     f", {n_fail} failed" if n_fail and n_fail != n_failed_st else ""])
     best_txt = ""
     if prim and d:
         f = final.reindex(trials).dropna()
