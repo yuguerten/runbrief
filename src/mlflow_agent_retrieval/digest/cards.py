@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
@@ -113,6 +114,9 @@ def quote_text(text) -> str:
     return json.dumps(" ".join(str(text).split()), ensure_ascii=False)
 
 
+_IDENT_RE = re.compile(r"\b(r\d+) \(([^()]*(?:\([^()]*\)[^()]*)*)\)")
+
+
 def ident(alias: str, run_name, max_name: int = 40) -> str:
     """The one run-identity format used everywhere: `alias (run_name)`."""
     missing = run_name is None or (isinstance(run_name, float) and math.isnan(run_name))
@@ -215,6 +219,16 @@ def make_card(c: CardInput) -> tuple[str, int]:
     ]
     for p in plans:
         text = render_card(c, **p)
+        n = n_tokens(text)
+        if n <= CARD_MAX:
+            return text, n
+    # still too long: shorten run names (this one's and the lineage's), never the metrics
+    def short(m):
+        return ident(m[1], m[2], name_len)
+    base = replace(c)
+    for name_len in (24, 14, 8):
+        c2 = replace(base, alias=_IDENT_RE.sub(short, base.alias), lineage=_IDENT_RE.sub(short, base.lineage or ""))
+        text = render_card(c2, **plans[-1])
         n = n_tokens(text)
         if n <= CARD_MAX:
             return text, n

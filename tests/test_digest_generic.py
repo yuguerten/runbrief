@@ -279,3 +279,15 @@ def test_importance_is_empty_when_no_param_predicts_the_target():
     assert importance(p, pd.Series(rng.uniform(0, 1, 200), index=p.index)) == []
     y = pd.Series(p["lr"].astype(float) * 3 + rng.normal(0, 0.1, 200), index=p.index)
     assert importance(p, y)[0][0] == "lr"
+
+
+def test_long_run_names_are_shortened_before_metrics():
+    from mlflow_agent_retrieval.digest.cards import CARD_MAX, CardInput, ident, make_card
+    long = "llava-vicuna13b-clip336-r336-lr2e-5-665k-sharegpt4v-final-rerun"
+    c = CardInput(alias=ident("r23", long), exp_short="sft-llava-style", status="FINISHED",
+                  lineage="vs best " + ident("r40", long + "-seed7"),
+                  diff=[("base_model", "lmsys/vicuna-7b-v1.5", "Qwen/Qwen2-7B-Instruct", "major")] * 4,
+                  metric="eval/mmmu_acc", final=33.9, best=34.2, best_step=30000, tags=["mild overfit", "converged"],
+                  duration=93600.0, note="a long note " * 10, n_steps=40)
+    text, n = make_card(c)
+    assert n <= CARD_MAX and "eval/mmmu_acc 33.9" in text and text.startswith("r23 (llava"), text

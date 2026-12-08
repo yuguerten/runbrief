@@ -1130,9 +1130,18 @@ def _run(ctx: Ctx, alias) -> str:
         et = x.error_type if isinstance(x.error_type, str) else ""
         msg = one_line(x.error_message, 30)
         extra.append(f"error: {msg}" if msg.startswith(et) else f"error: {et}: {msg}")
-    fixed = n_tokens("\n".join([head, cfg] + extra)) + 10
     card = ctx.sanitize(card)
-    card = clip_text(card, max(BUDGETS["run"] - fixed, 30))
+    if isinstance(x.note, str) and x.note.strip():  # the full note is its own line: no second copy
+        card = re.sub(r' \| note: "(?:[^"\\]|\\.)*"', "", card)
+    # priority: identity, card (metrics), note/why/error, then config (cut at a param boundary)
+    card = clip_text(card, max(BUDGETS["run"] - n_tokens("\n".join([head] + extra)) - 30, 40))
+    room = BUDGETS["run"] - n_tokens("\n".join([head, card] + extra)) - 12
+    if n_tokens(cfg) > room:
+        words = cfg.split(" ")
+        k = len(words)
+        while k > 1 and n_tokens(" ".join(words[:k]) + f" (+{len(words) - k} more)") > room:
+            k -= 1
+        cfg = " ".join(words[:k]) + f" (+{len(words) - k} more)"
     return "\n".join([head, card] + extra + [cfg])
 
 
