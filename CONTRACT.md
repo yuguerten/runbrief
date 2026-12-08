@@ -96,3 +96,17 @@ The digest exposes `run_digest(con)` that recomputes all of the above, idempoten
 ## Done means
 - Code under `uv run pytest` passes, with tests that use small synthetic fixtures (no dependency on the full dataset).
 - Final report: what you built, how to run it, measured numbers, open issues, requests to other roles.
+
+## Git workflow (from 2026-12-08)
+- `main` is the integration branch. Nobody commits to `main` directly; the lead merges reviewed branches.
+- One engineer = one branch = one git worktree under `~/fun/runbrief-wt/<branch-slug>/` (the lead creates it).
+  Work, test and commit ONLY inside your own worktree. Run `uv sync` there once; use `uv run` for everything.
+- Data is shared and NOT in git: use absolute paths under `~/fun/mlflow-agent-retrieval/data/`
+  (LCBench: `data/lcbench/`, `mlflow.db` at the repo root, mirror `data/mirror.duckdb`; new datasets go in
+  `data/datasets/<name>/` with their own `mlflow.db` and `mirror.duckdb`). Never write into another dataset's files.
+- Commits: small and focused, imperative subject (`digest: infer metric direction from data`), body explains why.
+  End every commit message with:  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- Only the branch that needs new dependencies edits `pyproject.toml` / `uv.lock` (say so in its PR).
+- Never push, never rewrite another branch's history, never merge yourself. The reviewer prepares a PR description
+  in `docs/prs/<branch-slug>.md`; the lead merges after the user approves.
+- Done = tests pass in your worktree (`uv run pytest -q`), branch committed, final report with commit list.

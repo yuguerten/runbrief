@@ -76,10 +76,12 @@ def load(tags):
 def attach_official_baseline(rows):
     v1 = "leaderboard"
     v2 = "runbrief_v2"
-    before = {r["cell"] for r in rows if r["tag"] == v1 and r["arm"] == "runbrief"}
+    # v2 compares runbrief v2 against the saved official result for the same model + question.
+    # It does not require a v1 runbrief result: the v1 server no longer exists, so a v1 gap
+    # (e.g. a provider-quota failure) could never be filled and would silently drop the question.
     after = {r["cell"] for r in rows if r["tag"] == v2 and r["arm"] == "runbrief"}
     official = {r["cell"]: r for r in rows if r["tag"] == v1 and r["arm"] == "official"}
-    paired = before & after & official.keys()
+    paired = after & official.keys()
     if not paired:
         return rows
     return [
