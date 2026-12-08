@@ -261,7 +261,7 @@ def build(out: Path):
 
     top = note + 2
     lb.add_chart(bars("Accuracy by dataset", 4, 5, "0%", 0, 1, unit=0.25), f"A{top}")
-    lb.add_chart(bars("Tokens per question (log scale, lower is better)", 7, 8, TOKFMT, 1000, 1000000, log=True),
+    lb.add_chart(bars("Tokens per question (log scale, lower is better)", 7, 8, TOKFMT, 1000, 400000, log=True),
                  f"A{top + 18}")
     lb.add_chart(bars("Seconds per question (log scale, lower is better)", 10, 11, '0"s"', 1, 1000, log=True),
                  f"A{top + 36}")
