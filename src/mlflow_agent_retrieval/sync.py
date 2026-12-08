@@ -1,6 +1,7 @@
 """Incremental mirror: MLflow tracking server -> DuckDB.
 
-Produces the tables ``runs, params, tags, metric_history, metrics_latest, sync_state``
+Produces the tables ``runs, params, tags, metric_history, metrics_latest, sync_state,
+experiment_tags``
 described in CONTRACT.md, using only the public ``MlflowClient`` API, so it works against
 any tracking URI (sqlite, postgres, REST server, ...).
 
@@ -72,6 +73,7 @@ CREATE TABLE IF NOT EXISTS metrics_latest(
     run_id VARCHAR, key VARCHAR, value DOUBLE, step BIGINT);
 CREATE TABLE IF NOT EXISTS sync_state(
     experiment_id VARCHAR PRIMARY KEY, last_synced_update_time BIGINT, synced_at TIMESTAMP);
+CREATE TABLE IF NOT EXISTS experiment_tags(experiment_id VARCHAR, key VARCHAR, value VARCHAR);
 """
 RUN_TABLES = ("runs", "params", "tags", "metric_history", "metrics_latest")
 
@@ -436,6 +438,16 @@ def sync(
         _insert_df(con, "tags", tags_df)
         _insert_df(con, "metrics_latest", latest_df)
         _insert_df(con, "metric_history", hist_df)
+        # Experiment tags are tiny: rewrite them for every listed experiment (carry overrides such as
+        # runbrief.primary_metric / runbrief.direction for the digest).
+        if experiments:
+            if exp_ids:
+                con.execute("DELETE FROM experiment_tags WHERE experiment_id IN ?", [exp_ids])
+        else:
+            con.execute("DELETE FROM experiment_tags")
+        etags = pd.DataFrame([(e.experiment_id, k, v) for e in exps for k, v in (e.tags or {}).items()],
+                             columns=["experiment_id", "key", "value"], dtype=object)
+        _insert_df(con, "experiment_tags", etags)
         # Experiments no longer present (deleted) lose their sync_state when syncing everything.
         if not experiments:
             if exp_ids:

@@ -201,3 +201,17 @@ def test_clamped_inf_mapped_back(env):
     assert q(db, "SELECT value FROM metric_history WHERE key='big' ORDER BY step") == \
         [(math.inf,), (math.inf,)]
     assert q(db, "SELECT value FROM metrics_latest WHERE key='big'") == [(math.inf,)]
+
+
+def test_experiment_tags_mirrored(env):
+    """Experiment tags carry digest overrides (runbrief.primary_metric) and follow edits."""
+    client, uri, db = env
+    exp = client.create_experiment("reg/a", tags={"runbrief.primary_metric": "val_rmse"})
+    make_run(client, exp, "brave-owl-1")
+    sync(tracking_uri=uri, db_path=db, workers=2)
+    assert ("runbrief.primary_metric", "val_rmse") in q(
+        db, "SELECT key, value FROM experiment_tags WHERE experiment_id=?", exp)
+    client.set_experiment_tag(exp, "runbrief.primary_metric", "val_mae")
+    sync(tracking_uri=uri, db_path=db, workers=2)
+    assert q(db, "SELECT value FROM experiment_tags WHERE experiment_id=? AND key='runbrief.primary_metric'",
+             exp) == [("val_mae",)]
