@@ -4,6 +4,7 @@ Usage: uv run --with openpyxl python -m bench.export_generalization_xlsx [--out 
 
 Rows are paired question by question: a model counts on a dataset only for questions it answered
 on both servers. Sources (current runbrief only):
+  generic_namefirst_<d>__*  newest runbrief re-runs (name-first run identities), override older runbrief cells.
   lcbench         runbrief_v2 (7 models; see export_customer_xlsx.current_rows)
   other datasets  generic_main_<d>__* (both arms, mirrors digested by main) and
                   generic_core_<d>__* (runbrief arm, generalised core) paired with the
@@ -83,6 +84,9 @@ def collect() -> list[dict]:
             put(official[(r["dataset"], r["model"], r["qid"])])
     for r in rows_for("generic_main"):  # both arms, run together: overrides older pairs
         put(r)
+    for r in rows_for("generic_namefirst"):  # runbrief re-run after the name-first identity fix
+        if r["arm"] == "runbrief" and (r["dataset"], r["model"], r["qid"]) in pairs:
+            put(r)
     out = []
     for (d, m, q), arms in pairs.items():
         if "runbrief" in arms and "official" in arms and d in DATASETS:
