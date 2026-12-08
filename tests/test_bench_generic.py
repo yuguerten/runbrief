@@ -192,3 +192,11 @@ def test_folds_slash_metrics_and_preemption():
     assert not G.grade("quiet-elk-1: SIGTERM; quiet-elk-2: OOM", nf.grader)["correct"]
     assert G.grade("quiet-elk-1: preempted (SIGTERM); quiet-elk-2: OOM", nf.grader)["correct"]
     assert QG.direction("eval/vqav2_acc") == "max" and QG.direction("train/step_time") is None
+
+
+def test_retry_failed_includes_unreachable_server(tmp_path):
+    p = tmp_path / "r.jsonl"
+    p.write_text("\n".join(json.dumps(d) for d in [
+        {"key": "a", "server_unreachable": True}, {"key": "b", "server_unreachable": False}]))
+    assert RUN.done_keys(p, retry_failed=True) == {"b"}
+    assert RUN.done_keys(p, retry_failed=False) == {"a", "b"}

@@ -618,7 +618,8 @@ def done_keys(path: Path, retry_failed: bool) -> set:
                 d = json.loads(ln)
             except json.JSONDecodeError:
                 continue
-            if retry_failed and (d.get("timeout") or d.get("is_error") or d.get("rate_limited")):
+            if retry_failed and (d.get("timeout") or d.get("is_error") or d.get("rate_limited")
+                                 or d.get("server_unreachable")):
                 continue
             keys.add(d["key"])
     return keys
@@ -667,6 +668,10 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     rec.update({k: v for k, v in r.items() if k not in ("text", "all_text")})
     rec["final_text"] = r["text"][-1500:]
     rec["rate_limited"] = rate_limited(r["text"][-400:] + "\n" + str(r.get("error") or ""))
+    # MCP arms: the agent never reached a tool of the server under test (e.g. the server started too
+    # slowly under load and the harness began without it). Infrastructure failure, retried by --retry-failed.
+    rec["server_unreachable"] = q is not None and arm in ("official", "runbrief") and not any(
+        str(n).startswith((f"mcp__{SERVER_NAME}__", f"{SERVER_NAME}_")) for n in (r.get("tool_names") or {}))
     rec["context_overflow"] = context_overflow(raw + "\n" + (r.get("stderr_tail") or "") + "\n" + str(r.get("error") or ""))
     if q is not None:
         g = grading.grade(ans, q.grader) if not (r["timeout"] or not ans) else \
