@@ -164,3 +164,20 @@ def test_alias_of_deleted_run_gives_a_clear_message(tmp_path):
     for out in (T.run(gone, db=path), T.compare([gone, "run-1"], db=path)):
         assert "was deleted in MLflow" in out and "KeyError" not in out, out
     assert gone not in T.leaderboard("del", db=path)
+
+
+def test_metric_hints_stay_inside_the_experiment(tmp_path):
+    from generic_data import Mirror
+    path = tmp_path / "mirror.duckdb"
+    m = Mirror(path)
+    m.add("a", ("1", "has-metrics"), "a", {"val_accuracy": [0.5, 0.6], "val_loss": [1.0, 0.9]})
+    m.add("b", ("2", "nometrics"), "b", {}, params={"lr": 1})
+    m.add("c", ("3", "odd"), "c", {"wobble": 1.0})
+    run_digest(m.con)
+    m.con.close()
+    out = T.leaderboard("nometrics", db=path)
+    assert "No metrics logged in nometrics" in out and "val_accuracy" not in out
+    assert "val_accuracy" not in T.leaderboard("nometrics", metric="val_loss", db=path)
+    out = T.leaderboard("odd", db=path)
+    assert "wobble" in out and "val_accuracy" not in out
+    assert "val_" not in T.leaderboard("odd", metric="zzz", db=path)

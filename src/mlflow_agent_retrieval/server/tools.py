@@ -345,9 +345,12 @@ class Ctx:
         if quality:
             raise ToolError(f"No primary metric could be inferred for {exp}. Pass metric=... "
                             f"(metrics with a known direction: {fmt_metric_list(quality, 8)}).")
-        names = sem.index.tolist() or self.metric_names
+        names = sem.index.tolist()
+        if not names:
+            raise ToolError(f"No metrics logged in {exp} (its runs have params and tags only). "
+                            f"Try overview('{exp}') or failures('{exp}').")
         raise ToolError(f"No metric of {exp} has a known direction. Pass metric=... "
-                        f"(available: {fmt_metric_list(names, 8)}); set experiment tag "
+                        f"(logged in {exp}: {fmt_metric_list(names, 8)}); set experiment tag "
                         "runbrief.primary_metric / runbrief.direction to make it permanent.")
 
     def partition(self, exp: str) -> tuple[str, int] | None:
@@ -450,12 +453,14 @@ class Ctx:
             if m.lower() == s.lower() or m.lower() == s.lower().replace("train/", ""):
                 return m
         if not names:
-            raise ToolError("No metrics in the mirror yet. Run sync first.")
+            raise ToolError(f"No metrics logged in {exp}." if exp is not None
+                            else "No metrics in the mirror yet. Run sync first.")
         sug = did_you_mean(s, names)
         msg = f"Metric '{s}' not found."
         if sug:
             msg += " Did you mean: " + ", ".join(sug) + "?"
-        raise ToolError(msg + " Available: " + ", ".join(names[:12]) + ("..." if len(names) > 12 else ""))
+        where = f" in {exp}" if exp is not None else ""
+        raise ToolError(msg + f" Logged{where}: " + ", ".join(names[:12]) + ("..." if len(names) > 12 else ""))
 
     # ---- data ------------------------------------------------------------------------
     def features(self, metric: str, run_ids=None) -> pd.DataFrame:
