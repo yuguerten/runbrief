@@ -110,7 +110,8 @@ exec {real} "$@"
 SANDBOX_ROOT = Path(os.environ.get("BENCH_SANDBOX", "/tmp/mar-bench"))
 
 
-def make_sandbox(arm: str, mlflow_db: Path, duck: Path) -> tuple[Path, Path, dict]:
+def make_sandbox(arm: str, mlflow_db: Path, duck: Path,
+                 runbrief_python: Path | None = None) -> tuple[Path, Path, dict]:
     """Return (base_dir, empty_cwd, server_spec). Caller removes base_dir.
 
     The base dir lives under /tmp/mar-bench (no project files nearby); `work/` is the agent cwd."""
@@ -132,7 +133,8 @@ def make_sandbox(arm: str, mlflow_db: Path, duck: Path) -> tuple[Path, Path, dic
         if Path(str(duck) + ".wal").exists():
             shutil.copy2(str(duck) + ".wal", str(dd) + ".wal")
         env["MAR_DUCKDB"] = str(dd)
-        spec = {"command": str(VENV_BIN / "python"), "args": ["-m", "mlflow_agent_retrieval.server"], "env": env}
+        spec = {"command": str(runbrief_python or VENV_BIN / "python"),
+                "args": ["-m", "mlflow_agent_retrieval.server"], "env": env}
     elif arm == "assistant_full":
         env["PATH"] = f"{VENV_BIN}:/usr/local/bin:/usr/bin:/bin"
         spec = {"command": None, "args": [], "env": env}
@@ -643,7 +645,7 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     cli, model = agent.split(":", 1)
     prompt = PROBE_PROMPT if q is None else q.prompt()
     qid = "probe" if q is None else q.id
-    base, cwd, spec = make_sandbox(arm, args.mlflow_db, args.duckdb)
+    base, cwd, spec = make_sandbox(arm, args.mlflow_db, args.duckdb, getattr(args, "runbrief_python", None))
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
         if arm.startswith("assistant_"):
@@ -699,6 +701,8 @@ def main(argv=None):
     ap.add_argument("--qfile", type=Path, default=None)
     ap.add_argument("--mlflow-db", type=Path, default=None)
     ap.add_argument("--duckdb", type=Path, default=None)
+    ap.add_argument("--runbrief-python", type=lambda p: Path(p).absolute(),
+                    help="Python from a different Runbrief checkout, paired with that checkout's mirror")
     ap.add_argument("--retry-failed", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="re-run the selected cells even if recorded (appends; the report keeps the last record)")
@@ -725,6 +729,8 @@ def main(argv=None):
             qs = qs[: a.limit]
     arms, agents = a.arms.split(","), a.agents.split(",")
     arms = ["runbrief" if x == "ours" else x for x in arms]
+    if "runbrief" in arms and a.runbrief_python and not os.access(a.runbrief_python, os.X_OK) and not a.dry_run:
+        sys.exit(f"runbrief Python is not executable: {a.runbrief_python}")
     if "runbrief" in arms and not a.duckdb.exists() and not a.dry_run:
         sys.exit(f"arm 'runbrief' needs {a.duckdb} (run sync + digest first)")
     RESULTS.mkdir(parents=True, exist_ok=True)
