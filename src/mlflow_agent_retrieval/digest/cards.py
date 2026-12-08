@@ -114,21 +114,24 @@ def quote_text(text) -> str:
     return json.dumps(" ".join(str(text).split()), ensure_ascii=False)
 
 
-_IDENT_RE = re.compile(r"\b(r\d+) \(([^()]*(?:\([^()]*\)[^()]*)*)\)")
+_IDENT_RE = re.compile(r"(\S.*?) \[(r\d+)\]")
 
 
 def ident(alias: str, run_name, max_name: int = 40) -> str:
-    """The one run-identity format used everywhere: `alias (run_name)`."""
+    """The one run-identity format used everywhere: `run_name [alias]`.
+
+    The name comes first because agents copy the first token they see: with `r12 (name)` models
+    answered with the alias when the question asked for the run name (long `user/model` names)."""
     missing = run_name is None or (isinstance(run_name, float) and math.isnan(run_name))
     name = "" if missing else " ".join(str(run_name).split())
     if not name:
-        return f"{alias} (no name)"
-    return f"{alias} ({name})"
+        return f"<no name> [{alias}]"
+    return f"{name} [{alias}]"
 
 
 @dataclass
 class CardInput:
-    alias: str  # identity string, `r12 (run_name)`
+    alias: str  # identity string, `run_name [r12]`
     exp_short: str
     status: str
     lineage: str  # "parent r98" / "vs best r7" / "best run" / ""

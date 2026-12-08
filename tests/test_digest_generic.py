@@ -123,7 +123,7 @@ def test_studies(mirror):
     trial = con.execute("SELECT kind, group_run_id FROM run_groups WHERE run_id=?", [mirror.ids["t1"]]).fetchone()
     assert trial == ("trial", study)
     card = con.execute("SELECT card FROM run_cards WHERE run_id=?", [study]).fetchone()[0]
-    assert "17 trials" in card and "best trial r" in card and "pruned" in card
+    assert "17 trials" in card and re.search(r"best trial \S+ \[r\d+\]", card) and "pruned" in card
     (summary,) = con.execute("SELECT summary FROM experiment_memory WHERE experiment_id='10'").fetchone()
     assert "structure:" in summary and "lower is better" in summary
     assert "16 runs" not in summary and "17 runs" in summary  # the parent is not counted as a run
@@ -143,7 +143,8 @@ def test_every_alias_has_its_run_name(mirror):
         t = re.sub(r'note: ".*?"', "", t)  # notes are user text, quoted verbatim
         for m in ALIAS.finditer(t):
             after = t[m.end():]
-            assert after.startswith(f" ({names[m.group(0)]}"), (m.group(0), t)
+            assert after.startswith("]") and t[:m.start()].endswith(
+                f"{names[m.group(0)] or '<no name>'} ["), (m.group(0), t)
 
 
 from generic_data import build_axes  # noqa: E402
@@ -219,7 +220,7 @@ def test_preempted_and_resumed(axes):
     n = con.execute("SELECT n_steps FROM run_features WHERE run_id=? AND metric='train/loss'", [cont]).fetchone()[0]
     assert n == 3000
     card = con.execute("SELECT card FROM run_cards WHERE run_id=?", [first]).fetchone()[0]
-    assert "resumed as r" in card and "vlm-lr0-resume" in card
+    assert re.search(r"resumed as \S+ \[r\d+\]", card) and "vlm-lr0-resume" in card
 
 
 def test_timestamp_only_steps_and_untrusted_note(axes):
@@ -290,7 +291,7 @@ def test_long_run_names_are_shortened_before_metrics():
                   metric="eval/mmmu_acc", final=33.9, best=34.2, best_step=30000, tags=["mild overfit", "converged"],
                   duration=93600.0, note="a long note " * 10, n_steps=40)
     text, n = make_card(c)
-    assert n <= CARD_MAX and "eval/mmmu_acc 33.9" in text and text.startswith("r23 (llava"), text
+    assert n <= CARD_MAX and "eval/mmmu_acc 33.9" in text and text.startswith("llava") and "[r23]" in text.split(" | ")[0], text
 
 
 def test_config_errors_are_invalid_params():

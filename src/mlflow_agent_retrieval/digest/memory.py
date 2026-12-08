@@ -155,7 +155,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                  metrics: list[str] | None = None, partition: str | None = None,
                  warnings: list[str] | None = None) -> str:
     """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
-    `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
+    `alias` maps run_id -> identity string (`run_name [r12]`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
     st = Counter(runs["status"].fillna("UNKNOWN"))
     lines.append((0, f"{exp_name}: {len(runs)} runs (" + ", ".join(f"{n} {k}" for k, n in st.most_common()) + ")"))
