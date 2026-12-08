@@ -13,6 +13,7 @@ writes `ground_truth.parquet` + `ground_truth_metrics.parquet` next to mlflow.db
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import os
 import sys
 import time
@@ -29,10 +30,9 @@ DOWNLOADS = DATASETS / "_downloads" / "hf_hub"
 OUT = DATASETS / "hf_hub_logs"
 
 
-def _specs(names):
-    if not names:
-        return list(H.EXPERIMENTS)
-    return [s for s in H.EXPERIMENTS if s.name in names or s.name.split("/", 1)[1] in names]
+def _specs(names, limit):
+    specs = [s for s in H.EXPERIMENTS if not names or s.name in names or s.name.split("/", 1)[1] in names]
+    return [replace(s, n=min(s.n, limit)) for s in specs] if limit is not None else specs
 
 
 def _log(msg: str) -> None:
@@ -45,7 +45,7 @@ def cmd_fetch(a) -> None:
     api = HfApi(token=False)  # anonymous, never use a stored token
     root = Path(a.downloads)
     budget = H.Budget(int(a.max_gb * 2**30), H._dir_bytes(root / "repos"))
-    H.fetch_specs(api, _specs(a.experiments), root, budget, log=_log)
+    H.fetch_specs(api, _specs(a.experiments, a.limit_per_experiment), root, budget, log=_log)
 
 
 def cmd_import(a) -> None:
@@ -61,10 +61,11 @@ def cmd_import(a) -> None:
     if a.reset:
         reset_store(uri, out / "ground_truth.parquet")
     t0 = time.time()
-    rows, per_metric = H.import_from_cache(MlflowClient(uri), _specs(a.experiments), Path(a.downloads),
+    rows, per_metric = H.import_from_cache(MlflowClient(uri), _specs(a.experiments, a.limit_per_experiment), Path(a.downloads),
                                            {"source": "huggingface_hub"}, log=_log)
     pd.DataFrame(rows).to_parquet(out / "ground_truth.parquet", index=False)
     pd.DataFrame(per_metric).to_parquet(out / "ground_truth_metrics.parquet", index=False)
+    H.write_sources(out / "SOURCES.md", rows)
     _log(f"{len(rows)} runs, {len(per_metric)} (run, metric) series in {time.time() - t0:.0f}s")
 
 
@@ -72,11 +73,14 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["fetch", "import"])
     ap.add_argument("--experiments", nargs="*", help="subset of experiment names (default: all)")
+    ap.add_argument("--limit-per-experiment", type=int, help="cap each experiment for a bounded snapshot")
     ap.add_argument("--downloads", default=str(DOWNLOADS))
     ap.add_argument("--out", default=str(OUT), help="dataset dir for ground truth (default: %(default)s)")
     ap.add_argument("--max-gb", type=float, default=1.2, help="download budget for this source")
     ap.add_argument("--reset", action="store_true", help="wipe the target mlflow.db and ground truth first")
     a = ap.parse_args(argv)
+    if a.limit_per_experiment is not None and a.limit_per_experiment < 1:
+        ap.error("--limit-per-experiment must be positive")
     cmd_fetch(a) if a.cmd == "fetch" else cmd_import(a)
 
 

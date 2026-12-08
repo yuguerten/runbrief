@@ -161,6 +161,22 @@ def test_write_run_roundtrip(tmp_path):
     assert H.ensure_experiment(client, SPEC.name) == exp
 
 
+def test_metric_names_are_made_mlflow_safe_and_mapped():
+    import json
+
+    rec = H.RunRecord("hf/test", "model", {}, {}, {
+        "train/memory_allocated (GB)": [(1, 0.5, 1000)],
+        "train/memory_allocated [GB]": [(1, 0.6, 1000)],
+    }, 1000, 2000)
+    mapping = H.normalise_metric_keys(rec)
+    assert mapping["train/memory_allocated (GB)"].startswith("train/memory_allocated _GB_")
+    assert len(set(mapping.values())) == 2
+    assert set(rec.metrics) == set(mapping.values())
+    assert json.loads(rec.tags["source.metric_key_map"]) == {
+        key: value for key, value in mapping.items() if key != value
+    }
+
+
 def test_downsample_keeps_ends_and_caps_length():
     pts = [(i, float(i), i) for i in range(10_001)]
     out = H.downsample(pts, 100)

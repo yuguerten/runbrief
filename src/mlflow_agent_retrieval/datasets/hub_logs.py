@@ -32,6 +32,7 @@ import math
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 from .hub_tfevents import EventLog, read_event_files
@@ -315,12 +316,13 @@ def ground_truth(rec: RunRecord, spec: Spec) -> tuple[dict, list[dict]]:
             "n_nonfinite": len(nonfin), "first_nonfinite_step": nonfin[0] if nonfin else None,
         })
     primary = next((m for m in spec.primary if m in rec.metrics), None)
+    direction = "min" if primary in {"eval/loss", "eval_loss"} else spec.direction
     row = {
         "run_name": rec.name, "experiment_name": rec.experiment, "task": spec.task,
         "log_format": rec.facts["log_format"], "n_metrics": len(rec.metrics), "n_params": len(rec.params),
         "has_metrics": bool(rec.metrics),
         "eval_logged": any(k.startswith(("eval/", "eval_")) for k in rec.metrics),
-        "primary_metric": primary, "direction": spec.direction if primary else None,
+        "primary_metric": primary, "direction": direction if primary else None,
         "best": None, "best_step": None, "final": None, "final_step": None, "n_eval_points": 0,
         "last_step": max((p[-1][0] for p in rec.metrics.values()), default=None),
         "last_eval_step": None, "nonfinite_metrics": ",".join(sorted(k for k, pts in rec.metrics.items()
@@ -334,7 +336,7 @@ def ground_truth(rec: RunRecord, spec: Spec) -> tuple[dict, list[dict]]:
         pts = [(s, v) for s, v, _ in rec.metrics[primary] if math.isfinite(v)]
         row["n_eval_points"] = len(rec.metrics[primary])
         if pts:
-            sign = 1 if spec.direction == "min" else -1
+            sign = 1 if direction == "min" else -1
             bs, bv = min(pts, key=lambda p: (sign * p[1], p[0]))  # earliest step on ties
             row.update(best=bv, best_step=bs, final=pts[-1][1], final_step=pts[-1][0])
     evals = [pts[-1][0] for k, pts in rec.metrics.items() if k.startswith(("eval/", "eval_"))]
@@ -391,6 +393,25 @@ def write_run(client, exp_id: str, rec: RunRecord) -> str:
         client.log_batch(rid, metrics=batch)
     client.set_terminated(rid, status="FINISHED", end_time=max(rec.end_ms, rec.start_ms))
     return rid
+
+
+def normalise_metric_keys(rec: RunRecord) -> dict[str, str]:
+    """Make source metric names legal in MLflow and retain a reversible source-name map."""
+    mapping: dict[str, str] = {}
+    used: set[str] = set()
+    for key in sorted(rec.metrics):
+        safe = re.sub(r"[^A-Za-z0-9_./ :\\-]", "_", key)
+        candidate, suffix = safe, 2
+        while candidate in used:
+            candidate = f"{safe}__{suffix}"
+            suffix += 1
+        used.add(candidate)
+        mapping[key] = candidate
+    rec.metrics = {mapping[key]: points for key, points in rec.metrics.items()}
+    changed = {source: target for source, target in mapping.items() if source != target}
+    if changed:
+        rec.tags["source.metric_key_map"] = json.dumps(changed, sort_keys=True)
+    return mapping
 
 
 def ensure_experiment(client, name: str, tags: dict | None = None) -> str:
@@ -471,7 +492,7 @@ def fetch_repo(api, repo: dict, root: Path, budget: Budget, sleep: float = 0.3) 
         return None
     else:
         for p in want:
-            hf_hub_download(repo["id"], p, revision=repo.get("sha"), local_dir=d / "files")
+            hf_hub_download(repo["id"], p, revision=repo.get("sha"), local_dir=d / "files", token=False)
             time.sleep(sleep)
         budget.used += total
     d.mkdir(parents=True, exist_ok=True)
@@ -549,9 +570,16 @@ def import_from_cache(client, specs, root: Path, exp_tags: dict, log=print):
                 continue
             ev, ts, readme = load_repo(root, man)
             rec = build_run(spec, dict(man["repo"], event_files=man["event_files"]), ev, ts, readme)
+            metric_key_map = normalise_metric_keys(rec)
             rid = write_run(client, exp_id, rec)
             row, per_metric = ground_truth(rec, spec)
             row["run_id"] = rid
+            row["source_metric_key_map"] = json.dumps(
+                {source: target for source, target in metric_key_map.items() if source != target}, sort_keys=True)
+            row["source_url"] = rec.tags["source.url"]
+            row["source_license"] = rec.tags["source.license"]
+            row["source_revision"] = rec.tags.get("source.revision", "")
+            row["source_retrieved_on"] = datetime.fromtimestamp(mp.stat().st_mtime, timezone.utc).date().isoformat()
             for m in per_metric:
                 m["run_id"] = rid
             gt_rows.append(row)
@@ -559,3 +587,17 @@ def import_from_cache(client, specs, root: Path, exp_tags: dict, log=print):
             n += 1
         log(f"{spec.name}: {n} runs ({time.time() - t0:.0f}s)")
     return gt_rows, gt_metrics
+
+
+def write_sources(path: Path, rows: list[dict]) -> None:
+    """Record the exact public repo revisions and original license metadata."""
+    lines = ["# Public log sources", "",
+             "Only model cards and training logs were downloaded. Model weights and predictions were excluded.",
+             "Licenses below reflect repository metadata. Unknown license status does not establish redistribution permission.",
+             "", "| Experiment | Source | Revision | License | Cache date (UTC) |",
+             "| --- | --- | --- | --- | --- |"]
+    for row in rows:
+        license_name = row["source_license"].replace("|", r"\|").replace("\n", " ")
+        lines.append(f"| {row['experiment_name']} | [{row['run_name']}]({row['source_url']}) "
+                     f"| {row['source_revision'] or 'unknown'} | {license_name} | {row['source_retrieved_on']} |")
+    path.write_text("\n".join(lines) + "\n")

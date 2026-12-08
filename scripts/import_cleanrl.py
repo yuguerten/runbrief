@@ -61,6 +61,7 @@ def main(argv=None) -> None:
     rows, per_metric = H.import_from_cache(MlflowClient(uri), specs, root, {"source": "huggingface_hub/cleanrl"}, log=_log)
     pd.DataFrame(rows).to_parquet(out / "ground_truth.parquet", index=False)
     pd.DataFrame(per_metric).to_parquet(out / "ground_truth_metrics.parquet", index=False)
+    H.write_sources(out / "SOURCES.md", rows)
     _log(f"{len(rows)} runs, {len(per_metric)} (run, metric) series in {time.time() - t0:.0f}s")
 
 
