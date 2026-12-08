@@ -496,6 +496,11 @@ def codex_cmd(model: str, spec: dict) -> list[str]:
            "-c", f"mcp_servers.{SERVER_NAME}.startup_timeout_sec=60"]
     for f in CODEX_DISABLE:
         cmd += ["--disable", f]
+    effort = os.environ.get("BENCH_CODEX_REASONING_EFFORT")
+    if effort:
+        if effort not in {"low", "medium", "high", "xhigh", "max", "ultra"}:
+            raise ValueError(f"unsupported Codex reasoning effort: {effort}")
+        cmd += ["-c", f"model_reasoning_effort={toml_str(effort)}"]
     if model and model != "default":
         cmd += ["-m", model]
     return cmd + ["-"]   # prompt on stdin
