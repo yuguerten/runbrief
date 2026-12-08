@@ -4,6 +4,7 @@ Usage: uv run --with openpyxl python -m bench.export_generalization_xlsx [--out 
 
 Rows are paired question by question: a model counts on a dataset only for questions it answered
 on both servers. Sources (current runbrief only):
+  generic_low_<d>__codex  Codex models at low reasoning effort, both arms, current code.
   generic_namefirst_<d>__*  newest runbrief re-runs (name-first run identities), override older runbrief cells.
   lcbench         runbrief_v2 (7 models; see export_customer_xlsx.current_rows)
   other datasets  generic_main_<d>__* (both arms, mirrors digested by main) and
@@ -33,7 +34,8 @@ from bench.export_xlsx import load
 
 HERE = Path(__file__).parent
 RESULTS = HERE / "results"
-PRETTY = dict(PRETTY, **{"gpt-6-luna": ("GPT-6 Luna", "Codex CLI")})
+PRETTY = dict(PRETTY, **{"gpt-6-luna": ("GPT-6 Luna", "Codex CLI"), "gpt-5.6-luna": ("GPT-5.6 Luna", "Codex CLI"),
+                          "gpt-6.1-sol": ("GPT-6.1 Sol", "Codex CLI"), "gpt-6.2-sol": ("GPT-6.2 Sol", "Codex CLI")})
 DATASETS = {  # name -> (label, what it is, real or simulated)
     "lcbench": ("LCBench", "900 tabular neural-net runs replayed from the public LCBench benchmark, "
                 "with injected infrastructure failures", "real curves, injected failures"),
@@ -83,6 +85,8 @@ def collect() -> list[dict]:
             put(r)
             put(official[(r["dataset"], r["model"], r["qid"])])
     for r in rows_for("generic_main"):  # both arms, run together: overrides older pairs
+        put(r)
+    for r in rows_for("generic_low"):  # Codex models, low reasoning effort, current code: both arms
         put(r)
     for r in rows_for("generic_namefirst"):  # runbrief re-run after the name-first identity fix
         if r["arm"] == "runbrief" and (r["dataset"], r["model"], r["qid"]) in pairs:
@@ -304,6 +308,8 @@ def build(out: Path):
                  "both servers. LCBench: 90-110 s for runbrief, 110-300 s for MLflow MCP, which favours MLflow MCP."),
         ("Versions", "Only the current runbrief is scored. Runs made with earlier runbrief versions, and runs where "
                      "the server code and its summaries came from different versions, are excluded."),
+        ("Models", "Codex models (GPT-6 Luna, GPT-5.6 Luna, GPT-6.1 Sol, GPT-6.2 Sol) ran at low reasoning effort on "
+                   "the new datasets, and at their default effort on LCBench. Same settings for both servers."),
         ("Simulated data", "The vision-language dataset has simulated metric values (real MLflow logging); "
                            "it tests the shape and scale of such runs, not real VLM training."),
         ("Sample size", "Each row in 'By dataset and model' has 6-12 questions; one question changes a row by 8-17 "
