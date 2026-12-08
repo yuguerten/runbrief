@@ -171,6 +171,27 @@ def is_pruned(run: dict) -> bool:
     return False
 
 
+def gt_kind(row: dict | None) -> str | None:
+    """Failure kind from a ground-truth row (column `failure_kind` or `kind`), lower-case."""
+    for c in ("failure_kind", "kind"):
+        v = (row or {}).get(c)
+        if isinstance(v, str) and v:
+            return v.lower()
+    return None
+
+
+def is_preempted(run: dict, gt_row: dict | None = None) -> bool:
+    return "preempt" in (gt_kind(gt_row) or "")
+
+
+def looks_like_study(parent: dict, children: list[dict]) -> bool:
+    """An Optuna-style study (vs. e.g. cross-validation folds): optuna tags/params or pruned trials."""
+    def opt(r):
+        return any("optuna" in k.lower() or "optuna" in str(v).lower()
+                   for k, v in list(r["tags"].items()) + list(r["params"].items()) if not k.startswith("mlflow."))
+    return opt(parent) or any(opt(c) or is_pruned(c) for c in children)
+
+
 def message_keywords(msg: str, exclude: str = "") -> list[str]:
     words = re.findall(r"[A-Za-z][A-Za-z_]{3,}", msg or "")
     out = []
@@ -320,22 +341,27 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             scope = f"whose status is {bad[0]['status']}"
         else:   # the experiment with the most non-finished runs that still fits (most informative)
             e, bad = max(cands, key=lambda c: (len(c[1]), c[0]))
-        items = []
+        items, preempted = [], []
         for r in bad:
-            typ, msg = error_info(r, gt_by_run.get(r["run_id"]))
-            cause = typ or (msg[:60] if msg else ("pruned" if is_pruned(r) else None))
             g = gt_by_run.get(r["run_id"]) or {}
+            typ, msg = error_info(r, g)
+            cause = typ or (msg[:60] if msg else ("pruned" if is_pruned(r) else None))
             if not cause and g.get("exception_type"):   # ground truth, for the human-readable gold only
                 cause = f"{g['exception_type']} (not in tags; ground truth)"
             cause = cause or "no error recorded"
+            kind = gt_kind(g)
+            if kind:   # ground-truth kind leads the cause (e.g. "preempted", "pruned", "divergence")
+                cause = f"{kind}: {cause}" if kind.lower() not in cause.lower() else cause
+            if is_preempted(r, g):
+                preempted.append(r["run_name"])
             items.append(f"{r['run_name']} [{r['status']}: {cause}]")
         add("nonfinished", f"In experiment `{e}`, list every run {scope}, nested runs included, "
-                           "with the cause of each.",
+                           "with the cause of each (say `preempted` for a run whose job was preempted).",
             "Give one item per run, separated by semicolons, as `run name: cause`, e.g. "
             "`ANSWER: bold-cat-123: ValueError (NaN in input); calm-dog-7: killed`.",
             {"type": "names", "gold": [r["run_name"] for r in bad], "vocab": vocab(e), "mode": "f1",
-             "threshold": 1.0},
-            "; ".join(items), experiment=e, n=len(bad))
+             "threshold": 1.0, **({"require": [["preempt"]]} if preempted else {})},
+            "; ".join(items), experiment=e, n=len(bad), preempted=preempted)
         return True
 
     def q_diagnose():
@@ -360,7 +386,9 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         bare = re.sub(r" ?(error|exception)$", "", spaced).strip()         # "out of memory"
         groups = [sorted({short, typ, spaced} | ({bare} if len(bare) >= 4 else set()))]
         kws = message_keywords(msg or "", exclude=typ)
-        if kws:
+        if is_preempted(r, gt_by_run.get(r["run_id"])):
+            groups.append(["preempt"])
+        elif kws:
             groups.append(kws)
         add("diagnose", f"Run `{r['run_name']}` in experiment `{r['experiment']}` has status {r['status']}. "
                         "Why did it fail? Name the exception type and the key part of the error message.",
@@ -423,7 +451,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         return out
 
     def q_optuna_best():
-        if any(q.category == "optuna_best" for q in qs):
+        if any(q.category in ("optuna_best", "nested_best") for q in qs):
             return None
         cands = []
         for p, ch in studies():
@@ -432,15 +460,18 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
                 names_ok = Counter(r["run_name"] for r in ch)[rk[0][1]["run_name"]] == 1 if rk else False
                 if names_ok and clear_top(rk, 1):
                     cands.append((p, ch, m, d, rk))
-        c = pick(cands)
+        c = pick([c for c in cands if looks_like_study(c[0], c[1])] or cands)   # Optuna studies first
         if not c:
             return None
         p, ch, m, d, rk = c
         sup, why = dir_words(d)
         v, r = rk[0]
-        add("optuna_best", f"In experiment `{p['experiment']}`, run `{p['run_name']}` is a hyperparameter study whose "
-                           f"trials are logged as nested child runs. Among its FINISHED child runs, which one has the "
-                           f"{sup} `{m}` ({why})?",
+        study = looks_like_study(p, ch)
+        what = ("is a hyperparameter study whose trials are logged as nested child runs" if study else
+                f"has {len(ch)} nested child runs")
+        add("optuna_best" if study else "nested_best",
+            f"In experiment `{p['experiment']}`, run `{p['run_name']}` {what}. Among its FINISHED child runs, "
+            f"which one has the {sup} `{m}` ({why})?",
             "Give the child run name only.",
             {"type": "names", "gold": [r["run_name"]], "vocab": sorted({x["run_name"] for x in ch}),
              "mode": "f1", "threshold": 1.0},
@@ -453,7 +484,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             return None
         if not any(is_pruned(r) for r in runs):   # no visible pruning marker anywhere: not answerable
             return None
-        st = studies()
+        st = [(p, ch) for p, ch in studies() if looks_like_study(p, ch)]
         with_pruned = [(p, ch) for p, ch in st if any(is_pruned(r) for r in ch)]
         c = pick(with_pruned or st)
         if not c:

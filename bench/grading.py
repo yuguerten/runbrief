@@ -10,7 +10,8 @@ Grader types
 - numeric   : {"value": float, "abs_tol": float, "rel_tol": float}; first number in the answer.
 - set       : {"gold": [...], "kind": "run"|"number"|"word", "mode": "f1"|"any", "threshold": float}
 - keywords  : {"groups": [[alt, alt], [alt]]}; every group needs one alternative present.
-- names     : {"gold": [...], "vocab": [...], "mode": "f1"|"any", "threshold": float}; set overlap on
+- names     : {"gold": [...], "vocab": [...], "mode": "f1"|"any", "threshold": float, "require": [[alt]]};
+              set overlap on
               arbitrary run names (e.g. MLflow defaults like `bold-cat-123`). The answer's items are the
               vocab names that occur in it as whole tokens, so a gold name is never matched inside a
               longer one (`trial-1` vs `trial-10`). Matching is case-insensitive.
@@ -140,7 +141,12 @@ def names_in(text: str, vocab: list[str]) -> set[str]:
     return {v for v in vocab if re.search(r"(?<![\w-])" + re.escape(v.lower()) + r"(?![\w-])", t)}
 
 
-def grade_names(ans: str, gold: list[str], vocab: list[str], mode: str = "f1", threshold: float = 1.0) -> dict:
+def grade_names(ans: str, gold: list[str], vocab: list[str], mode: str = "f1", threshold: float = 1.0,
+                require: list[list[str]] | None = None) -> dict:
+    if require:   # extra keyword groups (e.g. ["preempt"]) that must also appear; scales the score
+        base = grade_names(ans, gold, vocab, mode, threshold)
+        kw = grade_keywords(ans, require)
+        return _result(base["score"] * kw["score"], f"{base['detail']}; {kw['detail']}", threshold)
     g = set(gold)
     got = names_in(ans, sorted(set(vocab) | g))
     tp = len(g & got)

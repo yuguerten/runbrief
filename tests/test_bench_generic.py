@@ -159,3 +159,36 @@ def test_run_main_dataset_switch(tmp_path, monkeypatch, capsys):
     # without --dry-run a missing store is an error, not a silent fallback to LCBench
     with pytest.raises(SystemExit):
         RUN.main(["--dataset", "tiny", "--agents", "codex:x", "--tag", "t"])
+
+
+# ---------------------------------------------------------------- other dataset shapes (pure world dicts)
+
+def _run(rid, exp, name, status="FINISHED", metrics=None, params=None, tags=None, parent=None):
+    return {"run_id": rid, "experiment": exp, "run_name": name, "status": status, "start_ms": 0, "end_ms": 1,
+            "parent_run_id": parent, "note": (tags or {}).get("mlflow.note.content"), "params": params or {},
+            "metrics": metrics or {}, "tags": tags or {}}
+
+
+def test_folds_slash_metrics_and_preemption():
+    import pandas as pd
+    runs = [_run("p", "vlm/finetune", "cv-parent", metrics={"eval/vqav2_acc": 0.5})]
+    for i in range(6):
+        runs.append(_run(f"f{i}", "vlm/finetune", f"fold-{i}", parent="p",
+                         metrics={"eval/vqav2_acc": 0.6 + 0.05 * i, "eval/loss": 2 - 0.1 * i, "train/step_time": 1.0},
+                         params={"lora_rank": "8" if i % 2 else "16"}))
+    runs.append(_run("x1", "vlm/finetune", "quiet-elk-1", "KILLED", tags={"error.type": "SIGTERM"}))
+    runs.append(_run("x2", "vlm/finetune", "quiet-elk-2", "FAILED",
+                     tags={"error.type": "torch.cuda.OutOfMemoryError", "error.message": "CUDA out of memory"}))
+    runs.append(_run("x3", "vlm/other", "noisy-bee-3", "FAILED", tags={"error.type": "ValueError"}))
+    gt = pd.DataFrame([{"run_id": "x1", "failure_kind": "preempted"}, {"run_id": "x2", "failure_kind": "oom"}])
+    qs = QG.generate({"runs": runs, "ground_truth": gt}, seed=0)
+    cats = {q.category: q for q in qs}
+    assert "nested_best" in cats and "optuna_best" not in cats and "optuna_pruned" not in cats
+    nb = cats["nested_best"]
+    assert "nested child runs" in nb.question and "study" not in nb.question
+    assert nb.meta["metric"].startswith("eval/") and nb.gold.startswith("fold-5")   # slash metric, named explicitly
+    nf = cats["nonfinished"]
+    assert nf.meta["preempted"] == ["quiet-elk-1"] and "preempted" in nf.gold
+    assert not G.grade("quiet-elk-1: SIGTERM; quiet-elk-2: OOM", nf.grader)["correct"]
+    assert G.grade("quiet-elk-1: preempted (SIGTERM); quiet-elk-2: OOM", nf.grader)["correct"]
+    assert QG.direction("eval/vqav2_acc") == "max" and QG.direction("train/step_time") is None
