@@ -1092,7 +1092,7 @@ def _run(ctx: Ctx, alias) -> str:
         children = ctx.children(rid)
         head += f" · {role}"
         if children:
-            head += f" ({len(children)} child runs)"
+            head += f" ({len(children)} child run{'' if len(children) == 1 else 's'})"
         if isinstance(group, str):
             head += f" · {'continued as' if role == 'segment' else 'parent'} {ctx.ident(group)}"
     elif isinstance(x.parent_run_id, str) and x.parent_run_id:
