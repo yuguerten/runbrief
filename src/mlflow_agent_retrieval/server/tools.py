@@ -240,7 +240,7 @@ class Ctx:
         return "<unknown run>"
 
     def ident(self, run_id, max_name: int = 40) -> str:
-        """The run identity printed everywhere: `r12 (run_name)`. Before the digest: the run name."""
+        """The run identity printed everywhere: `run_name [r12]`. Before the digest: the run name."""
         if run_id is None or (isinstance(run_id, float) and math.isnan(run_id)):
             return "-"
         a = self.aliases.get(run_id)
@@ -1457,7 +1457,7 @@ def overview(experiment: str, *, db=None) -> str:
 
 def leaderboard(experiment: str, metric: str | None = PRIMARY, k: int = 10, status: str = "FINISHED",
                 group: str | None = None, *, db=None) -> str:
-    """Top-k runs by final metric (default: the experiment's primary) with `alias (run name)` and varying
+    """Top-k runs by final metric (default: the experiment's primary) with `run name [alias]` and varying
     params. Sweep parents, seed/fold children and resumed segments are left out unless group= selects a
     parent's children (or tag=value). ≤600 tokens."""
     return _call("leaderboard", _leaderboard, db, experiment, metric, k, status, group)

@@ -1,5 +1,6 @@
 """Digest tests on small hand-built DuckDB fixtures (no dependency on the real dataset)."""
 from __future__ import annotations
+import re
 
 from datetime import datetime, timedelta, timezone
 
@@ -195,14 +196,14 @@ def test_cards(digested):
     for rid, alias, card, nt in rows:
         assert nt == n_tokens(card)
         assert nt <= 76, card
-        assert card.startswith(alias)
+        assert re.match(rf"\S.* \[{alias}\]", card)
         assert "uuid" not in card  # aliases, never raw ids
     toks = [r[3] for r in rows]
     assert 30 <= np.mean(toks) <= 76
     card = dict((r[0], r[2]) for r in rows)
     alias = dict((r[0], r[1]) for r in rows)
     child = card[ids["child"]]
-    assert f"parent {alias[ids['ok0']]}" in child and "lr 0.001→5e-4" in child
+    assert f"parent ok0 [{alias[ids['ok0']]}]" in child and "lr 0.001→5e-4" in child
     assert "bs" not in child.split("\n")[0]  # only changed params in the diff
     assert 'note: "halving' in child and "for good" not in child  # note truncated
     minor = card[ids["minor_child"]].split("\n")[0]
@@ -244,7 +245,7 @@ def test_experiment_memory(digested):
     (summary, nt) = con.execute("SELECT summary, n_tokens FROM experiment_memory").fetchone()
     assert nt <= 300 and nt == n_tokens(summary)
     assert "runs" in summary and "FINISHED" in summary
-    assert "best r" in summary
+    assert re.search(r"best \S+ \[r\d+\]", summary)
     assert "importance" in summary
     assert "oom" in summary and "killed" in summary
     assert "lr" in summary

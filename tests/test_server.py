@@ -73,8 +73,8 @@ def test_leaderboard_only_varying_params_and_order(db):
     with con:
         names = dict(con.execute("select alias, run_name from run_aliases join runs using (run_id)").fetchall())
     for line in lines[2:7]:
-        alias, name, *_ = line.split()
-        assert name == f"({names[alias]})"
+        name, alias, *_ = line.split()
+        assert alias.startswith("[r") and names[alias.strip("[]")] == name
     vals = [float(l.split()[2]) for l in lines[2:7]]
     assert vals == sorted(vals, reverse=True)
     assert "(+4 more runs, use k=9)" in out
@@ -118,13 +118,13 @@ def test_compare_accepts_uuid_prints_alias(db, ids):
 
 def test_run_card_and_config(db, ids):
     out = T.run(ids["r6"], db=db)
-    assert out.startswith("r6 (cfg-5) ·") and "learning_rate=0.5" in out and "nan_divergence" in out
+    assert out.startswith("cfg-5 [r6] ·") and "learning_rate=0.5" in out and "nan_divergence" in out
     assert "optimizer=sgd" in out  # full config, constants included
 
 
 def test_run_note_with_uuid_is_sanitized(db, ids):
     out = T.run("r4", db=db)
-    assert "parent r3" in out and "retry of r3" in out
+    assert "parent cfg-2 [r3]" in out and "retry of cfg-2 [r3]" in out
 
 
 def test_curve_one_line(db):
@@ -137,13 +137,13 @@ def test_curve_one_line(db):
 def test_failures_grouped_with_pattern(db):
     out = T.failures("toyA", db=db)
     assert "nan_divergence x2" in out and "learning_rate ≥" in out
-    assert "oom x1: r9" in out
+    assert re.search(r"oom x1: \S+ \[r9\]", out)
     assert "No failed" in T.failures("toyB", db=db)
 
 
 def test_search_notes(db):
     out = T.search_notes("out of memory", db=db)
-    assert out.split("\n")[1].startswith("r9")
+    assert re.match(r"\S+ \[r9\]", out.split("\n")[1])
     out = T.search_notes("higher lr convergence", experiment="toyA", k=1, db=db)
     assert "r7" in out
     assert "No matches" in T.search_notes("zebra", db=db)
@@ -219,7 +219,7 @@ def test_mcp_wiring(db, monkeypatch):
         return res
     res = asyncio.run(go())
     text = res.content[0].text if hasattr(res, "content") else str(res)
-    assert "compare r3 (cfg-2) vs r4 (cfg-3)" in text
+    assert "compare cfg-2 [r3] vs cfg-3 [r4]" in text
 
 
 def test_run_names_in_notes_are_preserved(db):
