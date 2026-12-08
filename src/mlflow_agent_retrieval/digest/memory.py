@@ -32,8 +32,12 @@ def numeric_cols(ptab: pd.DataFrame) -> dict[str, pd.Series]:
     return out
 
 
-def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0) -> list[tuple[str, float, int]]:
-    """Permutation importance of a small random forest: [(param, share, sign of spearman rho)]."""
+def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0,
+               min_oob_r2: float = 0.05) -> list[tuple[str, float, int]]:
+    """Permutation importance of a small random forest: [(param, share, sign of spearman rho)].
+    Empty when the forest cannot predict y out of bag (R2 < min_oob_r2, checked from 30 runs, below
+    that OOB is too noisy): shares of an importance that explains nothing would rank noise (e.g.
+    within-series ranks that no param moves)."""
     from scipy.stats import spearmanr
     from sklearn.ensemble import RandomForestRegressor
     from sklearn.inspection import permutation_importance
@@ -51,8 +55,10 @@ def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0) -> list[tuple[st
             X[c] = ptab[c].fillna("∅").astype("category").cat.codes
     X, yy = X[ok].to_numpy(float), y[ok].to_numpy(float)
     rf = RandomForestRegressor(n_estimators=100, min_samples_leaf=2, max_features=0.6,
-                               random_state=seed, n_jobs=1)
+                               random_state=seed, n_jobs=1, oob_score=True)
     rf.fit(X, yy)
+    if len(yy) >= 30 and not rf.oob_score_ >= min_oob_r2:
+        return []
     pi = permutation_importance(rf, X, yy, n_repeats=5, random_state=seed, n_jobs=1)
     imp = np.clip(pi.importances_mean, 0, None)
     tot = imp.sum() or 1.0

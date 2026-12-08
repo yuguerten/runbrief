@@ -268,3 +268,14 @@ def test_ambiguous_words_need_a_split():
         assert name_direction(m)[0] == 0, m
     assert name_direction("val_score")[0] == 1 and name_direction("training_score")[0] == 1
     assert name_direction("test_entropy")[0] == -1 and name_direction("cross_entropy")[0] == -1
+
+
+def test_importance_is_empty_when_no_param_predicts_the_target():
+    import numpy as np
+    import pandas as pd
+    from mlflow_agent_retrieval.digest.memory import importance
+    rng = np.random.default_rng(0)
+    p = pd.DataFrame({"model": rng.choice(["a", "b", "c"], 200), "lr": rng.uniform(0, 1, 200).astype(str)})
+    assert importance(p, pd.Series(rng.uniform(0, 1, 200), index=p.index)) == []
+    y = pd.Series(p["lr"].astype(float) * 3 + rng.normal(0, 0.1, 200), index=p.index)
+    assert importance(p, y)[0][0] == "lr"
