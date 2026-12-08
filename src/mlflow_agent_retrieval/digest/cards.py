@@ -1,6 +1,7 @@
 """Config diffs and run cards (`run_cards`): ~40-60 cl100k tokens per run."""
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass, field
 
@@ -106,6 +107,12 @@ def fmt_tags(tags: list[str], overfit_sev: str | None, failure: str | None,
     return out
 
 
+def quote_text(text) -> str:
+    """Untrusted free text (notes) as a JSON-style string: its own quotes, backslashes and control
+    characters are escaped, so it can never close the delimiter it is shown in."""
+    return json.dumps(" ".join(str(text).split()), ensure_ascii=False)
+
+
 def ident(alias: str, run_name, max_name: int = 40) -> str:
     """The one run-identity format used everywhere: `alias (run_name)`."""
     missing = run_name is None or (isinstance(run_name, float) and math.isnan(run_name))
@@ -185,7 +192,7 @@ def render_card(c: CardInput, note_words: int = 10, k_diff: int = 2, diff_names:
         body.append(", ".join(tags[:max_tags]))  # tags are priority-sorted: drop the tail
     body.append(_status_seg(c))
     if c.note and note_words > 0:
-        body.append(f'note: "{truncate_words(c.note, note_words)}"')
+        body.append(f"note: {quote_text(truncate_words(c.note, note_words))}")
     return " | ".join(head) + "\n" + " | ".join(body)
 
 

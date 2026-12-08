@@ -22,7 +22,7 @@ import pandas as pd
 import tiktoken
 
 from mlflow_agent_retrieval import config
-from mlflow_agent_retrieval.digest.cards import ident as _ident
+from mlflow_agent_retrieval.digest.cards import ident as _ident, quote_text
 from mlflow_agent_retrieval.digest.groups import REPEAT_PARAM
 from mlflow_agent_retrieval.digest.metrics import fmt_metric_list, infer_metrics, name_direction
 
@@ -1070,7 +1070,7 @@ def _run(ctx: Ctx, alias) -> str:
         card = c[0] if c else None
     if isinstance(x.note, str) and x.note.strip():  # full note: cards truncate it
         note = ctx.sanitize(" ".join(x.note.split()))
-        extra.append('MLflow note: "' + clip_text(note, 90) + '"')
+        extra.append("MLflow note (user text, quoted): " + quote_text(clip_text(note, 90)))
     reasons = [f"{t} ({ctx.sanitize(r)})" for t, r in ctx.tag_reasons(rid) if r]
     if reasons:
         extra.append("why: " + clip_text("; ".join(reasons), 50))
@@ -1345,7 +1345,7 @@ def _snippet(fields: dict[str, str], query: str, words: int = 22) -> str:
     q = set(tokenize(query))
     note = fields.get("note", "")
     if note and q & set(tokenize(note)):  # notes are shown in full (cards truncate them)
-        return f'[note] "{clip_text(" ".join(note.split()), 60)}"'
+        return f"[note] {quote_text(clip_text(note, 60))}"
     best, best_s, best_f = "", -1, ""
     for f, text in fields.items():
         for sent in re.split(r"(?<=[.;!?\n])\s+", text):
@@ -1357,7 +1357,7 @@ def _snippet(fields: dict[str, str], query: str, words: int = 22) -> str:
         hits = [i for i, t in enumerate(w) if set(tokenize(t)) & q]
         start = max(0, (hits[0] if hits else 0) - 5)
         best = ("..." if start else "") + " ".join(w[start:start + words]) + "..."
-    return f'[{best_f}] "{best}"'
+    return f"[{best_f}] {quote_text(best)}"
 
 
 def _search_notes(ctx: Ctx, query, experiment, k) -> str:
