@@ -136,19 +136,30 @@ def grade_keywords(ans: str, groups: list[list[str]]) -> dict:
 
 
 def names_in(text: str, vocab: list[str]) -> set[str]:
-    """Vocab names that occur in `text` as whole tokens (not inside a longer name), case-insensitive."""
+    """Find whole run names, preferring the longest match when names overlap."""
     t = text.lower().replace("`", " ").replace("*", " ")
-    return {v for v in vocab if re.search(r"(?<![\w-])" + re.escape(v.lower()) + r"(?![\w-])", t)}
+    matches = []
+    for v in set(vocab):
+        for m in re.finditer(r"(?<![\w-])" + re.escape(v.lower()) + r"(?![\w-])", t):
+            matches.append((m.start(), m.end(), v))
+    selected = []
+    for start, end, v in sorted(matches, key=lambda x: (-(x[1] - x[0]), x[0])):
+        if not any(start < prev_end and prev_start < end for prev_start, prev_end, _ in selected):
+            selected.append((start, end, v))
+    return {v for _, _, v in selected}
 
 
 def grade_names(ans: str, gold: list[str], vocab: list[str], mode: str = "f1", threshold: float = 1.0,
-                require: list[list[str]] | None = None) -> dict:
+                require: list[list[str]] | None = None, aliases: dict[str, str] | None = None) -> dict:
     if require:   # extra keyword groups (e.g. ["preempt"]) that must also appear; scales the score
-        base = grade_names(ans, gold, vocab, mode, threshold)
+        base = grade_names(ans, gold, vocab, mode, threshold, aliases=aliases)
         kw = grade_keywords(ans, require)
         return _result(base["score"] * kw["score"], f"{base['detail']}; {kw['detail']}", threshold)
     g = set(gold)
     got = names_in(ans, sorted(set(vocab) | g))
+    if aliases:
+        mentioned = {a for a in aliases if re.search(r"(?<![\w-])" + re.escape(a.lower()) + r"(?![\w-])", ans.lower())}
+        got.update(aliases[a] for a in mentioned)
     tp = len(g & got)
     if mode == "any":
         return _result(1 if tp else 0, f"{tp} of {len(got)} named runs in gold")

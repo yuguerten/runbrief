@@ -28,6 +28,14 @@ def test_names_grader_whole_tokens():
     assert G.grade("yes, calm-dog-7", {**gs, "mode": "any"})["correct"]
 
 
+def test_names_grader_prefers_longest_overlapping_run_name():
+    names = ["lgbm-lags24", "lgbm-lags24+168-nl63"]
+    grader = {"type": "names", "gold": [names[1]], "vocab": names, "mode": "f1", "threshold": 1.0}
+    assert G.grade(names[1], grader)["correct"]
+    assert G.grade(f"{names[0]}, {names[1]}", grader)["correct"] is False
+    assert G.grade("r57", {**grader, "aliases": {"r57": names[1]}})["correct"]
+
+
 def test_question_preamble_default_and_custom():
     q = Q.Question("q1", "best", "Which?", "fmt", {"type": "exact", "accept": ["x"]}, "x")
     assert "lcbench/" in q.prompt()

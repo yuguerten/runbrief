@@ -27,6 +27,27 @@
     "llava-vicuna7b-clip336-r672-lr2e-5-665k",
     "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
    ],
+   "aliases": {
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -60,6 +81,17 @@
     "whimsical-crab-224",
     "whimsical-hen-211"
    ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -102,6 +134,27 @@
     "llava-vicuna7b-clip336-r672-lr2e-5-665k",
     "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
    ],
+   "aliases": {
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -140,6 +193,17 @@
     "whimsical-crab-224",
     "whimsical-hen-211"
    ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
    "mode": "f1",
    "threshold": 1.0,
    "require": [
@@ -238,6 +302,10 @@
     "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
     "llava-vicuna7b-siglip384-r384-lr2e-5-665k"
    ],
+   "aliases": {
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -319,6 +387,49 @@
     "whimsical-crab-224",
     "whimsical-hen-211"
    ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482",
+    "r10": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r11": "llava-vicuna7b-clip336-r336-lr1e-5-665k",
+    "r12": "llava-vicuna7b-clip336-r336-lr5e-5-665k",
+    "r13": "llava-vicuna7b-clip336-r336-lr2e-4-665k",
+    "r14": "llava-vicuna7b-siglip384-r384-lr2e-5-665k",
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r16": "llava-vicuna7b-clip336-r672-lr2e-5-665k",
+    "r17": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r18": "llava-vicuna7b-clip336-r336-lr2e-5-665k_docvqa_chartqa",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
+    "r20": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft",
+    "r21": "llava-mistral7b-clip336-r336-lr2e-5-665k",
+    "r22": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r23": "llava-vicuna7b-clip336-r336-lr2e-5-665k_sharegpt4v-sft-resume2",
+    "r24": "llava-vicuna13b-clip336-r336-lr2e-5-665k",
+    "r25": "llava-qwen2-7b-clip336-r448-lr2e-5-665k",
+    "r26": "llava-vicuna7b-clip336-r336-lr2e-5-665k",
+    "r27": "llava-7b-lora-r8-lr2e-4",
+    "r28": "llava-qwen2-7b-clip336-r448-lr2e-5-665k-cont",
+    "r29": "llava-7b-lora-r16-lr2e-4",
+    "r30": "llava-7b-lora-r32-lr2e-4",
+    "r31": "llava-7b-lora-r64-lr2e-4",
+    "r32": "llava-7b-lora-r128-lr2e-4",
+    "r33": "llava-7b-lora-r256-lr2e-4",
+    "r34": "llava-qwen2-7b-clip336-r336-lr2e-5-665k",
+    "r35": "llava-7b-lora-r64-lr1e-4",
+    "r36": "llava-7b-lora-r64-lr5e-4",
+    "r37": "llava-7b-lora-r128-lr1e-4",
+    "r38": "llava-7b-lora-r256-lr5e-4-ep3",
+    "r39": "llava-7b-lora-r128-lr2e-4-ep3",
+    "r40": "llava-7b-lora-r64-lr2e-4-seed7",
+    "r41": "llava-7b-lora-r128-lr2e-4-ep3"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -354,6 +465,21 @@
     "llava-7b-lora-r64-lr5e-4",
     "llava-7b-lora-r8-lr2e-4"
    ],
+   "aliases": {
+    "r27": "llava-7b-lora-r8-lr2e-4",
+    "r29": "llava-7b-lora-r16-lr2e-4",
+    "r30": "llava-7b-lora-r32-lr2e-4",
+    "r31": "llava-7b-lora-r64-lr2e-4",
+    "r32": "llava-7b-lora-r128-lr2e-4",
+    "r33": "llava-7b-lora-r256-lr2e-4",
+    "r35": "llava-7b-lora-r64-lr1e-4",
+    "r36": "llava-7b-lora-r64-lr5e-4",
+    "r37": "llava-7b-lora-r128-lr1e-4",
+    "r38": "llava-7b-lora-r256-lr5e-4-ep3",
+    "r39": "llava-7b-lora-r128-lr2e-4-ep3",
+    "r40": "llava-7b-lora-r64-lr2e-4-seed7",
+    "r41": "llava-7b-lora-r128-lr2e-4-ep3"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -380,6 +506,10 @@
     "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft",
     "llava-vicuna7b-clip336-r448-lr2e-5-665k"
    ],
+   "aliases": {
+    "r15": "llava-vicuna7b-clip336-r448-lr2e-5-665k",
+    "r19": "llava-qwen2-7b-siglip384-r384-lr2e-5-665k_sharegpt4v-sft"
+   },
    "mode": "f1",
    "threshold": 1.0
   },
@@ -414,6 +544,17 @@
     "whimsical-crab-224",
     "whimsical-hen-211"
    ],
+   "aliases": {
+    "r1": "rogue-shark-54",
+    "r2": "suave-sloth-817",
+    "r3": "whimsical-crab-224",
+    "r4": "indecisive-snake-344",
+    "r5": "calm-seal-417",
+    "r6": "placid-cat-515",
+    "r7": "gaudy-moth-198",
+    "r8": "whimsical-hen-211",
+    "r9": "caring-shad-482"
+   },
    "mode": "f1",
    "threshold": 1.0
   },

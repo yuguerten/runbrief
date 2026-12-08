@@ -254,6 +254,9 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
     exps = sorted({r["experiment"] for r in runs})
     in_exp = {e: [r for r in runs if r["experiment"] == e] for e in exps}
     name_count = {e: Counter(r["run_name"] for r in in_exp[e]) for e in exps}
+    # Fresh Runbrief mirrors assign aliases in start-time order, with run id as a tie-breaker.
+    alias_order = sorted(runs, key=lambda r: (r.get("start_ms") is None, r.get("start_ms") or 0, r["run_id"]))
+    alias_to_name = {f"r{i}": r["run_name"] for i, r in enumerate(alias_order, 1)}
     children: dict[str, list[dict]] = {}
     for r in runs:
         if r["parent_run_id"] in by_id:
@@ -263,6 +266,11 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
 
     def vocab(e: str | None = None) -> list[str]:
         return sorted({r["run_name"] for r in (in_exp[e] if e else runs)})
+
+    def names_grader(gold, names, **kwargs):
+        names = sorted(set(names))
+        aliases = {a: name for a, name in alias_to_name.items() if name in names}
+        return {"type": "names", "gold": gold, "vocab": names, "aliases": aliases, **kwargs}
 
     def unique(e: str, name: str) -> bool:
         return name_count[e][name] == 1
@@ -327,7 +335,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         add("best", f"In experiment `{e}`, which FINISHED run has the {sup} value of metric `{m}` ({why})? "
                     f"Consider every finished run that logged `{m}`, nested runs included.",
             "Give the run name only, e.g. `ANSWER: bold-cat-123`.",
-            {"type": "names", "gold": [r["run_name"]], "vocab": vocab(e), "mode": "f1", "threshold": 1.0},
+            names_grader([r["run_name"]], vocab(e), mode="f1", threshold=1.0),
             r["run_name"], experiment=e, metric=m, direction=d, value=v)
         return True
 
@@ -346,7 +354,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         add("topk", f"In experiment `{e}`, list the {k} FINISHED runs with the {sup} values of metric `{m}` "
                     f"({why}). Consider every finished run that logged `{m}`, nested runs included.",
             f"Give a comma-separated list of {k} run names, best first.",
-            {"type": "names", "gold": gold, "vocab": vocab(e), "mode": "f1", "threshold": 1.0},
+            names_grader(gold, vocab(e), mode="f1", threshold=1.0),
             ", ".join(gold), experiment=e, metric=m, direction=d, values=[v for v, _ in rk])
         return True
 
@@ -389,8 +397,8 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
                            "with the cause of each (say `preempted` for a run whose job was preempted).",
             "Give one item per run, separated by semicolons, as `run name: cause`, e.g. "
             "`ANSWER: bold-cat-123: ValueError (NaN in input); calm-dog-7: killed`.",
-            {"type": "names", "gold": [r["run_name"] for r in bad], "vocab": vocab(e), "mode": "f1",
-             "threshold": 1.0, **({"require": [["preempt"]]} if preempted else {})},
+            names_grader([r["run_name"] for r in bad], vocab(e), mode="f1", threshold=1.0,
+                         **({"require": [["preempt"]]} if preempted else {})),
             "; ".join(items), experiment=e, n=len(bad), preempted=preempted)
         return True
 
@@ -451,8 +459,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             add("compare", f"In experiment `{e}`, compare runs `{a['run_name']}` and `{b['run_name']}` on metric "
                            f"`{m}` ({why}). Which of the two is better?",
                 "Give the run name of the better run only.",
-                {"type": "names", "gold": [win["run_name"]], "vocab": [a["run_name"], b["run_name"]],
-                 "mode": "f1", "threshold": 1.0},
+                names_grader([win["run_name"]], [a["run_name"], b["run_name"]], mode="f1", threshold=1.0),
                 f"{win['run_name']} ({a['run_name']}={fmt_num(va)}, {b['run_name']}={fmt_num(vb)})",
                 experiment=e, metric=m, direction=d)
             return True
@@ -503,8 +510,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             f"In experiment `{p['experiment']}`, run `{p['run_name']}` {what}. Among its FINISHED child runs, "
             f"which one has the {sup} `{m}` ({why})?",
             "Give the child run name only.",
-            {"type": "names", "gold": [r["run_name"]], "vocab": sorted({x["run_name"] for x in ch}),
-             "mode": "f1", "threshold": 1.0},
+            names_grader([r["run_name"]], [x["run_name"] for x in ch], mode="f1", threshold=1.0),
             f"{r['run_name']} ({m}={fmt_num(v)})", experiment=p["experiment"], parent=p["run_name"], metric=m,
             direction=d, n_children=len(ch))
         return True
@@ -559,7 +565,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
         r = by_id[next(iter(phrase_runs[g]))]
         add("notes", f"Has anyone tried \"{g}\"? Look in the free-text run notes. If so, which run?",
             "Give the run name(s), comma-separated, or `none`.",
-            {"type": "names", "gold": [r["run_name"]], "vocab": vocab(), "mode": "f1", "threshold": 1.0},
+            names_grader([r["run_name"]], vocab(), mode="f1", threshold=1.0),
             r["run_name"], experiment=r["experiment"], phrase=g, note=r["note"][:200])
         return True
 
