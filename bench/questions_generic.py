@@ -171,13 +171,27 @@ def is_pruned(run: dict) -> bool:
     return False
 
 
+GT_STRUCTURAL = {"run", "structure", "experiment", "parent", "child", "fold", "trial", "none", "ok"}
+
+
 def gt_kind(row: dict | None) -> str | None:
-    """Failure kind from a ground-truth row (column `failure_kind` or `kind`), lower-case."""
+    """Failure kind from a ground-truth row (`failure_kind`, else `kind` unless it only describes the
+    row's structure, e.g. "run" / "structure"), lower-case."""
     for c in ("failure_kind", "kind"):
         v = (row or {}).get(c)
-        if isinstance(v, str) and v:
+        if isinstance(v, str) and v and v.lower() not in GT_STRUCTURAL:
             return v.lower()
     return None
+
+
+def gt_cause(row: dict | None) -> str | None:
+    """Human-readable failure cause from a ground-truth row, if any."""
+    row = row or {}
+    t, m = row.get("exception_type"), row.get("exception_message")
+    if isinstance(t, str) and t:
+        return f"{t}: {m}" if isinstance(m, str) and m else t
+    c = row.get("cause")
+    return c if isinstance(c, str) and c and " " in c.strip() or (isinstance(c, str) and ":" in c) else None
 
 
 def is_preempted(run: dict, gt_row: dict | None = None) -> bool:
@@ -218,7 +232,9 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
     gt = world.get("ground_truth")
     gt_by_run = {}
     if gt is not None and len(gt) and "run_id" in gt.columns:
-        gt_by_run = {r["run_id"]: r for r in gt.to_dict("records")}
+        for r in gt.to_dict("records"):   # several rows per run: keep the one that explains a failure
+            if isinstance(r.get("run_id"), str) and (r["run_id"] not in gt_by_run or gt_cause(r) or gt_kind(r)):
+                gt_by_run[r["run_id"]] = r
     rng = np.random.default_rng(seed)
     by_id = {r["run_id"]: r for r in runs}
     exps = sorted({r["experiment"] for r in runs})
@@ -346,8 +362,8 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             g = gt_by_run.get(r["run_id"]) or {}
             typ, msg = error_info(r, g)
             cause = typ or (msg[:60] if msg else ("pruned" if is_pruned(r) else None))
-            if not cause and g.get("exception_type"):   # ground truth, for the human-readable gold only
-                cause = f"{g['exception_type']} (not in tags; ground truth)"
+            if not cause and gt_cause(g):   # ground truth, for the human-readable gold only
+                cause = f"{gt_cause(g)[:80]} (not in tags; ground truth)"
             cause = cause or "no error recorded"
             kind = gt_kind(g)
             if kind:   # ground-truth kind leads the cause (e.g. "preempted", "pruned", "divergence")
@@ -442,7 +458,7 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
             st[status], status=status, by_experiment={e: sum(r["status"] == status for r in in_exp[e]) for e in exps})
         return True
 
-    def studies(min_children=5):
+    def studies(min_children=3):
         out = []
         for pid, ch in sorted(children.items()):
             p = by_id[pid]
