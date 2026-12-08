@@ -24,7 +24,7 @@ import tiktoken
 from mlflow_agent_retrieval import config
 from mlflow_agent_retrieval.digest.cards import ident as _ident, quote_text
 from mlflow_agent_retrieval.digest.groups import REPEAT_PARAM
-from mlflow_agent_retrieval.digest.metrics import fmt_metric_list, infer_metrics, name_direction
+from mlflow_agent_retrieval.digest.metrics import fmt_metric_list, infer_metrics, name_direction, parse_name
 
 # Kept for backward compatibility: metric parameters now default to None = the experiment's primary metric
 # (experiment_metrics, written by the digest), never to a hard-coded name.
@@ -369,7 +369,12 @@ class Ctx:
         sem = self.semantics(exp)
         rank = {"primary": 0, "validation": 1, "test": 2, "other": 3, "train": 4}
         q = sem[(sem["direction"] != "unknown") & sem["role"].isin(list(rank))]
-        order = sorted(q.index, key=lambda m: (rank[q.at[m, "role"]], len(m), m))
+        prim = self.primary(exp)
+        base = parse_name(prim).base if prim else None
+        # the primary's held-out twin (val_accuracy -> test_accuracy) comes right after it
+        twin = {m for m in q.index if base and m != prim and q.at[m, "role"] == "test"
+                and parse_name(m).base == base}
+        order = sorted(q.index, key=lambda m: (rank[q.at[m, "role"]] if m not in twin else 0.5, len(m), m))
         return order[:n]
 
     # ---- resolution -----------------------------------------------------------------
@@ -769,9 +774,13 @@ def _overview(ctx: Ctx, experiment) -> str:
         # whole memory lines only: a cut mid-line could split a run identity
         kept = []
         for ln in ctx.sanitize(mem).strip().split("\n"):
-            if n_tokens("\n".join(kept + [ln])) > max(room, 20):
-                continue  # skip a long line, later shorter ones may still fit
-            kept.append(ln)
+            if ln.startswith(f"{exp}: ") and " runs (" in ln:
+                continue  # run counts: already the first overview line
+            segs = ln.split("; ")
+            while segs and n_tokens("\n".join(kept + ["; ".join(segs)])) > max(room, 20):
+                segs.pop()  # shorten at "; " boundaries (never mid-identity); else skip the line
+            if segs:
+                kept.append("; ".join(segs) + (" ..." if "; ".join(segs) != ln else ""))
         if kept:
             lines.insert(1, "memory: " + "\n".join(kept))
     return "\n".join(lines)
@@ -1029,7 +1038,7 @@ def _compare(ctx: Ctx, runs) -> str:
         mrows.append(["status"] + sts)
     else:
         lines[0] += f", all {sts[0]}"
-    lines += table(["final"] + al, mrows)
+    pre, lines = lines, []
     extra = []
     tags = ctx.tags(ids)
     if tags:
@@ -1063,7 +1072,13 @@ def _compare(ctx: Ctx, runs) -> str:
             lines.append(f"significance: fewer than 2 runs have a finite final {prim}.")
     if note:
         lines.append(note)
-    return "\n".join(lines + extra)  # tags last: first to go under the cap
+    # under the cap, secondary metric rows go before the tags/failure lines (tags last: first to go)
+    optional = [i for i, r in enumerate(mrows) if r[0] not in (prim, "best@step", "steps", "status")]
+    while True:
+        out = "\n".join(pre + table(["final"] + al, mrows) + lines + extra)
+        if n_tokens(out) <= BUDGETS["compare"] or not optional:
+            return out
+        mrows.pop(optional.pop())
 
 
 def _run(ctx: Ctx, alias) -> str:

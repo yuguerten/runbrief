@@ -61,6 +61,7 @@ def test_overview_varying_and_status(db):
     out = T.overview("TOYA", db=db)
     assert "learning_rate" in out and "FAILED 3" in out and "RUNNING 1" in out
     assert "optimizer" not in out  # constant params are not listed
+    assert out.count(" runs (") == 1  # the memory's run-count line is not repeated
 
 
 def test_leaderboard_only_varying_params_and_order(db):
