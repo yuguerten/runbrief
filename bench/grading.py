@@ -10,6 +10,10 @@ Grader types
 - numeric   : {"value": float, "abs_tol": float, "rel_tol": float}; first number in the answer.
 - set       : {"gold": [...], "kind": "run"|"number"|"word", "mode": "f1"|"any", "threshold": float}
 - keywords  : {"groups": [[alt, alt], [alt]]}; every group needs one alternative present.
+- names     : {"gold": [...], "vocab": [...], "mode": "f1"|"any", "threshold": float}; set overlap on
+              arbitrary run names (e.g. MLflow defaults like `bold-cat-123`). The answer's items are the
+              vocab names that occur in it as whole tokens, so a gold name is never matched inside a
+              longer one (`trial-1` vs `trial-10`). Matching is case-insensitive.
 
 `llm_judge` is an optional fallback (off by default) that asks a cheap Claude model, without tools,
 whether a free-text answer matches the gold answer.
@@ -130,12 +134,32 @@ def grade_keywords(ans: str, groups: list[list[str]]) -> dict:
     return _result(sum(hit) / len(groups), f"groups hit {hit}")
 
 
+def names_in(text: str, vocab: list[str]) -> set[str]:
+    """Vocab names that occur in `text` as whole tokens (not inside a longer name), case-insensitive."""
+    t = text.lower().replace("`", " ").replace("*", " ")
+    return {v for v in vocab if re.search(r"(?<![\w-])" + re.escape(v.lower()) + r"(?![\w-])", t)}
+
+
+def grade_names(ans: str, gold: list[str], vocab: list[str], mode: str = "f1", threshold: float = 1.0) -> dict:
+    g = set(gold)
+    got = names_in(ans, sorted(set(vocab) | g))
+    tp = len(g & got)
+    if mode == "any":
+        return _result(1 if tp else 0, f"{tp} of {len(got)} named runs in gold")
+    if not g:
+        return _result(1 if not got else 0, "empty gold")
+    p = tp / len(got) if got else 0.0
+    r = tp / len(g)
+    f1 = 2 * p * r / (p + r) if p + r else 0.0
+    return _result(f1, f"P={p:.2f} R={r:.2f} F1={f1:.2f}", threshold)
+
+
 def grade(ans: str, grader: dict) -> dict:
     g = dict(grader)
     t = g.pop("type")
     g.pop("judge", None)
     fn = {"exact": grade_exact, "choice": grade_choice, "numeric": grade_numeric,
-          "set": grade_set, "keywords": grade_keywords}[t]
+          "set": grade_set, "keywords": grade_keywords, "names": grade_names}[t]
     return fn(ans, **g)
 
 

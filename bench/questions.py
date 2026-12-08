@@ -45,9 +45,10 @@ class Question:
     grader: dict
     gold: str                # human-readable gold answer (for reports and the LLM judge)
     meta: dict = field(default_factory=dict)
+    preamble: str | None = None   # dataset-specific prompt template; None = the LCBench PREAMBLE
 
     def prompt(self) -> str:
-        return PREAMBLE.format(question=self.question, fmt=self.fmt)
+        return (self.preamble or PREAMBLE).format(question=self.question, fmt=self.fmt)
 
 
 # ---------------------------------------------------------------- world loading (I/O)
