@@ -1130,7 +1130,8 @@ def _run(ctx: Ctx, alias) -> str:
     if x.status != "FINISHED" and isinstance(x.error_message, str) and x.error_message not in (card or ""):
         et = x.error_type if isinstance(x.error_type, str) else ""
         msg = one_line(x.error_message, 30)
-        extra.append(f"error: {msg}" if msg.startswith(et) else f"error: {et}: {msg}")
+        evidence = quote_text(msg)
+        extra.append(f"error: {evidence}" if msg.startswith(et) else f"error: {et}: {evidence}")
     card = ctx.sanitize(card)
     if isinstance(x.note, str) and x.note.strip():  # the full note is its own line: no second copy
         card = re.sub(r' \| note: "(?:[^"\\]|\\.)*"', "", card)
@@ -1237,12 +1238,15 @@ def _failures(ctx: Ctx, experiment) -> str:
     else:
         scope, title = ctx.runs, "all experiments"
     fail = ctx.failures(scope.index)
+    status_counts = Counter(scope.status.astype(str))
+    raw_statuses = (f"MLflow statuses: FAILED {status_counts.get('FAILED', 0)}, "
+                    f"KILLED {status_counts.get('KILLED', 0)}")
     if fail.empty:
         ok = Counter(ctx.benign(scope.index).values())
         extra = (" Not failures: " + ", ".join(f"{n} {t}" for t, n in ok.most_common()) + ".") if ok else ""
-        return f"No failed, killed or stalled runs in {title} ({len(scope)} runs).{extra}"
+        return f"No failed, killed or stalled runs in {title} ({len(scope)} runs). {raw_statuses}.{extra}"
     p, _ = readable(ctx.params(scope.index))
-    lines = [f"failures in {title}: {len(fail)} of {len(scope)} runs"]
+    lines = [f"failures in {title}: {len(fail)} of {len(scope)} runs", raw_statuses + "."]
     order = fail.groupby("failure_class").size().sort_values(ascending=False)
     classes = []
     for cls, cnt in order.items():
@@ -1270,7 +1274,7 @@ def _failures(ctx: Ctx, experiment) -> str:
         if pats and lvl < 2:
             line += "\n  shared: " + "; ".join(t for _, t in pats[: 2 - lvl])
         if ev is not None and lvl < 3:
-            line += f'\n  e.g. "{one_line(ev, 18 if lvl < 2 else 10)}"'
+            line += f"\n  e.g. {quote_text(one_line(ev, 18 if lvl < 2 else 10))}"
         return line
 
     foot = []

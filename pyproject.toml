@@ -24,6 +24,11 @@ dependencies = [
     "xgboost>=3.4.1",
 ]
 
+[project.optional-dependencies]
+timeseries-datasets = [
+    "statsmodels>=0.14.4",
+]
+
 [build-system]
 requires = ["uv_build>=0.9.26,<0.10.0"]
 build-backend = "uv_build"

@@ -123,8 +123,6 @@ def ident(alias: str, run_name, max_name: int = 40) -> str:
     name = "" if missing else " ".join(str(run_name).split())
     if not name:
         return f"{alias} (no name)"
-    if len(name) > max_name:
-        name = name[:max_name - 1] + "…"
     return f"{alias} ({name})"
 
 
@@ -222,14 +220,10 @@ def make_card(c: CardInput) -> tuple[str, int]:
         n = n_tokens(text)
         if n <= CARD_MAX:
             return text, n
-    # still too long: shorten run names (this one's and the lineage's), never the metrics
-    def short(m):
-        return ident(m[1], m[2], name_len)
-    base = replace(c)
-    for name_len in (24, 14, 8):
-        c2 = replace(base, alias=_IDENT_RE.sub(short, base.alias), lineage=_IDENT_RE.sub(short, base.lineage or ""))
-        text = render_card(c2, **plans[-1])
-        n = n_tokens(text)
-        if n <= CARD_MAX:
-            return text, n
+    # Keep run identities intact. If necessary, omit lineage before metrics or names are cut.
+    c2 = replace(c, lineage="")
+    text = render_card(c2, **plans[-1])
+    n = n_tokens(text)
+    if n <= CARD_MAX:
+        return text, n
     return text, n
