@@ -105,3 +105,30 @@ def test_every_alias_printed_with_its_name(generic, axes_db, which, exp, run_ref
         text = re.sub(r'note: ".*?"|"[^"\n]*"', "", out)  # quoted user text is verbatim
         for m in ALIAS.finditer(text):
             assert text[m.end():].startswith(f" ({names[m.group(0)]}"), (m.group(0), out)
+
+
+def test_failures_keeps_every_class_line(tmp_path):
+    """LCBench-sized failure classes with long run names: detail shrinks, no class is dropped."""
+    from generic_data import Mirror
+    path = tmp_path / "mirror.duckdb"
+    m = Mirror(path)
+    sizes = {"crash": 25, "nan_divergence": 23, "oom": 23, "time_limit": 19, "stalled": 7, "killed": 2}
+    fail = []
+    for cls, n in sizes.items():
+        for i in range(n):
+            name = f"llava-vicuna13b-clip336-r336-lr2e-5-665k-{cls}-{i}"
+            rid = m.add(f"{cls}{i}", ("1", "big-exp"), name, {"val_loss": [1.0, 0.9]},
+                        params={"lr": i, "bs": 2 ** (i % 5)}, status="FAILED")
+            fail.append((rid, cls, f"{cls} evidence " + "x" * 80))
+    for i in range(40):
+        m.add(f"ok{i}", ("1", "big-exp"), f"healthy-run-{i}", {"val_loss": [1.0, 0.5 + i / 100]}, params={"lr": i})
+    run_digest(m.con)
+    m.con.execute("delete from run_failures")
+    m.con.executemany("insert into run_failures values (?,?,?)", fail)
+    m.con.close()
+    for exp in (None, "big-exp"):
+        out = T.failures(exp, db=path)
+        assert T.n_tokens(out) <= T.BUDGETS["failures"]
+        assert "cut at token cap" not in out and "capped" not in out
+        for cls, n in sizes.items():
+            assert re.search(rf"^{cls} x{n}: r\d+ \(", out, re.M), (cls, out)

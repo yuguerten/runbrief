@@ -230,14 +230,14 @@ class Ctx:
             return str(self.runs.at[run_id, "run_name"])
         return "<unknown run>"
 
-    def ident(self, run_id) -> str:
+    def ident(self, run_id, max_name: int = 40) -> str:
         """The run identity printed everywhere: `r12 (run_name)`. Before the digest: the run name."""
         if run_id is None or (isinstance(run_id, float) and math.isnan(run_id)):
             return "-"
         a = self.aliases.get(run_id)
         name = self.runs.at[run_id, "run_name"] if run_id in self.runs.index else None
         if a:
-            return _ident(a, name)
+            return _ident(a, name, max_name)
         if run_id in self.runs.index:
             return " ".join(str(name).split()) if isinstance(name, str) and name.strip() else "<unnamed run>"
         return "<unknown run>"
@@ -1192,34 +1192,60 @@ def _failures(ctx: Ctx, experiment) -> str:
         return f"No failed, killed or stalled runs in {title} ({len(scope)} runs).{extra}"
     p, _ = readable(ctx.params(scope.index))
     lines = [f"failures in {title}: {len(fail)} of {len(scope)} runs"]
-    groups = fail.groupby("failure_class")
-    order = groups.size().sort_values(ascending=False)
-    blocks = []
+    order = fail.groupby("failure_class").size().sort_values(ascending=False)
+    classes = []
     for cls, cnt in order.items():
         g = fail[fail["failure_class"] == cls]
-        al = [ctx.ident(r) for r in sorted(g.index, key=lambda r: (len(ctx.alias(r)), ctx.alias(r)))]
-        ex = " ".join(al[:4]) + (f" +{len(al) - 4}" if len(al) > 4 else "")
-        line = f"{cls} x{cnt}: {ex}"
+        ids = sorted(g.index, key=lambda r: (len(ctx.alias(r)), ctx.alias(r)))
+        where = ""
         if not experiment:
             ec = Counter(ctx.runs.loc[g.index, "experiment_name"])
-            line += " · in " + ", ".join(f"{e} {n}" for e, n in ec.most_common(2))
+            where = " · in " + ", ".join(f"{e} {n}" for e, n in ec.most_common(2))
             if len(ec) > 2:
-                line += f" +{len(ec) - 2} exps"
+                where += f" +{len(ec) - 2} exps"
         pats = _pattern(p.reindex(g.index), p) if len(p) and cnt >= 2 else []
-        if pats:
-            line += "\n  shared: " + "; ".join(t for _, t in pats)
         msgs = ctx.runs.loc[g.index, "error_message"].dropna()
         ev = msgs if len(msgs) else g["evidence"].dropna()
-        if len(ev) and experiment:
-            line += f'\n  e.g. "{one_line(ev.iloc[0], 18)}"'
-        blocks.append(line)
+        classes.append((cls, cnt, ids, where, pats, ev.iloc[0] if len(ev) and experiment else None))
+
+    # Detail levels, richest first. Every class always keeps its own line: detail is shed
+    # (from the smallest classes up) before a class could ever be dropped.
+    def block(c, lvl: int) -> str:
+        cls, cnt, ids, where, pats, ev = c
+        n_ex, name_len = [(4, 40), (2, 40), (2, 24), (1, 16), (1, 12)][lvl]
+        ex = " ".join(ctx.ident(r, name_len) for r in ids[:n_ex])
+        ex += f" +{len(ids) - n_ex}" if len(ids) > n_ex else ""
+        line = f"{cls} x{cnt}: {ex}" + (where if lvl < 4 else "")
+        if pats and lvl < 2:
+            line += "\n  shared: " + "; ".join(t for _, t in pats[: 2 - lvl])
+        if ev is not None and lvl < 3:
+            line += f'\n  e.g. "{one_line(ev, 18 if lvl < 2 else 10)}"'
+        return line
+
     foot = []
     ok = Counter(ctx.benign(scope.index).values())
     if ok:
         foot.append("not failures: " + ", ".join(f"{n} {t}" for t, n in ok.most_common())
                     + " (tuner pruning, infrastructure preemption, or continued by a resumed run)")
-    return fit_rows(lines, blocks, foot + ["next: run(alias), curve(alias)"], BUDGETS["failures"],
-                    lambda s, h: f"(+{h} more failure classes cut at token cap)")
+    foot.append("next: run(alias), curve(alias)")
+    level = [0] * len(classes)
+
+    def render() -> str:
+        return "\n".join(lines + [block(c, lv) for c, lv in zip(classes, level)] + foot)
+
+    out = render()
+    for lvl in range(1, 5):
+        if n_tokens(out) <= BUDGETS["failures"]:
+            break
+        for i in reversed(range(len(classes))):
+            level[i] = max(level[i], lvl)
+            out = render()
+            if n_tokens(out) <= BUDGETS["failures"]:
+                break
+    if n_tokens(out) > BUDGETS["failures"] and len(foot) > 1:
+        foot = foot[-1:]
+        out = render()
+    return out
 
 
 # --------------------------------------------------------------------------- search

@@ -106,14 +106,14 @@ def fmt_tags(tags: list[str], overfit_sev: str | None, failure: str | None,
     return out
 
 
-def ident(alias: str, run_name) -> str:
+def ident(alias: str, run_name, max_name: int = 40) -> str:
     """The one run-identity format used everywhere: `alias (run_name)`."""
     missing = run_name is None or (isinstance(run_name, float) and math.isnan(run_name))
     name = "" if missing else " ".join(str(run_name).split())
     if not name:
         return f"{alias} (no name)"
-    if len(name) > 40:
-        name = name[:39] + "…"
+    if len(name) > max_name:
+        name = name[:max_name - 1] + "…"
     return f"{alias} ({name})"
 
 
