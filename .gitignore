@@ -16,3 +16,6 @@ mlruns/
 *.duckdb.wal
 .venv/
 .~lock*
+
+# Benchmark outputs stay local
+bench/results/
