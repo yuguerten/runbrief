@@ -13,7 +13,6 @@ writes `ground_truth.parquet` + `ground_truth_metrics.parquet` next to mlflow.db
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 import time
@@ -36,35 +35,17 @@ def _specs(names):
     return [s for s in H.EXPERIMENTS if s.name in names or s.name.split("/", 1)[1] in names]
 
 
+def _log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
 def cmd_fetch(a) -> None:
     from huggingface_hub import HfApi
 
     api = HfApi(token=False)  # anonymous, never use a stored token
     root = Path(a.downloads)
     budget = H.Budget(int(a.max_gb * 2**30), H._dir_bytes(root / "repos"))
-    for spec in _specs(a.experiments):
-        listing = H.fetch_listing(api, spec, root)
-        got = skipped = 0
-        t0 = time.time()
-        for repo in listing:
-            if got >= spec.n:
-                break
-            try:
-                man = H.fetch_repo(api, repo, root, budget)
-            except Exception as e:  # noqa: BLE001 - one bad repo must not stop the crawl
-                print(f"  ! {repo['id']}: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
-                skipped += 1
-                time.sleep(2)
-                continue
-            if man is None:
-                print("download budget exhausted", file=sys.stderr)
-                return
-            if man["skipped"]:
-                skipped += 1
-            else:
-                got += 1
-        print(f"{spec.name}: {got} repos ({skipped} skipped) from {len(listing)} candidates "
-              f"in {time.time() - t0:.0f}s; total {budget.used / 2**20:.0f} MiB", flush=True)
+    H.fetch_specs(api, _specs(a.experiments), root, budget, log=_log)
 
 
 def cmd_import(a) -> None:
@@ -74,47 +55,17 @@ def cmd_import(a) -> None:
     from mlflow_agent_retrieval.ingest.writer import reset_store
 
     uri = config.tracking_uri()
-    root = Path(a.downloads)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    print("tracking uri:", uri)
+    _log(f"tracking uri: {uri}")
     if a.reset:
         reset_store(uri, out / "ground_truth.parquet")
-    client = MlflowClient(uri)
-    gt_rows, gt_metrics = [], []
     t0 = time.time()
-    for spec in _specs(a.experiments):
-        cache = root / "listings" / (spec.name.replace("/", "__") + ".json")
-        if not cache.exists():
-            print(f"{spec.name}: no listing cached, run fetch first", file=sys.stderr)
-            continue
-        exp_id = H.ensure_experiment(client, spec.name, {"source": "huggingface_hub", "hf.task": spec.task})
-        n = 0
-        for repo in json.loads(cache.read_text()):
-            if n >= spec.n:
-                break
-            mp = H._repo_dir(root, repo["id"]) / "_manifest.json"
-            if not mp.exists():
-                continue
-            man = json.loads(mp.read_text())
-            if man["skipped"]:
-                continue
-            ev, ts, readme = H.load_repo(root, man)
-            repo = dict(man["repo"], event_files=man["event_files"])
-            rec = H.build_run(spec, repo, ev, ts, readme)
-            rid = H.write_run(client, exp_id, rec)
-            row, per_metric = H.ground_truth(rec, spec)
-            row["run_id"] = rid
-            for m in per_metric:
-                m["run_id"] = rid
-            gt_rows.append(row)
-            gt_metrics += per_metric
-            n += 1
-        print(f"{spec.name}: {n} runs ({time.time() - t0:.0f}s)", flush=True)
-    gt = pd.DataFrame(gt_rows)
-    gt.to_parquet(out / "ground_truth.parquet", index=False)
-    pd.DataFrame(gt_metrics).to_parquet(out / "ground_truth_metrics.parquet", index=False)
-    print(f"{len(gt)} runs, {len(gt_metrics)} (run, metric) series in {time.time() - t0:.0f}s")
+    rows, per_metric = H.import_from_cache(MlflowClient(uri), _specs(a.experiments), Path(a.downloads),
+                                           {"source": "huggingface_hub"}, log=_log)
+    pd.DataFrame(rows).to_parquet(out / "ground_truth.parquet", index=False)
+    pd.DataFrame(per_metric).to_parquet(out / "ground_truth_metrics.parquet", index=False)
+    _log(f"{len(rows)} runs, {len(per_metric)} (run, metric) series in {time.time() - t0:.0f}s")
 
 
 def main(argv=None) -> None:

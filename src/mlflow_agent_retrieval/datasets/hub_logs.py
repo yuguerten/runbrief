@@ -82,8 +82,19 @@ MAX_FILE_BYTES = 40 * 2**20      # skip any single log file larger than this
 MAX_REPO_BYTES = 80 * 2**20      # skip repos whose selected logs exceed this
 HP_KEYS_DROP = {"hub_token", "push_to_hub_token", "_n_gpu", "deepspeed_plugin"}
 MAX_PARAM_LEN = 500
+MAX_POINTS = 2000                # per metric; longer series are stride-downsampled (first and last kept)
 
 # ----------------------------------------------------------------------------- pure parsing
+
+
+def downsample(pts: list, max_points: int | None = None) -> list:
+    """Evenly spaced subset of a sorted series, always keeping the first and last point."""
+    max_points = max_points or MAX_POINTS
+    n = len(pts)
+    if n <= max_points:
+        return pts
+    idx = sorted({round(i * (n - 1) / (max_points - 1)) for i in range(max_points)})
+    return [pts[i] for i in idx]
 
 
 def _logdir_group(path: str) -> str:
@@ -152,6 +163,29 @@ def parse_trainer_state(obj: dict) -> dict[str, dict[int, float]]:
     return out
 
 
+def text_hyperparams(texts: dict[str, str]) -> dict:
+    """Hyperparameters logged as TensorBoard text: HF Trainer ``args`` (JSON) or CleanRL's
+    ``hyperparameters`` markdown table (``|param|value|``)."""
+    for tag, text in texts.items():
+        head = tag.split("/")[0]
+        if head == "args":
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                continue
+            if isinstance(obj, dict):
+                return obj
+        if head == "hyperparameters":
+            out = {}
+            for line in text.splitlines():
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) == 2 and cells[0] and cells[0] != "param" and not set(cells[0]) <= set("-: "):
+                    out[cells[0]] = cells[1]
+            if out:
+                return out
+    return {}
+
+
 def _as_list(x) -> list[str]:
     if x is None:
         return []
@@ -187,24 +221,22 @@ def build_run(spec: Spec, repo: dict, event_log: EventLog | None, trainer_state:
     metrics: dict[str, list[tuple[int, float, int]]] = {}
     created = int(repo.get("created_at_ms") or 0)
     log_format = "none"
+    n_raw: dict[str, int] = {}
     args: dict = {}
     if event_log is not None and (event_log.scalars or event_log.texts):
         log_format = "tensorboard"
         for tag, d in event_log.scalars.items():
             metrics[tag] = [(s, v, int(w * 1000)) for s, (w, v) in sorted(d.items())]
-        for tag, text in event_log.texts.items():
-            if tag.split("/")[0] == "args":
-                try:
-                    obj = json.loads(text)
-                    if isinstance(obj, dict):
-                        args = obj
-                except ValueError:
-                    pass
+        n_raw = {k: len(v) for k, v in metrics.items()}
+        args = text_hyperparams(event_log.texts)
     if not metrics and trainer_state is not None:
         ts = parse_trainer_state(trainer_state)
         if ts:
             log_format = "trainer_state"
             metrics = {k: [(s, v, created) for s, v in sorted(d.items())] for k, d in ts.items()}
+            n_raw = {k: len(v) for k, v in metrics.items()}
+    downsampled = sorted(k for k, n in n_raw.items() if n > MAX_POINTS)
+    metrics = {k: downsample(v) for k, v in metrics.items()}
     for k, v in args.items():
         if k in HP_KEYS_DROP or k in params:
             continue
@@ -231,6 +263,9 @@ def build_run(spec: Spec, repo: dict, event_log: EventLog | None, trainer_state:
         "mlflow.user": repo.get("author") or repo["id"].split("/")[0],
         "hf.task": spec.task,
     }
+    if downsampled:
+        tags["source.downsampled"] = _clip(f"{len(downsampled)} metrics stride-sampled to <= {MAX_POINTS} points: "
+                                           + ",".join(downsampled), 1000)
     if repo.get("event_files"):
         tags["source.event_files"] = _clip(";".join(repo["event_files"]), 1000)
     for key, val in (("hf.base_model", base), ("hf.datasets", _as_list(meta.get("datasets"))),
@@ -238,7 +273,7 @@ def build_run(spec: Spec, repo: dict, event_log: EventLog | None, trainer_state:
         if val:
             tags[key] = _clip(",".join(val), 300)
     tags = {k: v for k, v in tags.items() if v != ""}
-    facts = {"log_format": log_format, "args": args, "card_hp": card_hp,
+    facts = {"log_format": log_format, "downsampled": downsampled, "args": args, "card_hp": card_hp,
              "event_truncated": bool(event_log and event_log.truncated)}
     return RunRecord(spec.name, repo["id"], params, tags, metrics, start, end, facts)
 
@@ -259,7 +294,7 @@ def planned_length(rec: RunRecord) -> tuple[float | None, float | None]:
     a, hp = rec.facts.get("args") or {}, rec.facts.get("card_hp") or {}
     steps = _num(a.get("max_steps")) if a.get("max_steps") not in (None, -1, 0) else None
     if steps is None:
-        steps = _num(hp.get("training_steps"))
+        steps = _num(hp.get("training_steps")) or _num(a.get("total_timesteps"))
     epochs = _num(a.get("num_train_epochs")) if steps is None else None
     if epochs is None and steps is None:
         epochs = _num(hp.get("num_epochs"))
@@ -459,3 +494,68 @@ def load_repo(root: Path, manifest: dict) -> tuple[EventLog | None, dict | None,
     rp = d / "README.md"
     readme = rp.read_text(errors="replace") if rp.exists() else None
     return ev, ts, readme
+
+
+def listing_path(root: Path, spec: Spec) -> Path:
+    return root / "listings" / (spec.name.replace("/", "__") + ".json")
+
+
+def fetch_specs(api, specs, root: Path, budget: Budget, listing_fn=None, log=print) -> None:
+    """Download logs for each spec until spec.n repos are cached (or the budget runs out)."""
+    for spec in specs:
+        listing = (listing_fn or fetch_listing)(api, spec, root)
+        got = skipped = 0
+        t0 = time.time()
+        for repo in listing:
+            if got >= spec.n:
+                break
+            try:
+                man = fetch_repo(api, repo, root, budget)
+            except Exception as e:  # noqa: BLE001 - one bad repo must not stop the crawl
+                log(f"  ! {repo['id']}: {type(e).__name__}: {str(e)[:120]}")
+                skipped += 1
+                time.sleep(2)
+                continue
+            if man is None:
+                log("download budget exhausted")
+                return
+            if man["skipped"]:
+                skipped += 1
+            else:
+                got += 1
+        log(f"{spec.name}: {got} repos ({skipped} skipped) from {len(listing)} candidates "
+            f"in {time.time() - t0:.0f}s; total {budget.used / 2**20:.0f} MiB")
+
+
+def import_from_cache(client, specs, root: Path, exp_tags: dict, log=print):
+    """Write cached repos as MLflow runs. Returns (ground_truth rows, per-metric rows)."""
+    gt_rows, gt_metrics = [], []
+    t0 = time.time()
+    for spec in specs:
+        cache = listing_path(root, spec)
+        if not cache.exists():
+            log(f"{spec.name}: no listing cached, run fetch first")
+            continue
+        exp_id = ensure_experiment(client, spec.name, dict(exp_tags, **{"hf.task": spec.task}))
+        n = 0
+        for repo in json.loads(cache.read_text()):
+            if n >= spec.n:
+                break
+            mp = _repo_dir(root, repo["id"]) / "_manifest.json"
+            if not mp.exists():
+                continue
+            man = json.loads(mp.read_text())
+            if man["skipped"]:
+                continue
+            ev, ts, readme = load_repo(root, man)
+            rec = build_run(spec, dict(man["repo"], event_files=man["event_files"]), ev, ts, readme)
+            rid = write_run(client, exp_id, rec)
+            row, per_metric = ground_truth(rec, spec)
+            row["run_id"] = rid
+            for m in per_metric:
+                m["run_id"] = rid
+            gt_rows.append(row)
+            gt_metrics += per_metric
+            n += 1
+        log(f"{spec.name}: {n} runs ({time.time() - t0:.0f}s)")
+    return gt_rows, gt_metrics
