@@ -312,6 +312,14 @@ class Ctx:
                 return {"up": 1, "down": -1}.get(str(sem.at[metric, "direction"]), 0)
         return name_direction(metric)[0]
 
+    def dir_text(self, exp: str, metric: str) -> str:
+        """'lower is better', 'direction unknown', or a hedged text when only the curves suggest it."""
+        d = self.direction(exp, metric)
+        sem = self.semantics(exp)
+        if d and metric in sem.index and str(sem.at[metric, "reason"]).startswith("inferred"):
+            return f"{DIR_TEXT[d]}, assumed from curve trends; confirm with tag runbrief.direction.{metric}"
+        return DIR_TEXT[d]
+
     def metric_for(self, exp: str, name) -> str:
         """Resolve a metric argument; None means the experiment's primary metric."""
         if name is not None and str(name).strip():
@@ -828,7 +836,7 @@ def _leaderboard(ctx: Ctx, experiment, metric, k, status, group=None) -> str:
     lines = table(header, rows)
     order = f"top {len(top)}" if direction else f"{len(top)} unranked"
     head = [f"{exp}{scope}: {order} of {len(f)} {st or 'ALL'} runs by final {metric} "
-            f"({DIR_TEXT[direction]})"] + lines[:1]
+            f"({ctx.dir_text(exp, metric)})"] + lines[:1]
     foot = []
     part = ctx.partition(exp) if not scope else None
     if part:

@@ -42,6 +42,10 @@ OTHER_TOKENS = {
     "runtime", "iteration", "iterations", "iter", "best_iteration", "momentum", "grad", "norm", "throughput",
     "samples", "count", "size", "n", "num", "trial", "number", "memory", "fit", "predict",
 }
+# Words that hint a direction only as an evaluated split ("val_score", sklearn's "training_score").
+# On their own they are ambiguous ("score" of an anomaly detector, RL policy "entropy",
+# "epoch_time_average"), so a bare one gives no direction.
+WEAK_TOKENS = {"score", "average", "entropy"}
 SYSTEM_TOKENS = {"cpu", "gpu", "disk", "network", "utilization", "ram", "swap", "power", "temperature"}
 
 # family ranking used to pick the primary among same-split candidates (lower = preferred)
@@ -143,6 +147,11 @@ def name_direction(metric: str) -> tuple[int, str]:
         if stripped and stripped != t:
             norm.append(stripped)
     # compound names: "cross_entropy", "log_loss", "mean_squared_error" are covered by single tokens
+    if (not ni.split or set(norm) & OTHER_TOKENS) and set(norm) & WEAK_TOKENS:
+        weak = set(norm) & WEAK_TOKENS
+        norm = [t for t in norm if t not in WEAK_TOKENS]
+        if not norm:
+            return 0, f"'{'/'.join(sorted(weak))}' alone is ambiguous (no split)"
     down = [t for t in norm if t in DOWN_TOKENS]
     up = [t for t in norm if t in UP_TOKENS]
     if not down and not up:

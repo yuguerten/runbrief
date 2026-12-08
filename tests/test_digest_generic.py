@@ -260,3 +260,11 @@ def test_per_series_runs_are_compared_within_a_series():
     assert "runs are per series_id" in summary and "model=ets wins 8/8" in summary
     card = m.con.execute("SELECT card FROM run_cards WHERE run_id=?", [m.ids["3ets"]]).fetchone()[0]
     assert "#1/3 in series_id" in card
+
+
+def test_ambiguous_words_need_a_split():
+    from mlflow_agent_retrieval.digest.metrics import name_direction
+    for m in ("score", "entropy", "epoch_time_average", "anomaly_score"):
+        assert name_direction(m)[0] == 0, m
+    assert name_direction("val_score")[0] == 1 and name_direction("training_score")[0] == 1
+    assert name_direction("test_entropy")[0] == -1 and name_direction("cross_entropy")[0] == -1
