@@ -1,0 +1,161 @@
+"""Tests for the dataset-agnostic question generator, the `names` grader and `run.py --dataset`."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench import grading as G  # noqa: E402
+from bench import questions as Q  # noqa: E402
+from bench import questions_generic as QG  # noqa: E402
+from bench import run as RUN  # noqa: E402
+
+
+# ---------------------------------------------------------------- names grader
+
+def test_names_grader_whole_tokens():
+    vocab = ["trial-1", "trial-10", "bold-cat-123", "calm-dog-7"]
+    g = {"type": "names", "gold": ["trial-1"], "vocab": vocab, "mode": "f1", "threshold": 1.0}
+    assert G.grade("trial-1", g)["correct"]
+    assert G.grade("The best is `Trial-1`.", g)["correct"]
+    assert not G.grade("trial-10", g)["correct"]                 # no match inside a longer name
+    assert not G.grade("trial-1 or trial-10", g)["correct"]      # hedging costs precision
+    gs = {"type": "names", "gold": ["bold-cat-123", "calm-dog-7"], "vocab": vocab, "mode": "f1", "threshold": 1.0}
+    assert G.grade("calm-dog-7: killed; bold-cat-123: ValueError", gs)["correct"]
+    r = G.grade("bold-cat-123", gs)
+    assert not r["correct"] and 0.6 < r["score"] < 0.7
+    assert G.grade("yes, calm-dog-7", {**gs, "mode": "any"})["correct"]
+
+
+def test_question_preamble_default_and_custom():
+    q = Q.Question("q1", "best", "Which?", "fmt", {"type": "exact", "accept": ["x"]}, "x")
+    assert "lcbench/" in q.prompt()
+    q2 = Q.Question("q1", "best", "Which?", "fmt", {"type": "exact", "accept": ["x"]}, "x", {}, QG.PREAMBLE)
+    assert "lcbench" not in q2.prompt() and "Which?" in q2.prompt()
+
+
+def test_helpers():
+    assert QG.direction("val_rmse") == "min" and QG.direction("validation_0-logloss") == "min"
+    assert QG.direction("test_accuracy") == "max" and QG.direction("training_r2_score") == "max"
+    assert QG.direction("fit_time") is None and QG.direction("value") is None
+    run = {"tags": {"error": "Traceback (most recent call last):\n  File x\nValueError: Input contains NaN"},
+           "note": None}
+    assert QG.error_info(run) == ("ValueError", "Input contains NaN")
+
+
+# ---------------------------------------------------------------- generator on a tiny MLflow store
+
+@pytest.fixture(scope="module")
+def tiny_store(tmp_path_factory):
+    from mlflow.tracking import MlflowClient
+    d = tmp_path_factory.mktemp("store")
+    uri = f"sqlite:///{d / 'mlflow.db'}"
+    c = MlflowClient(uri)
+
+    def mk(exp, name, status="FINISHED", metrics=None, params=None, tags=None):
+        r = c.create_run(exp, run_name=name, tags=tags or {})
+        for k, v in (params or {}).items():
+            c.log_param(r.info.run_id, k, v)
+        for k, v in (metrics or {}).items():
+            c.log_metric(r.info.run_id, k, v)
+        c.set_terminated(r.info.run_id, status)
+        return r.info.run_id
+
+    reg = c.create_experiment("housing-regression")
+    for i in range(10):   # ridge clearly worse than lasso; run 3 is the best
+        model = "ridge" if i % 2 else "lasso"
+        rmse = (2.0 if model == "ridge" else 1.0) + 0.05 * i - (0.5 if i == 4 else 0)
+        mk(reg, f"brave-owl-{i}", metrics={"val_rmse": rmse, "training_score": 0.5 + 0.01 * i},
+           params={"model": model, "alpha": str(0.1 * (i + 1))},
+           tags={"mlflow.note.content": "trying label smoothing on the target" if i == 2 else "baseline sweep"})
+    mk(reg, "sad-fox-1", "FAILED", params={"model": "ridge"},
+       tags={"error": "Traceback (most recent call last):\n  File train.py\nValueError: Input contains NaN"})
+    mk(reg, "lazy-cow-2", "KILLED")
+
+    opt = c.create_experiment("optuna-study")
+    parent = mk(opt, "study-parent", metrics={"best_val_rmse": 0.3})
+    for i in range(7):
+        pruned = i in (5, 6)
+        mk(opt, f"trial-{i}", "KILLED" if pruned else "FINISHED",
+           metrics={"val_rmse": 1.0 - 0.1 * i} if not pruned else {"val_rmse": 5.0},
+           params={"booster": "gbtree" if i % 2 else "dart"},
+           tags={"mlflow.parentRunId": parent, "optuna.state": "PRUNED" if pruned else "COMPLETE"})
+    return uri
+
+
+def test_generate_on_tiny_store(tiny_store):
+    world = QG.load_world(tiny_store)
+    assert len(world["runs"]) == 12 + 8
+    qs = QG.generate(world, seed=0)
+    assert len(qs) == 12
+    by_cat = {}
+    for q in qs:
+        by_cat.setdefault(q.category, []).append(q)
+        assert q.preamble == QG.PREAMBLE and "ANSWER" in q.prompt()
+    for cat in ("best", "topk", "nonfinished", "diagnose", "compare", "count_status", "optuna_best",
+                "optuna_pruned", "notes", "param_effect"):
+        assert cat in by_cat, cat
+    for q in by_cat["best"]:   # explicit metric + direction, gold is a run name
+        assert f"`{q.meta['metric']}`" in q.question and "is better" in q.question
+    best_reg = [q for q in by_cat["best"] if q.meta["experiment"] == "housing-regression"
+                and q.meta["metric"] == "val_rmse"]
+    if best_reg:
+        assert best_reg[0].gold == "brave-owl-4"
+    nf = by_cat["nonfinished"][0]
+    assert sorted(nf.grader["gold"]) in (["lazy-cow-2", "sad-fox-1"], ["trial-5", "trial-6"])
+    diag = by_cat["diagnose"][0]
+    assert diag.gold.startswith("ValueError") and G.grade("ValueError: input contains NaN", diag.grader)["correct"]
+    assert by_cat["count_status"][0].grader["value"] == 1 + 0   # FAILED: sad-fox-1 only
+    assert by_cat["optuna_pruned"][0].gold == "2"
+    ob = by_cat["optuna_best"][0]
+    assert ob.gold.startswith("trial-4") and ob.meta["parent"] == "study-parent"
+    assert by_cat["notes"][0].gold == "brave-owl-2"
+    pe = by_cat["param_effect"][0]
+    assert pe.meta["param"] == "model" and pe.grader["gold"] == "lasso"
+    # every answerable gold passes its own grader
+    for q in qs:
+        if q.grader["type"] == "names":
+            assert G.grade(", ".join(q.grader["gold"]), q.grader)["correct"], q.id
+
+
+def test_generate_is_deterministic(tiny_store, tmp_path):
+    w = QG.load_world(tiny_store)
+    a, b = QG.generate(w, seed=3), QG.generate(w, seed=3)
+    assert [(q.question, q.gold) for q in a] == [(q.question, q.gold) for q in b]
+    out = tmp_path / "q.json"
+    QG.save(a, out)
+    back = Q.load(out)
+    assert back[0].prompt() == a[0].prompt()
+
+
+# ---------------------------------------------------------------- dataset switching
+
+def test_dataset_paths(tmp_path):
+    lc = RUN.dataset_paths("lcbench", tmp_path)
+    assert lc == {"mlflow_db": tmp_path / "mlflow.db", "duckdb": tmp_path / "data" / "mirror.duckdb",
+                  "qfile": Q.DEFAULT_OUT}
+    so = RUN.dataset_paths("sklearn_optuna", tmp_path)
+    assert so["mlflow_db"] == tmp_path / "data" / "datasets" / "sklearn_optuna" / "mlflow.db"
+    assert so["duckdb"] == tmp_path / "data" / "datasets" / "sklearn_optuna" / "mirror.duckdb"
+    assert so["qfile"] == RUN.ROOT / "bench" / "datasets" / "sklearn_optuna" / "questions.json"
+
+
+def test_run_main_dataset_switch(tmp_path, monkeypatch, capsys):
+    qf = tmp_path / "questions.json"
+    qf.write_text(json.dumps([{"id": "g01", "category": "best", "question": "?", "fmt": "", "gold": "x",
+                               "grader": {"type": "names", "gold": ["x"], "vocab": ["x"]}}]))
+    seen = {}
+    real = RUN.dataset_paths
+
+    def fake(name, data_root=None):
+        seen["name"] = name
+        return {**real(name, tmp_path), "qfile": qf}
+    monkeypatch.setattr(RUN, "dataset_paths", fake)
+    monkeypatch.setattr(RUN, "RESULTS", tmp_path / "results")
+    RUN.main(["--dataset", "tiny", "--dry-run", "--agents", "codex:x", "--tag", "t"])
+    out = capsys.readouterr().out
+    assert seen["name"] == "tiny" and "2 cells" in out and "g01" in out
+    # without --dry-run a missing store is an error, not a silent fallback to LCBench
+    with pytest.raises(SystemExit):
+        RUN.main(["--dataset", "tiny", "--agents", "codex:x", "--tag", "t"])
