@@ -197,6 +197,7 @@ class ExperimentMetrics:
     infos: dict[str, MetricInfo] = field(default_factory=dict)
     primary: str | None = None
     ambiguous: list[str] = field(default_factory=list)  # equally good candidates when no single primary
+    warnings: list[str] = field(default_factory=list)  # runbrief.* override tags that were ignored
 
     def d(self, metric: str | None) -> int:
         if metric is None:
@@ -261,6 +262,7 @@ def infer_metrics(keys_by_run: dict[str, set[str]], curves: dict[str, list] | No
             break
 
     out = ExperimentMetrics()
+    out.warnings = _override_warnings(tags, cover)
     for k in sorted(cover):
         ni = parse_name(k)
         d, why = name_direction(k)
@@ -377,6 +379,26 @@ def infer_metrics(keys_by_run: dict[str, set[str]], curves: dict[str, list] | No
     best.reason = (f"{'study objective' if obj else split_txt}, logged by {best.n_runs}/{n_runs} runs; "
                    + best.reason)
     best.role, out.primary = "primary", best.metric
+    return out
+
+
+def _override_warnings(tags: dict[str, str], logged) -> list[str]:
+    """runbrief.* tags that cannot be applied: say so instead of silently falling back to inference."""
+    low = {k.lower() for k in logged}
+    out = []
+    for key, val in sorted(tags.items()):
+        if not key.startswith("runbrief."):
+            continue
+        v = str(val).strip()
+        if key == "runbrief.primary_metric":
+            if v.lower() not in low:
+                out.append(f"tag {key}={v!r} ignored: no such metric logged")
+        elif key == "runbrief.direction" or key.startswith("runbrief.direction."):
+            m = key[len("runbrief.direction."):] if key != "runbrief.direction" else None
+            if parse_direction_word(v) is None:
+                out.append(f"tag {key}={v!r} ignored: not a direction (use max/min or up/down)")
+            elif m is not None and m.lower() not in low:
+                out.append(f"tag {key} ignored: no metric {m!r} logged")
     return out
 
 

@@ -181,3 +181,18 @@ def test_metric_hints_stay_inside_the_experiment(tmp_path):
     out = T.leaderboard("odd", db=path)
     assert "wobble" in out and "val_accuracy" not in out
     assert "val_" not in T.leaderboard("odd", metric="zzz", db=path)
+
+
+def test_invalid_override_tags_are_reported(tmp_path):
+    from generic_data import Mirror
+    path = tmp_path / "mirror.duckdb"
+    m = Mirror(path)
+    for i in range(4):
+        m.add(f"a{i}", ("1", "tagged"), f"a{i}", {"val_loss": [1.0, 0.5 - i / 10], "val_accuracy": [0.5, 0.6 + i / 50]})
+    m.con.executemany("insert into experiment_tags values ('1', ?, ?)",
+                      [("runbrief.primary_metric", "does_not_exist"), ("runbrief.direction", "sideways")])
+    run_digest(m.con)
+    m.con.close()
+    out = T.overview("tagged", db=path)
+    assert "runbrief.primary_metric='does_not_exist' ignored" in out, out
+    assert "runbrief.direction='sideways' ignored" in out, out

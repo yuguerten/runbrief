@@ -554,7 +554,7 @@ def run_digest(con, verbose: bool = False) -> dict:
                                    parents, d=d, sweeps=mem_runs.set_index("run_id")["sweep_batch"],
                                    studies=structure, pruned=sum(1 for s in sigs if s.pruned),
                                    preempted=sum(1 for s in sigs if s.preempted),
-                                   ambiguous=em.ambiguous, metrics=sorted(keys),
+                                   ambiguous=em.ambiguous, metrics=sorted(keys), warnings=em.warnings,
                                    partition=_partition_text(part, fin_ids, run_tags, final, d, ep, imp, idn)
                                    if part else None)
             mem_rows.append((str(exp_id), summary, n_tokens(summary), now))

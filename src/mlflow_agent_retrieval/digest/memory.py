@@ -146,7 +146,8 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                  tags: dict[str, list[str]], imp: list[tuple[str, float, int]], parents: dict[str, str],
                  d: int = 1, sweeps: pd.Series | None = None, studies: list[str] | None = None,
                  pruned: int = 0, preempted: int = 0, ambiguous: list[str] | None = None,
-                 metrics: list[str] | None = None, partition: str | None = None) -> str:
+                 metrics: list[str] | None = None, partition: str | None = None,
+                 warnings: list[str] | None = None) -> str:
     """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
     `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
@@ -158,6 +159,8 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
                          "(pass metric=..., or set experiment tag runbrief.primary_metric)"))
     elif not primary:
         lines.append((0, "primary metric: none inferred (set experiment tag runbrief.primary_metric)"))
+    if warnings:
+        lines.append((0, "WARNING " + "; ".join(warnings[:2]) + (f" (+{len(warnings) - 2} more)" if len(warnings) > 2 else "")))
     late: list[tuple[int, str]] = []  # rendered after best / importance / failures
     if studies:
         late.append((1, "structure: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
