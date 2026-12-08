@@ -35,3 +35,17 @@ Use a fresh output directory to keep an existing snapshot, or pass `--reset` to 
 | Preemption and communication failures collapse into a timeout bucket. | `failures()` reports seven `time_limit` runs. The SFT example in that bucket is a WorkNCCL watchdog timeout, and the LoRA bucket contains scheduler preemptions. |
 
 Explicit metric requests return bounded output, including train-loss curves with counts and a non-finite value alert. No tool crashed during the probe and the recorded calls stayed within their token budgets.
+
+## More findings for the core engineer
+
+| Finding | Evidence from the probe |
+| --- | --- |
+| Overfitting on one eval set goes unnoticed. | `curve('r38', 'eval/textvqa_acc')` peaks at `53.4@18000` and ends at 50, while `eval/mmmu_acc` still rises to 34.1. `run_tags_derived` holds no tag at all for r38, because the digest looks for a primary metric that starts with `val`. |
+| No primary metric means no ranking in cards or memory. | Every card starts with `no metrics logged`, and every experiment memory says `no FINISHED run with a finite metric`. |
+| Wide tables blow the budget. | `leaderboard('vlm/sft-llava-style', 'eval/vqav2_acc', k=20, status='all')` shows 4 of 18 rows in 506 tokens because 16 varying params, with long Hugging Face ids, are printed per row. `overview('vlm/sft-llava-style')` is cut after its first memory line (`+3 more lines, output capped at 250 tokens`). |
+| Failure patterns compare params across experiments. | The SFT memory says `4 time_limit [r25,r24,r20…]: all lora_alpha = nan (0% of others)`. `lora_alpha` exists only in the LoRA experiment, so this is a spurious pattern. |
+| Long curves hide events. | `curve('r19', 'train/loss')` shows 10 evenly spaced points of a 47,800-step run (1,912 points). Loss spikes and their recovery are invisible, and no `unstable` tag is assigned. |
+| The final resumed segment is called truncated. | `run('r23')` (finished resume of a twice-preempted job) says `truncated (356/1040 steps)` because it starts at step 23000. |
+| System metrics look like training curves. | `curve('r19', 'system/gpu_0_utilization_percentage')` reports `191 steps` and `best 100@133`. MLflow's system-metric steps are sample counters, not training steps. |
+
+Performance is not a problem at this size: 41 runs and 132K points sync in 7 s and digest in 0.8 s. No tool crashed.

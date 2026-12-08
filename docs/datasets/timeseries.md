@@ -37,3 +37,16 @@ Use a fresh output directory to keep an existing snapshot, or pass `--reset` to 
 | A horizon is shown as a training step. | `curve('r53', 'smape_by_horizon')` reports `48 steps` and calls the maximum `best 20.4@47`. These are forecast horizons and lower error is better. |
 
 Failures and note search did return useful grouped evidence. No tool crashed during the probe and the recorded calls stayed within their token budgets.
+
+## More findings for the core engineer
+
+| Finding | Evidence from the probe |
+| --- | --- |
+| Per-series runs are not grouped by `series_id`. | `what_matters('forecast/m4-hourly-per-series', 'mase')` says `No param explains more than 5% of the variance`, listing `model` under no effect, because MASE is compared across 80 different series instead of within each series. The `series_id` tag appears in no tool output. |
+| Direction-less metrics lose their best value. | `mase` matches neither direction list, so every row of the MASE leaderboard shows `best NaN`. `smape` and `mape_h*` contain `map` and are treated as higher is better. |
+| Folds are not parents. | The sync reads `lineage.parent` only, so `runs.parent_run_id` is NULL for all 48 fold runs even though each carries `mlflow.parentRunId`. `run('r53')` (a fold) shows no parent or sibling folds. |
+| Every finished parent is tagged `truncated`. | The reference curve of a parent has 1 point while sibling folds log 48 `smape_by_horizon` points, so `run('r52')` reads `why: truncated (1/48 steps)`. |
+| Config errors and budget stops are misnamed. | The invalid `num_leaves=1` and the ETS too-short-series ValueError both land in `crash`. The budget-stopped ARIMA backtest is `time_limit @ep0/47`, which reads as a 47-epoch run. |
+| Fit warnings are not searchable. | `search_notes('convergence')` returns `No matches` although a run failed with `ConvergenceWarning` and ARIMA folds carry `fit.convergence_warnings` tags. The tokenizer keeps `ConvergenceWarning` as one word and tags are not indexed. |
+
+Performance is not a problem at this size: 463 runs sync in about 5 s and digest in 0.6 s.
