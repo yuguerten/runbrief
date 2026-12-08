@@ -159,3 +159,37 @@ def test_write_run_roundtrip(tmp_path):
     assert run.data.metrics["eval/wer"] == 30.0
     assert [m.step for m in client.get_metric_history(rid, "train/loss")] == [100, 200, 300, 400]
     assert H.ensure_experiment(client, SPEC.name) == exp
+
+
+def test_downsample_keeps_ends_and_caps_length():
+    pts = [(i, float(i), i) for i in range(10_001)]
+    out = H.downsample(pts, 100)
+    assert len(out) == 100 and out[0] == pts[0] and out[-1] == pts[-1]
+    assert H.downsample(pts[:5], 100) == pts[:5]
+
+
+def test_long_series_downsampled_and_tagged(monkeypatch, tmp_path):
+    monkeypatch.setattr(H, "MAX_POINTS", 50)
+    recs = [encode_event(float(i), i, scalars={"train/loss": 1.0 / (i + 1)}) for i in range(500)]
+    log = read_event_files([_events(tmp_path, "events.out.tfevents.x", recs)])
+    rec = H.build_run(SPEC, {"id": "a/b", "tags": []}, log, None, None)
+    assert len(rec.metrics["train/loss"]) == 50 and rec.metrics["train/loss"][-1][0] == 499
+    assert "train/loss" in rec.tags["source.downsampled"]
+
+
+def test_cleanrl_hyperparameter_table_and_repo_ids(tmp_path):
+    from mlflow_agent_retrieval.datasets import cleanrl as C
+
+    table = "|param|value|\n|-|-|\n|exp_name|ppo|\n|seed|1|\n|total_timesteps|1000|\n|env_id|Hopper-v4|"
+    recs = [encode_event(1.0, 0, texts={"hyperparameters/text_summary": table})]
+    recs += [encode_event(2.0 + s, s, tensor_scalars={"charts/episodic_return": float(s)}) for s in (100, 200, 300)]
+    log = read_event_files([_events(tmp_path, "events.out.tfevents.y", recs)])
+    spec = C.specs(["Hopper-v4"])[0]
+    rec = H.build_run(spec, {"id": "cleanrl/Hopper-v4-ppo_continuous_action-seed1", "tags": []}, log, None, None)
+    assert rec.params == {"exp_name": "ppo", "seed": "1", "total_timesteps": "1000", "env_id": "Hopper-v4"}
+    row, _ = H.ground_truth(rec, spec)
+    assert row["primary_metric"] == "charts/episodic_return" and row["best"] == 300.0
+    assert row["planned_steps"] == 1000 and row["stopped_early"] is True
+    assert C.parse_repo_id("cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3") == \
+        ("Breakout-v5", "cleanba_ppo_envpool_impala_atari_wrapper", 3)
+    assert C.parse_repo_id("cleanrl/ppo") is None
