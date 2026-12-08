@@ -8,7 +8,7 @@ import pandas as pd
 
 from .fmt import fmt_duration, fmt_value, mname, n_tokens, pname, sig, truncate_words
 
-CARD_MAX = 60
+CARD_MAX = 70  # ~60 before run names were added next to every alias
 
 
 def is_significant(c: str, old, new, ranges: dict) -> bool:
@@ -82,14 +82,14 @@ def fmt_diff(diff: list, k: int, names: int = 0) -> str:
 
 
 _TAG_TEXT = {"still_improving": "still improving", "no_learning": "no learning",
-             "nonfinite_loss": "inf loss (recovered)"}
+             "nonfinite_loss": "inf loss (recovered)", "pruned": "pruned by tuner"}
 # most informative first; when the budget forces dropping tags, the tail goes first
-TAG_PRIORITY = ["diverged", "stalled", "nonfinite_loss", "overfit", "no_learning", "unstable",
+TAG_PRIORITY = ["pruned", "diverged", "stalled", "nonfinite_loss", "overfit", "no_learning", "unstable",
                 "still_improving", "plateau", "truncated", "converged"]
 
 
 def fmt_tags(tags: list[str], overfit_sev: str | None, failure: str | None,
-             plateau_step: int | None = None) -> list[str]:
+             plateau_step: int | None = None, unit: str = "ep") -> list[str]:
     pr = {t: i for i, t in enumerate(TAG_PRIORITY)}
     out = []
     for t in sorted(tags, key=lambda t: pr.get(t, len(pr))):
@@ -100,15 +100,26 @@ def fmt_tags(tags: list[str], overfit_sev: str | None, failure: str | None,
         if t == "overfit":
             out.append("mild overfit" if overfit_sev == "mild" else "overfit")
         elif t == "plateau":
-            out.append(f"plateau@ep{plateau_step}" if plateau_step is not None else "plateau")
+            out.append(f"plateau@{unit}{plateau_step}" if plateau_step is not None else "plateau")
         else:
             out.append(_TAG_TEXT.get(t, t))
     return out
 
 
+def ident(alias: str, run_name) -> str:
+    """The one run-identity format used everywhere: `alias (run_name)`."""
+    missing = run_name is None or (isinstance(run_name, float) and math.isnan(run_name))
+    name = "" if missing else " ".join(str(run_name).split())
+    if not name:
+        return f"{alias} (no name)"
+    if len(name) > 40:
+        name = name[:39] + "…"
+    return f"{alias} ({name})"
+
+
 @dataclass
 class CardInput:
-    alias: str
+    alias: str  # identity string, `r12 (run_name)`
     exp_short: str
     status: str
     lineage: str  # "parent r98" / "vs best r7" / "best run" / ""
@@ -125,6 +136,9 @@ class CardInput:
     duration: float | None = None
     note: str | None = None
     silent_s: float | None = None
+    unit: str = "ep"  # "ep" for per-epoch curves, "step" otherwise
+    n_steps: int | None = None  # points in the primary curve (1 = final value only)
+    status_note: str | None = None  # replaces the duration segment, e.g. "pruned"
 
 
 def _metric_seg(c: CardInput) -> str:
@@ -134,23 +148,26 @@ def _metric_seg(c: CardInput) -> str:
     if c.final is None and c.best is None:
         return f"{m} n/a"
     fin = sig(c.final) if c.final is not None else "nan"
-    if c.best is None or c.best_step is None:
+    if c.best is None or c.best_step is None or (c.n_steps is not None and c.n_steps <= 1):
         return f"{m} {fin}"
     if c.final is not None and sig(c.best) == fin:
-        return f"{m} {fin} (best @ep{c.best_step})"
-    return f"{m} {fin} (best {sig(c.best)}@ep{c.best_step})"
+        return f"{m} {fin} (best @{c.unit}{c.best_step})"
+    return f"{m} {fin} (best {sig(c.best)}@{c.unit}{c.best_step})"
 
 
 def _status_seg(c: CardInput) -> str:
     dur = fmt_duration(c.duration) if c.duration is not None else None
     if c.failure:
-        where = f" @ep{c.last_step}" if c.last_step is not None else ""
-        if c.full_steps and c.last_step is not None:
+        # step positions only mean something when the experiment logs curves
+        curvy = c.full_steps is None or c.full_steps > 1
+        where = f" @{c.unit}{c.last_step}" if c.last_step is not None and curvy else ""
+        if where and c.full_steps:
             where += f"/{c.full_steps - 1}"
         if c.failure == "stalled" and c.silent_s:
             return f"{c.status} stalled{where}, silent {fmt_duration(c.silent_s)}"
         return f"{c.status} {c.failure}{where}" + (f" after {dur}" if dur else "")
-    return f"{c.status} {dur}" if dur else c.status
+    st = f"{c.status} {c.status_note}" if c.status_note else c.status
+    return f"{st} {dur}" if dur else st
 
 
 def render_card(c: CardInput, note_words: int = 10, k_diff: int = 2, diff_names: int = 3, show_exp: bool = True,

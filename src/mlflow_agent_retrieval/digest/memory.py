@@ -143,24 +143,37 @@ def explored(ptab: pd.DataFrame, top_ids: list[str], imp_order: list[str]) -> tu
 def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFrame, primary: str | None,
                  final: pd.Series, alias: dict[str, str], failures: dict[str, tuple[str, str]],
                  tags: dict[str, list[str]], imp: list[tuple[str, float, int]], parents: dict[str, str],
-                 d: int = 1, sweeps: pd.Series | None = None) -> str:
-    """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id."""
+                 d: int = 1, sweeps: pd.Series | None = None, studies: list[str] | None = None,
+                 pruned: int = 0) -> str:
+    """All inputs restricted to this experiment's runs. `final` = final primary metric per run_id.
+    `alias` maps run_id -> identity string (`r12 (run_name)`); `d` is the primary's direction."""
     lines: list[tuple[int, str]] = []  # (priority: lower = keep longer, text)
     st = Counter(runs["status"].fillna("UNKNOWN"))
     lines.append((0, f"{exp_name}: {len(runs)} runs (" + ", ".join(f"{n} {k}" for k, n in st.most_common()) + ")"))
+    dtxt = {1: "higher is better", -1: "lower is better"}.get(d, "direction unknown")
+    if not primary:
+        lines.append((0, "primary metric: none inferred (set experiment tag runbrief.primary_metric)"))
+    if studies:
+        lines.append((1, "studies: " + "; ".join(studies[:3]) + (f" (+{len(studies) - 3} more)" if len(studies) > 3 else "")))
+    if pruned:
+        lines.append((2, f"pruned by tuner: {pruned} run{'s' if pruned > 1 else ''} (intended early stops, not failures)"))
 
     vary = varying_params(ptab)
     fin_ids = [r for r in runs.loc[runs["status"] == "FINISHED", "run_id"] if pd.notna(final.get(r))]
+    if d == 0:
+        fin_ids = []  # no ranking without a direction
     pm = primary or "metric"
     if fin_ids:
         f = final.reindex(fin_ids).astype(float).sort_values(ascending=d < 0)
         b = f.index[0]
         cfg = ", ".join(f"{pname(c)} {fmt_value(ptab.at[b, c])}" for c in vary if c in ptab.columns)
-        lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({cfg}); "
+        lines.append((0, f"best {alias.get(b, b)} {pm} {sig(f.iloc[0])} ({dtxt}; {cfg}); "
                          f"median {sig(f.median())} over {len(f)} FINISHED"))
         top_ids = list(f.index[: max(5, len(f) // 10)])  # top 10% (at least 5)
+    elif primary and d == 0:
+        lines.append((0, f"primary metric {pm}: direction unknown, no ranking (set tag runbrief.direction)"))
     else:
-        lines.append((0, f"no FINISHED run with a finite {pm}"))
+        lines.append((0, f"no FINISHED run with a finite {pm}" + (f" ({dtxt})" if primary else "")))
         top_ids = []
 
     if imp:
@@ -183,7 +196,7 @@ def build_memory(exp_name: str, exp_id: str, runs: pd.DataFrame, ptab: pd.DataFr
         parts = []
         for cls, rs in sorted(byc.items(), key=lambda kv: -len(kv[1])):
             pat = failure_pattern(ptab, rs, ok_ids)
-            ex = ",".join(alias.get(r, r) for r in rs[:3]) + ("…" if len(rs) > 3 else "")
+            ex = alias.get(rs[0], rs[0]) if len(rs) == 1 else f"e.g. {alias.get(rs[0], rs[0])}"
             parts.append(f"{len(rs)} {cls} [{ex}]" + (f": {pat}" if pat else ""))
         lines.append((1, "failures: " + "; ".join(parts)))
 
