@@ -65,6 +65,10 @@ sys.path.insert(0, str(ROOT))
 from bench import grading, questions as Q  # noqa: E402
 
 RESULTS = ROOT / "bench" / "results"
+# Data is shared and not in git: a worktree has no data/, so fall back to the main checkout.
+DATA_ROOT = Path(os.environ.get("BENCH_DATA_ROOT") or
+                 (ROOT if (ROOT / "data").exists() else Path.home() / "fun" / "mlflow-agent-retrieval"))
+DEFAULT_DATASET = "lcbench"
 VENV_BIN = ROOT / ".venv" / "bin"
 OPENCODE = Path(os.environ.get("OPENCODE_BIN", Path.home() / ".opencode" / "bin" / "opencode"))
 CLAUDE = shutil.which("claude") or "claude"
@@ -620,6 +624,20 @@ def done_keys(path: Path, retry_failed: bool) -> set:
     return keys
 
 
+def dataset_paths(name: str, data_root: Path = None) -> dict:
+    """mlflow.db, mirror.duckdb and question file of a dataset.
+
+    lcbench (default) keeps the historical layout: <root>/mlflow.db, <root>/data/mirror.duckdb,
+    bench/questions.json. Any other name: <root>/data/datasets/<name>/{mlflow.db,mirror.duckdb} and
+    bench/datasets/<name>/questions.json (written by bench.questions_generic)."""
+    root = Path(data_root or DATA_ROOT)
+    if name == DEFAULT_DATASET:
+        return {"mlflow_db": root / "mlflow.db", "duckdb": root / "data" / "mirror.duckdb", "qfile": Q.DEFAULT_OUT}
+    d = root / "data" / "datasets" / name
+    return {"mlflow_db": d / "mlflow.db", "duckdb": d / "mirror.duckdb",
+            "qfile": ROOT / "bench" / "datasets" / name / "questions.json"}
+
+
 def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     cli, model = agent.split(":", 1)
     prompt = PROBE_PROMPT if q is None else q.prompt()
@@ -640,7 +658,8 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     tpath = tdir / f"{arm}__{cli}-{re.sub(r'[^A-Za-z0-9.-]+', '_', model)}__{qid}__{rep}.jsonl"
     tpath.write_text(raw)
     ans, found = grading.extract_answer(r["text"])
-    rec = {"key": cell_key(arm, agent, qid, rep), "arm": arm, "agent": agent, "cli": cli, "model": model,
+    rec = {"key": cell_key(arm, agent, qid, rep), "dataset": getattr(args, "dataset", DEFAULT_DATASET),
+           "arm": arm, "agent": agent, "cli": cli, "model": model,
            "qid": qid, "category": "probe" if q is None else q.category, "rep": rep, "started_at": started,
            "answer": ans, "answer_found": found, "gold": None if q is None else q.gold,
            "isolation_violations": isolation(r, arm), "cwd_files_after": leftovers,
@@ -670,9 +689,11 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--timeout", type=float, default=600, help="seconds per cell")
     ap.add_argument("--tag", default="main", help="results file bench/results/<tag>.jsonl")
-    ap.add_argument("--qfile", type=Path, default=Q.DEFAULT_OUT)
-    ap.add_argument("--mlflow-db", type=Path, default=ROOT / "mlflow.db")
-    ap.add_argument("--duckdb", type=Path, default=ROOT / "data" / "mirror.duckdb")
+    ap.add_argument("--dataset", default=DEFAULT_DATASET,
+                    help="lcbench (default) or a name under data/datasets/; sets --mlflow-db, --duckdb, --qfile")
+    ap.add_argument("--qfile", type=Path, default=None)
+    ap.add_argument("--mlflow-db", type=Path, default=None)
+    ap.add_argument("--duckdb", type=Path, default=None)
     ap.add_argument("--retry-failed", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="re-run the selected cells even if recorded (appends; the report keeps the last record)")
@@ -680,6 +701,11 @@ def main(argv=None):
     ap.add_argument("--probe", action="store_true", help="run the isolation probe instead of questions")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    for k, v in dataset_paths(a.dataset).items():   # explicit paths win over the dataset's
+        if getattr(a, k) is None:
+            setattr(a, k, v)
+    if not a.dry_run and not a.mlflow_db.exists():
+        sys.exit(f"dataset {a.dataset!r}: no MLflow store at {a.mlflow_db}")
 
     if a.probe:
         qs = [None]
