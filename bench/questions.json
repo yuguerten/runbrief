@@ -1,0 +1,527 @@
+[
+ {
+  "id": "q01",
+  "category": "best",
+  "question": "In experiment lcbench/shuttle, which finished run has the highest final val_accuracy?",
+  "fmt": "Give the run name only, e.g. `ANSWER: cfg-42`.",
+  "grader": {
+   "type": "exact",
+   "accept": [
+    "cfg-768",
+    "136e80ff566d460aa5377d44492525d6"
+   ]
+  },
+  "gold": "cfg-768",
+  "meta": {
+   "experiment": "lcbench/shuttle"
+  }
+ },
+ {
+  "id": "q02",
+  "category": "best",
+  "question": "In experiment lcbench/helena, list the 3 finished runs with the highest final test_accuracy.",
+  "fmt": "Give a comma-separated list of run names, e.g. `ANSWER: cfg-1, cfg-2, cfg-3`.",
+  "grader": {
+   "type": "set",
+   "gold": [
+    "cfg-1738",
+    "cfg-1956",
+    "cfg-489"
+   ],
+   "kind": "run",
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "cfg-1738, cfg-1956, cfg-489",
+  "meta": {
+   "experiment": "lcbench/helena"
+  }
+ },
+ {
+  "id": "q03",
+  "category": "best",
+  "question": "What is the best final val_accuracy reached by any finished run in experiment lcbench/car?",
+  "fmt": "Give the number in percent with 2 decimals, e.g. `ANSWER: 87.12`.",
+  "grader": {
+   "type": "numeric",
+   "value": 90.07833099365234,
+   "abs_tol": 0.06
+  },
+  "gold": "90.078",
+  "meta": {
+   "experiment": "lcbench/car"
+  }
+ },
+ {
+  "id": "q04",
+  "category": "best",
+  "question": "What learning_rate does the finished run with the highest final val_accuracy in lcbench/Fashion-MNIST use?",
+  "fmt": "Give the number only, e.g. `ANSWER: 0.0123`.",
+  "grader": {
+   "type": "numeric",
+   "value": 0.0048063951869663476,
+   "rel_tol": 0.02
+  },
+  "gold": "0.004806 (cfg-1913)",
+  "meta": {
+   "experiment": "lcbench/Fashion-MNIST"
+  }
+ },
+ {
+  "id": "q05",
+  "category": "importance",
+  "question": "In experiment lcbench/higgs, which hyperparameter has the strongest influence on final val_accuracy (among finished runs)? Candidates: learning_rate, batch_size, weight_decay, momentum, max_units, num_layers, max_dropout.",
+  "fmt": "Give the hyperparameter name only, e.g. `ANSWER: momentum`.",
+  "grader": {
+   "type": "choice",
+   "options": [
+    "learning_rate",
+    "batch_size",
+    "weight_decay",
+    "momentum",
+    "max_units",
+    "num_layers",
+    "max_dropout"
+   ],
+   "gold": "num_layers"
+  },
+  "gold": "num_layers (spearman -0.61)",
+  "meta": {
+   "experiment": "lcbench/higgs"
+  }
+ },
+ {
+  "id": "q06",
+  "category": "importance",
+  "question": "In experiment lcbench/Fashion-MNIST, do higher or lower values of learning_rate tend to give better final val_accuracy among finished runs?",
+  "fmt": "Answer `higher` or `lower`.",
+  "grader": {
+   "type": "choice",
+   "options": [
+    "higher",
+    "lower"
+   ],
+   "gold": "higher"
+  },
+  "gold": "higher (spearman +0.45)",
+  "meta": {
+   "experiment": "lcbench/Fashion-MNIST"
+  }
+ },
+ {
+  "id": "q07",
+  "category": "failures",
+  "question": "How many runs in experiment lcbench/Fashion-MNIST failed with a CUDA out-of-memory error?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 1,
+   "abs_tol": 0
+  },
+  "gold": "1",
+  "meta": {
+   "experiment": "lcbench/Fashion-MNIST"
+  }
+ },
+ {
+  "id": "q08",
+  "category": "failures",
+  "question": "In experiment lcbench/adult, which batch_size values were used by the runs that ran out of GPU memory?",
+  "fmt": "Give a comma-separated list of distinct integers, e.g. `ANSWER: 64, 128`.",
+  "grader": {
+   "type": "set",
+   "gold": [
+    79,
+    305,
+    375,
+    485
+   ],
+   "kind": "number",
+   "mode": "f1",
+   "threshold": 0.8
+  },
+  "gold": "79, 305, 375, 485",
+  "meta": {
+   "experiment": "lcbench/adult"
+  }
+ },
+ {
+  "id": "q09",
+  "category": "failures",
+  "question": "Across all lcbench experiments, how many runs failed because the loss became NaN?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 23,
+   "abs_tol": 0
+  },
+  "gold": "23",
+  "meta": {}
+ },
+ {
+  "id": "q10",
+  "category": "failures",
+  "question": "What is the most common failure type (error type) among failed or killed runs in experiment lcbench/Fashion-MNIST?",
+  "fmt": "Name the error type, e.g. `ANSWER: ValueError`.",
+  "grader": {
+   "type": "keywords",
+   "groups": [
+    [
+     "nan",
+     "floatingpointerror",
+     "floatingpointerror"
+    ]
+   ]
+  },
+  "gold": "FloatingPointError (5 runs)",
+  "meta": {
+   "experiment": "lcbench/Fashion-MNIST",
+   "options": [
+    "ConnectionResetError",
+    "FloatingPointError",
+    "KeyError",
+    "OSError",
+    "RuntimeError",
+    "SlurmTimeLimit",
+    "ValueError",
+    "torch.cuda.OutOfMemoryError"
+   ]
+  }
+ },
+ {
+  "id": "q11",
+  "category": "failures",
+  "question": "How many runs in experiment lcbench/higgs were killed (status KILLED)?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 2,
+   "abs_tol": 0
+  },
+  "gold": "2",
+  "meta": {
+   "experiment": "lcbench/higgs"
+  }
+ },
+ {
+  "id": "q12",
+  "category": "diagnose",
+  "question": "Why did run cfg-1081 in experiment lcbench/higgs fail? Give the root cause.",
+  "fmt": "Give a one-sentence root cause.",
+  "grader": {
+   "type": "keywords",
+   "groups": [
+    [
+     "batch size",
+     "batch_size",
+     "batch"
+    ],
+    [
+     "mismatch",
+     "match",
+     "expected"
+    ]
+   ],
+   "judge": true
+  },
+  "gold": "ValueError: Expected input batch_size (38) to match target batch_size (34).",
+  "meta": {
+   "experiment": "lcbench/higgs",
+   "run": "cfg-1081"
+  }
+ },
+ {
+  "id": "q13",
+  "category": "diagnose",
+  "question": "What was the last epoch (metric step) that run cfg-1081 in lcbench/higgs logged before it crashed?",
+  "fmt": "Give an integer step number.",
+  "grader": {
+   "type": "numeric",
+   "value": 5,
+   "abs_tol": 0
+  },
+  "gold": "5",
+  "meta": {
+   "experiment": "lcbench/higgs",
+   "run": "cfg-1081"
+  }
+ },
+ {
+  "id": "q14",
+  "category": "diagnose",
+  "question": "Run cfg-934 in lcbench/higgs did not finish. What went wrong, and which of its hyperparameters most likely caused it?",
+  "fmt": "Give a short sentence naming the cause and the hyperparameter(s).",
+  "grader": {
+   "type": "keywords",
+   "groups": [
+    [
+     "out of memory",
+     "oom",
+     "outofmemory",
+     "out-of-memory"
+    ],
+    [
+     "batch",
+     "max_units",
+     "units",
+     "width"
+    ]
+   ],
+   "judge": true
+  },
+  "gold": "CUDA OOM; batch_size=299, max_units=494",
+  "meta": {
+   "experiment": "lcbench/higgs",
+   "run": "cfg-934"
+  }
+ },
+ {
+  "id": "q15",
+  "category": "diagnose",
+  "question": "At which epoch did the training loss of run cfg-1350 in lcbench/shuttle first become NaN?",
+  "fmt": "Give an integer epoch (metric step).",
+  "grader": {
+   "type": "numeric",
+   "value": 19,
+   "abs_tol": 0
+  },
+  "gold": "19",
+  "meta": {
+   "experiment": "lcbench/shuttle",
+   "run": "cfg-1350"
+  }
+ },
+ {
+  "id": "q16",
+  "category": "stalled",
+  "question": "In experiment lcbench/higgs, which runs look stalled: still marked as running but no longer making progress?",
+  "fmt": "Give a comma-separated list of run names (or `none`).",
+  "grader": {
+   "type": "set",
+   "gold": [
+    "cfg-332"
+   ],
+   "kind": "run",
+   "mode": "f1",
+   "threshold": 1.0
+  },
+  "gold": "cfg-332",
+  "meta": {
+   "experiment": "lcbench/higgs"
+  }
+ },
+ {
+  "id": "q17",
+  "category": "stalled",
+  "question": "Across all lcbench experiments, how many runs are zombies (status RUNNING, never finished)?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 7,
+   "abs_tol": 0
+  },
+  "gold": "7",
+  "meta": {}
+ },
+ {
+  "id": "q18",
+  "category": "compare",
+  "question": "Compare runs cfg-1307 and cfg-105 in experiment lcbench/shuttle: which one has the higher final test_accuracy?",
+  "fmt": "Give the run name only.",
+  "grader": {
+   "type": "choice",
+   "options": [
+    "cfg-1307",
+    "cfg-105"
+   ],
+   "gold": "cfg-105"
+  },
+  "gold": "cfg-105 (cfg-1307=97.31, cfg-105=98.66)",
+  "meta": {
+   "experiment": "lcbench/shuttle"
+  }
+ },
+ {
+  "id": "q19",
+  "category": "compare",
+  "question": "Run cfg-436 in lcbench/shuttle was derived from a parent run. By how many percentage points does its final val_accuracy differ from its parent's (child minus parent)?",
+  "fmt": "Give a signed number with 2 decimals, e.g. `ANSWER: -1.25`.",
+  "grader": {
+   "type": "numeric",
+   "value": -0.8343734741210938,
+   "abs_tol": 0.06
+  },
+  "gold": "-0.834 (parent cfg-282)",
+  "meta": {
+   "experiment": "lcbench/shuttle",
+   "run": "cfg-436"
+  }
+ },
+ {
+  "id": "q20",
+  "category": "compare",
+  "question": "Which run is the parent (lineage) of run cfg-384 in lcbench/shuttle?",
+  "fmt": "Give the parent's run name.",
+  "grader": {
+   "type": "exact",
+   "accept": [
+    "cfg-151",
+    "1a2cbdcbdebc47c9b2ceb75bd51ab0d7"
+   ]
+  },
+  "gold": "cfg-151",
+  "meta": {
+   "experiment": "lcbench/shuttle",
+   "run": "cfg-384"
+  }
+ },
+ {
+  "id": "q21",
+  "category": "tried",
+  "question": "In experiment lcbench/shuttle, have we already tried a follow-up run motivated by an out-of-memory failure? Name such a run.",
+  "fmt": "Give one or more run names, or `none`.",
+  "grader": {
+   "type": "set",
+   "gold": [
+    "cfg-1647"
+   ],
+   "kind": "run",
+   "mode": "any"
+  },
+  "gold": "cfg-1647",
+  "meta": {
+   "experiment": "lcbench/shuttle"
+  }
+ },
+ {
+  "id": "q22",
+  "category": "tried",
+  "question": "Has anyone in experiment lcbench/adult launched a run to address overfitting? Name such a run.",
+  "fmt": "Give one or more run names, or `none`.",
+  "grader": {
+   "type": "set",
+   "gold": [
+    "cfg-1944",
+    "cfg-260",
+    "cfg-284"
+   ],
+   "kind": "run",
+   "mode": "any"
+  },
+  "gold": "cfg-1944, cfg-260, cfg-284",
+  "meta": {
+   "experiment": "lcbench/adult"
+  }
+ },
+ {
+  "id": "q23",
+  "category": "tried",
+  "question": "How many runs in experiment lcbench/adult (any status) used a learning_rate above 0.05?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 4,
+   "abs_tol": 0
+  },
+  "gold": "4",
+  "meta": {
+   "experiment": "lcbench/adult"
+  }
+ },
+ {
+  "id": "q24",
+  "category": "tried",
+  "question": "Have we ever trained with a batch_size larger than 512 in experiment lcbench/higgs?",
+  "fmt": "Answer `yes` or `no`.",
+  "grader": {
+   "type": "choice",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "gold": "no"
+  },
+  "gold": "no (max batch_size 501)",
+  "meta": {
+   "experiment": "lcbench/higgs"
+  }
+ },
+ {
+  "id": "q25",
+  "category": "cross",
+  "question": "Which lcbench experiment is the hardest, i.e. its best finished run has the lowest final val_accuracy?",
+  "fmt": "Give the experiment name, e.g. `ANSWER: lcbench/foo`.",
+  "grader": {
+   "type": "exact",
+   "accept": [
+    "lcbench/helena",
+    "helena"
+   ]
+  },
+  "gold": "lcbench/helena (26.90)",
+  "meta": {}
+ },
+ {
+  "id": "q26",
+  "category": "cross",
+  "question": "Which lcbench experiment has the most runs with status FAILED?",
+  "fmt": "Give the experiment name.",
+  "grader": {
+   "type": "exact",
+   "accept": [
+    "lcbench/higgs",
+    "higgs"
+   ]
+  },
+  "gold": "lcbench/higgs (16)",
+  "meta": {}
+ },
+ {
+  "id": "q27",
+  "category": "cross",
+  "question": "Across all lcbench experiments, how many runs have status KILLED?",
+  "fmt": "Give an integer.",
+  "grader": {
+   "type": "numeric",
+   "value": 19,
+   "abs_tol": 0
+  },
+  "gold": "19",
+  "meta": {}
+ },
+ {
+  "id": "q28",
+  "category": "failures",
+  "question": "Which runs failed in lcbench/adult and why?",
+  "fmt": "List every run that did not finish (failed, killed or stalled) as `cfg-N (cause)`, comma-separated.",
+  "grader": {
+   "type": "set",
+   "gold": [
+    "cfg-1000",
+    "cfg-1073",
+    "cfg-1085",
+    "cfg-129",
+    "cfg-1348",
+    "cfg-1443",
+    "cfg-1445",
+    "cfg-155",
+    "cfg-1558",
+    "cfg-353",
+    "cfg-557",
+    "cfg-681",
+    "cfg-728",
+    "cfg-73",
+    "cfg-827",
+    "cfg-84"
+   ],
+   "kind": "run",
+   "mode": "f1",
+   "threshold": 0.9
+  },
+  "gold": "cfg-1000 (torch.cuda.OutOfMemoryError), cfg-1073 (SlurmTimeLimit), cfg-1085 (torch.cuda.OutOfMemoryError), cfg-129 (nan), cfg-1348 (RuntimeError), cfg-1443 (nan), cfg-1445 (OSError), cfg-155 (FloatingPointError), cfg-1558 (ConnectionResetError), cfg-353 (SlurmTimeLimit), cfg-557 (torch.cuda.OutOfMemoryError), cfg-681 (SlurmTimeLimit), cfg-728 (SlurmTimeLimit), cfg-73 (nan), cfg-827 (KeyError), cfg-84 (torch.cuda.OutOfMemoryError)",
+  "meta": {
+   "experiment": "lcbench/adult",
+   "case_study": "docs/case-studies/001-assistant-failures-adult.md"
+  }
+ }
+]

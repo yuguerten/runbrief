@@ -1,0 +1,90 @@
+"""Per run x metric curve features (the `run_features` table)."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+
+_UP = ("acc", "auc", "f1", "precision", "recall", "r2", "score", "iou", "map", "dice")
+_DOWN = ("loss", "entropy", "error", "mse", "mae", "rmse", "perplexity", "nll", "wer", "cer")
+
+
+def direction(metric: str) -> int:
+    """+1 if higher is better, -1 if lower is better, 0 if neither (e.g. lr)."""
+    k = metric.lower()
+    if any(s in k for s in _DOWN):
+        return -1
+    if any(s in k for s in _UP):
+        return 1
+    return 0
+
+
+def tail_window(n: int) -> int:
+    """Number of trailing points used for tail statistics (~last 20%, at least 3)."""
+    return max(3, int(math.ceil(0.2 * n)))
+
+
+def slope(x: np.ndarray, y: np.ndarray) -> float:
+    if len(x) < 2 or np.ptp(x) == 0:
+        return float("nan")
+    xm = x - x.mean()
+    return float((xm * (y - y.mean())).sum() / (xm * xm).sum())
+
+
+def curve_features(steps: np.ndarray, values: np.ndarray, metric: str) -> dict:
+    """Features of one curve. `steps` sorted ascending, one value per step."""
+    finite = np.isfinite(values)
+    n = len(steps)
+    nonfinite_idx = np.flatnonzero(~finite)
+    first_nonfinite = int(steps[nonfinite_idx[0]]) if len(nonfinite_idx) else None
+    fs, fv = steps[finite], values[finite]
+    d = direction(metric)
+    final = float(values[-1]) if n and finite[-1] else None
+    best = best_step = None
+    if len(fv) and d != 0:
+        i = int(np.argmax(fv * d))  # first occurrence of the best value
+        best, best_step = float(fv[i]), int(fs[i])
+    tail = float("nan")
+    if len(fv) >= 3:
+        w = tail_window(len(fv))
+        tail = slope(fs[-w:].astype(float), fv[-w:])
+    return {
+        "metric": metric,
+        "final": final,
+        "best": best,
+        "best_step": best_step,
+        "n_steps": int(n),
+        "tail_slope": tail if math.isfinite(tail) else None,
+        "first_nonfinite_step": first_nonfinite,
+    }
+
+
+def split_curves(mh: pd.DataFrame) -> dict[tuple[str, str], tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """(run_id, key) -> (steps, values, timestamps), deduplicated per step (last write wins)."""
+    if mh.empty:
+        return {}
+    mh = mh.sort_values(["run_id", "key", "step", "timestamp"], kind="mergesort")
+    mh = mh.drop_duplicates(["run_id", "key", "step"], keep="last")
+    rid = mh["run_id"].to_numpy()
+    key = mh["key"].to_numpy()
+    step = mh["step"].to_numpy(dtype=np.int64)
+    val = mh["value"].to_numpy(dtype=float, copy=True)
+    # +/-inf may arrive as +/-1.8e308 if the sync did not convert it: treat as non-finite
+    big = np.isfinite(val) & (np.abs(val) >= 1e300)
+    val[big] = np.sign(val[big]) * np.inf
+    ts = mh["timestamp"].to_numpy(dtype=float)
+    brk = np.flatnonzero((rid[1:] != rid[:-1]) | (key[1:] != key[:-1])) + 1
+    starts = np.concatenate([[0], brk])
+    ends = np.concatenate([brk, [len(rid)]])
+    return {(rid[s], key[s]): (step[s:e], val[s:e], ts[s:e]) for s, e in zip(starts, ends)}
+
+
+def compute_features(curves: dict) -> pd.DataFrame:
+    rows = []
+    for (run_id, key), (s, v, _) in curves.items():
+        f = curve_features(s, v, key)
+        f["run_id"] = run_id
+        rows.append(f)
+    cols = ["run_id", "metric", "final", "best", "best_step", "n_steps", "tail_slope", "first_nonfinite_step"]
+    return pd.DataFrame(rows, columns=cols)
