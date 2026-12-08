@@ -171,16 +171,21 @@ def is_pruned(run: dict) -> bool:
     return False
 
 
-GT_STRUCTURAL = {"run", "structure", "experiment", "parent", "child", "fold", "trial", "none", "ok"}
+GT_STRUCTURAL = {"run", "structure", "experiment", "parent", "child", "fold", "trial", "none", "ok", "event"}
+GT_NOT_FAILURE_ROWS = {"structure", "experiment", "event"}   # rows that describe something else than why a run stopped
 
 
 def gt_kind(row: dict | None) -> str | None:
     """Failure kind from a ground-truth row (`failure_kind`, else `kind` unless it only describes the
     row's structure, e.g. "run" / "structure"), lower-case."""
+    row = row or {}
     for c in ("failure_kind", "kind"):
-        v = (row or {}).get(c)
+        v = row.get(c)
         if isinstance(v, str) and v and v.lower() not in GT_STRUCTURAL:
             return v.lower()
+    k, c = str(row.get("kind") or "").lower(), row.get("cause")
+    if k not in GT_NOT_FAILURE_ROWS and isinstance(c, str) and re.fullmatch(r"[a-z][a-z0-9_]*", c.strip()):
+        return c.strip()   # e.g. kind="run", cause="preempted"
     return None
 
 
@@ -195,7 +200,10 @@ def gt_cause(row: dict | None) -> str | None:
 
 
 def is_preempted(run: dict, gt_row: dict | None = None) -> bool:
-    return "preempt" in (gt_kind(gt_row) or "")
+    """Ground truth says preempted AND MLflow shows it (a tag value or the note mentions it), so an
+    agent can know; otherwise the gold must not require the word."""
+    visible = any("preempt" in str(v).lower() for v in run["tags"].values()) or "preempt" in str(run.get("note")).lower()
+    return "preempt" in (gt_kind(gt_row) or "") and visible
 
 
 def looks_like_study(parent: dict, children: list[dict]) -> bool:
@@ -232,9 +240,13 @@ def generate(world: dict, seed: int = 0, target: int = TARGET) -> list[Question]
     gt = world.get("ground_truth")
     gt_by_run = {}
     if gt is not None and len(gt) and "run_id" in gt.columns:
-        for r in gt.to_dict("records"):   # several rows per run: keep the one that explains a failure
-            if isinstance(r.get("run_id"), str) and (r["run_id"] not in gt_by_run or gt_cause(r) or gt_kind(r)):
-                gt_by_run[r["run_id"]] = r
+        def rank(r):   # several rows per run: keep the one that explains why it stopped
+            failure_row = str(r.get("kind") or "").lower() not in GT_NOT_FAILURE_ROWS
+            return 2 * failure_row + bool(gt_cause(r) or gt_kind(r))
+        for r in gt.to_dict("records"):
+            rid = r.get("run_id")
+            if isinstance(rid, str) and (rid not in gt_by_run or rank(r) > rank(gt_by_run[rid])):
+                gt_by_run[rid] = r
     rng = np.random.default_rng(seed)
     by_id = {r["run_id"]: r for r in runs}
     exps = sorted({r["experiment"] for r in runs})

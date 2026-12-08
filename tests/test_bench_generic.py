@@ -176,11 +176,15 @@ def test_folds_slash_metrics_and_preemption():
         runs.append(_run(f"f{i}", "vlm/finetune", f"fold-{i}", parent="p",
                          metrics={"eval/vqav2_acc": 0.6 + 0.05 * i, "eval/loss": 2 - 0.1 * i, "train/step_time": 1.0},
                          params={"lora_rank": "8" if i % 2 else "16"}))
-    runs.append(_run("x1", "vlm/finetune", "quiet-elk-1", "KILLED", tags={"error.type": "SIGTERM"}))
+    runs.append(_run("x1", "vlm/finetune", "quiet-elk-1", "KILLED",
+                     tags={"error.type": "SIGTERM", "slurm.job_state": "PREEMPTED"}))
     runs.append(_run("x2", "vlm/finetune", "quiet-elk-2", "FAILED",
                      tags={"error.type": "torch.cuda.OutOfMemoryError", "error.message": "CUDA out of memory"}))
     runs.append(_run("x3", "vlm/other", "noisy-bee-3", "FAILED", tags={"error.type": "ValueError"}))
-    gt = pd.DataFrame([{"run_id": "x1", "failure_kind": "preempted"}, {"run_id": "x2", "failure_kind": "oom"}])
+    # timeseries/vlm_sim layout: kind = row type, cause = failure kind; event rows must not win
+    gt = pd.DataFrame([{"run_id": "x1", "kind": "run", "cause": "preempted"},
+                       {"run_id": "x1", "kind": "event", "cause": "loss_spike_recovered"},
+                       {"run_id": "x2", "kind": "run", "cause": "oom"}])
     qs = QG.generate({"runs": runs, "ground_truth": gt}, seed=0)
     cats = {q.category: q for q in qs}
     assert "nested_best" in cats and "optuna_best" not in cats and "optuna_pruned" not in cats
@@ -200,3 +204,11 @@ def test_retry_failed_includes_unreachable_server(tmp_path):
         {"key": "a", "server_unreachable": True}, {"key": "b", "server_unreachable": False}]))
     assert RUN.done_keys(p, retry_failed=True) == {"b"}
     assert RUN.done_keys(p, retry_failed=False) == {"a", "b"}
+
+
+def test_preemption_required_only_when_visible():
+    run = _run("a", "e", "n", "KILLED")
+    assert not QG.is_preempted(run, {"failure_kind": "preempted"})
+    run["tags"]["slurm.job_state"] = "PREEMPTED"
+    assert QG.is_preempted(run, {"kind": "run", "cause": "preempted"})
+    assert QG.gt_kind({"kind": "structure", "cause": "resumed_from"}) is None
