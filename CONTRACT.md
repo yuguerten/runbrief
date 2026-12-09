@@ -14,7 +14,9 @@ LCBench parquet ──importer──▶ MLflow (sqlite) ──sync──▶ Duck
 - Run everything with `uv run ...`. **Do not edit `pyproject.toml` / `uv.lock`**: shared deps are
   already installed (mlflow, duckdb, pandas, pyarrow, numpy, scipy, scikit-learn, tiktoken, mcp, pytest).
   If you need another one, say so in your final report.
-- MLflow tracking URI: `sqlite:///<root>/mlflow.db` (env `MLFLOW_TRACKING_URI` overrides)
+- MLflow tracking URI: `sqlite:///<root>/mlflow.db` (env `MLFLOW_TRACKING_URI` overrides). `file:///path/mlruns` and
+  plain paths work too: the sync sets `MLFLOW_ALLOW_FILE_STORE=true` for its own process (MLflow 3.x refuses file
+  stores without it; runbrief only reads them).
 - DuckDB mirror: `<root>/data/mirror.duckdb` (env `MAR_DUCKDB` overrides)
 - LCBench data (read-only input): `data/lcbench/configs.parquet`, `data/lcbench/curves.parquet`
 - Shared helpers: `src/mlflow_agent_retrieval/config.py` (paths). Owned by lead.
@@ -56,6 +58,15 @@ Need a change in someone else's file or in this contract? Don't make it: put it 
   and fetches metric history only for runs that are new or whose status or latest metrics changed. Tag- or param-only
   changes upsert the row and keep the stored history. Deleted runs and experiments are removed.
 - `runs.last_update_time` = max(start, end, latest metric timestamp); `sync_state` stores the per-experiment max.
+- One bad run never stops a sync. Runs, experiments or metric histories MLflow cannot read are skipped and recorded
+  in `sync_issues` (current state for the synced scope; `first_seen` survives re-syncs). Runs of an unreadable
+  experiment stay in the mirror as last synced. A run with an unreadable history keeps its other rows, gets no
+  `metric_history` (never a partial one) and is retried on every sync. For file stores, when `search_runs` fails for
+  an experiment, the sync lists its run folders and calls `get_run` per run.
+- Experiments are keyed by `experiment_id` everywhere. `runs.experiment_name` is the **display name**: the MLflow
+  name, or `name [short id]` when several experiments share it (short id = id if ≤ 8 chars, else its shortest
+  unique prefix of ≥ 6 chars). It is refreshed on every sync (renames, new clashes). The server accepts the display
+  name, the experiment id or the short id; a bare ambiguous name gets an error listing the candidates.
 - **Readers (digest, server) open DuckDB per call and close it**, read-only for the server. A long-lived connection
   in another process blocks the sync from writing.
 
@@ -69,6 +80,10 @@ tags(run_id VARCHAR, key VARCHAR, value VARCHAR)
 metric_history(run_id VARCHAR, key VARCHAR, step BIGINT, value DOUBLE, timestamp BIGINT)
 metrics_latest(run_id VARCHAR, key VARCHAR, value DOUBLE, step BIGINT)
 sync_state(experiment_id VARCHAR PRIMARY KEY, last_synced_update_time BIGINT, synced_at TIMESTAMP)
+experiment_tags(experiment_id VARCHAR, key VARCHAR, value VARCHAR)
+experiments(experiment_id VARCHAR PRIMARY KEY, name VARCHAR, display_name VARCHAR)  -- all active experiments
+sync_issues(kind VARCHAR, experiment_id VARCHAR, run_id VARCHAR, error VARCHAR,     -- kind: experiment | run | history
+            first_seen TIMESTAMP, last_seen TIMESTAMP)                              -- run_id NULL for kind=experiment
 ```
 
 ## DuckDB schema (written by digest; read by server)
