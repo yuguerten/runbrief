@@ -15,10 +15,12 @@ from .analysis import (assign_tags, classify_failure, metric_roles, preempted_ev
                        run_signals)
 from .groups import build_groups, merge_resumed
 from .cards import CARD_MAX, CardInput, config_diff, fmt_tags, ident, make_card
+from .families import write_families
 from .features import compute_features, split_curves
 from .metrics import ExperimentMetrics, infer_metrics
 from .memory import build_memory, importance, numeric_cols, varying_params
 from .fmt import n_tokens, pname, fmt_value, sig
+from .wide import write_wide
 
 DDL = {
     "run_features": "run_id VARCHAR, metric VARCHAR, final DOUBLE, best DOUBLE, best_step BIGINT, "
@@ -575,6 +577,7 @@ def run_digest(con, verbose: bool = False) -> dict:
     except Exception:
         con.execute("ROLLBACK")
         raise
+    analysis_stats = write_analysis_tables(con)
 
     ntok = [r[3] for r in card_rows]
     stats = {
@@ -582,11 +585,18 @@ def run_digest(con, verbose: bool = False) -> dict:
         "card_tokens_mean": round(float(np.mean(ntok)), 1) if ntok else 0,
         "card_tokens_max": max(ntok, default=0), "card_tokens_min": min(ntok, default=0),
         "memory_tokens_max": max((r[2] for r in mem_rows), default=0),
-        "failures": len(fail_rows), "tags": len(tag_rows), "groups": len(g.children),
+        "failures": len(fail_rows), "tags": len(tag_rows), "groups": len(g.children), **analysis_stats,
     }
     if verbose:
         for e, n, dt in exp_stats:
             print(f"  exp {e}: {n} runs, {dt:.2f}s")
+    return stats
+
+
+def write_analysis_tables(con) -> dict:
+    """run_wide, wide_columns, run_attributes and metric_families (after the main digest tables)."""
+    stats = write_wide(con)
+    stats["metric_families"] = write_families(con)
     return stats
 
 
