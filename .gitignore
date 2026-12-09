@@ -21,3 +21,4 @@ mlruns/
 bench/results/
 design/
 CLAUDE.md
+bench/datasets/aitl_cellpose/
