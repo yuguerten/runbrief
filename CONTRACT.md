@@ -11,6 +11,13 @@ LCBench parquet ──importer──▶ MLflow (sqlite) ──sync──▶ Duck
 
 ## Paths and environment
 - Project root: `~/fun/mlflow-agent-retrieval`; package: `src/runbrief/`
+- Code layout. Installed package `src/runbrief/`: `config.py` (paths), `store.py` (DuckDB connections and
+  schema lookups), `sync.py`, `digest/`, `server/` (`app.py` MCP wiring, `api.py` public tool functions,
+  `context.py` per-call Ctx and name resolution, `format.py` text/tokens, `limits.py` budgets, `params.py`,
+  `queries/` one module per tool family). Development-only code lives at the repo root in `runbrief_dev/`
+  (not installed): `datasets/` and `ingest/` (dataset generators and importers), `zoo/` (shape zoo),
+  `fixture.py` (hand-made server test DB), `measure.py` (tokens per tool vs naive baseline). Use it from the
+  repo root: `uv run python -m runbrief_dev.measure`; pytest and `scripts/` put the root on `sys.path`.
 - Run everything with `uv run ...`. **Do not edit `pyproject.toml` / `uv.lock`**: shared deps are
   already installed (mlflow, duckdb, pandas, pyarrow, numpy, scipy, scikit-learn, tiktoken, mcp, pytest).
   If you need another one, say so in your final report.
@@ -23,10 +30,10 @@ LCBench parquet ──importer──▶ MLflow (sqlite) ──sync──▶ Duck
 | Role | Owns |
 |---|---|
 | Lead / reviewer | `CONTRACT.md`, `CLAUDE.md`, `config.py`, `README.md`, `scripts/convert_lcbench.py` |
-| Data engineer | `scripts/import_lcbench.py`, `src/.../ingest/`, `tests/test_ingest*.py` |
+| Data engineer | `scripts/import_lcbench.py`, `runbrief_dev/ingest/`, `runbrief_dev/datasets/`, `tests/test_ingest*.py` |
 | Sync engineer | `src/.../sync.py`, `tests/test_sync*.py` |
 | Digest engineer | `src/.../digest/`, `tests/test_digest*.py` |
-| MCP engineer | `src/.../server/`, `tests/test_server*.py` |
+| MCP engineer | `src/.../server/`, `runbrief_dev/fixture.py`, `tests/test_server*.py` |
 | Benchmark engineer | `bench/`, `tests/test_bench*.py` (the only role allowed to read `data/ground_truth/`) |
 
 Need a change in someone else's file or in this contract? Don't make it: put it in your final report.

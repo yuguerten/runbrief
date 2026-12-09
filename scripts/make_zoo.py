@@ -9,11 +9,12 @@ import resource
 import sys
 from time import perf_counter
 
-from runbrief.zoo import AXES, SCALES, ZooSpec, build, random_spec, write_mirror
-from runbrief.zoo.check import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
+from runbrief_dev.zoo import AXES, SCALES, ZooSpec, build, random_spec, write_mirror
+from runbrief_dev.zoo.check import (
     DBView, check, digest_db, mlflow_pipeline, plan, run_plan,
 )
-from runbrief.zoo.spec import MULTI
+from runbrief_dev.zoo.spec import MULTI
 
 
 def main():

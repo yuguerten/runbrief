@@ -5,7 +5,7 @@ when the process dies without cleanup (OOM killer, ``kill -9``, a laptop lid clo
 That is exactly what this does: it trains and logs normally until ``die_at_epoch`` and then
 kills itself with SIGKILL, leaving a real zombie run behind.
 
-    python -m runbrief.datasets.zombie '<json spec>'
+    python -m runbrief_dev.datasets.zombie '<json spec>'
 
 The spec holds tracking_uri, experiment_id, task (regression|multiclass), cfg, data_seed,
 name_seed, max_train, die_at_epoch, max_epochs, patience. The run id is printed first.

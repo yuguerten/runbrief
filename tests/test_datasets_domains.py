@@ -13,8 +13,8 @@ import pandas as pd
 import pytest
 from mlflow.tracking import MlflowClient
 
-from runbrief.datasets import timeseries as ts
-from runbrief.datasets import vlm_sim
+from runbrief_dev.datasets import timeseries as ts
+from runbrief_dev.datasets import vlm_sim
 
 HAS_SM = importlib.util.find_spec("statsmodels") is not None
 HAS_LGB = importlib.util.find_spec("lightgbm") is not None
@@ -181,7 +181,7 @@ def test_ts_ground_truth_structure(tsd):
 
 
 def test_reset_refuses_foreign_directory(tmp_path):
-    from runbrief.datasets.domain_common import MANIFEST
+    from runbrief_dev.datasets.domain_common import MANIFEST
     foreign = tmp_path / "foreign"
     foreign.mkdir()
     (foreign / "mlflow.db").write_bytes(b"someone else's store")

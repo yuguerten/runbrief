@@ -13,6 +13,7 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 DEFAULT_OUT = Path.home() / "fun/mlflow-agent-retrieval/data/datasets/vlm_sim"
@@ -24,7 +25,7 @@ def main(argv=None) -> int:
     ap.add_argument("--small", action="store_true", help="~13 runs, at most 6K steps each")
     ap.add_argument("--reset", action="store_true", help="replace an existing dataset tracking store")
     a = ap.parse_args(argv)
-    from runbrief.datasets.vlm_sim import generate
+    from runbrief_dev.datasets.vlm_sim import generate
     try:
         stats = generate(a.out, small=a.small, reset=a.reset)
     except FileExistsError as e:

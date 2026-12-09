@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
 from runbrief import config
-from runbrief.datasets import openml_logs as O
+from runbrief_dev.datasets import openml_logs as O
 
 
 def main():

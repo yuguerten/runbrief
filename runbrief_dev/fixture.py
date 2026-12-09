@@ -1,7 +1,7 @@
 """Small hand-made DuckDB fixture that follows CONTRACT.md (sync + digest tables).
 
 Used by tests/test_server*.py and for quick manual checks:
-    uv run python -m runbrief.server.fixture /tmp/fixture.duckdb
+    uv run python -m runbrief_dev.fixture /tmp/fixture.duckdb
 """
 from __future__ import annotations
 

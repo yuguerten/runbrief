@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
+from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
 from runbrief import config  # noqa: E402
-from runbrief.ingest import import_lcbench  # noqa: E402
+from runbrief_dev.ingest import import_lcbench  # noqa: E402
 
 
 def main(argv=None) -> None:

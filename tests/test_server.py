@@ -9,7 +9,7 @@ from runbrief.server import api as T
 from runbrief.server.format import n_tokens
 from runbrief.server.limits import BUDGETS, MAX_POINTS
 from runbrief.server.queries import search
-from runbrief.server.fixture import build_fixture
+from runbrief_dev.fixture import build_fixture
 
 UUID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-")
 

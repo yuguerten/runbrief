@@ -5,11 +5,11 @@ import duckdb
 import pytest
 
 from runbrief.server.api import TOOLS
-from runbrief.zoo import SCALES, Scale, ZooSpec, build, random_spec
-from runbrief.zoo.check import (
+from runbrief_dev.zoo import SCALES, Scale, ZooSpec, build, random_spec
+from runbrief_dev.zoo.check import (
     Call, DBView, check, digest_db, mirror_pipeline, mlflow_pipeline, plan, run_plan,
 )
-from runbrief.zoo.sinks import write_mirror
+from runbrief_dev.zoo.sinks import write_mirror
 
 SMALL = Scale(1, 6, 6, max_family=8)
 

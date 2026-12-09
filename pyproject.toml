@@ -37,3 +37,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# runbrief_dev/ (dataset generators, shape zoo, test fixture) lives at the repo root, outside the package
+pythonpath = ["."]
