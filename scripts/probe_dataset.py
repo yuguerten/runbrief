@@ -31,9 +31,9 @@ def main(argv=None) -> int:
     os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
     import duckdb
 
-    from mlflow_agent_retrieval.digest.core import run_digest
-    from mlflow_agent_retrieval.server import tools as T
-    from mlflow_agent_retrieval.sync import sync
+    from runbrief.digest.core import run_digest
+    from runbrief.server import tools as T
+    from runbrief.sync import sync
 
     out: list[str] = []
 

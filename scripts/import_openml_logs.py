@@ -5,8 +5,8 @@ import argparse
 import os
 from pathlib import Path
 
-from mlflow_agent_retrieval import config
-from mlflow_agent_retrieval.datasets import openml_logs as O
+from runbrief import config
+from runbrief.datasets import openml_logs as O
 
 
 def main():

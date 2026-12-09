@@ -5,7 +5,7 @@ MCP tools. A seed fixes metric values, names, run relationships, statuses and no
 is an independent generator option. Ground truth (true metric directions, deleted runs, which
 runs have notes) stays inside the generator and checker. Sync, digest and server never see it.
 
-Code: `src/mlflow_agent_retrieval/zoo/` (`spec.py` axes, `gen.py` builder, `sinks.py` writers,
+Code: `src/runbrief/zoo/` (`spec.py` axes, `gen.py` builder, `sinks.py` writers,
 `check.py` invariant harness and minimiser), `scripts/make_zoo.py`, `tests/test_zoo_invariants.py`.
 
 ## Run it

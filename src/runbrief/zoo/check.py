@@ -103,7 +103,7 @@ class DBView:
 
 # ------------------------------------------------------------------------------- pipeline
 def digest_db(db) -> None:
-    from mlflow_agent_retrieval.digest import run_digest
+    from runbrief.digest import run_digest
     con = duckdb.connect(str(db))
     try:
         con.execute("SET threads = 2")
@@ -122,7 +122,7 @@ def mirror_pipeline(zoo: Zoo, db) -> dict:
 
 def mlflow_pipeline(zoo: Zoo, workdir) -> tuple[dict, Path]:
     """zoo -> MLflow sqlite -> sync -> digest. Returns ({key: run_id}, db path)."""
-    from mlflow_agent_retrieval.sync import sync
+    from runbrief.sync import sync
     from .sinks import write_mlflow
     w = Path(workdir)
     uri = f"sqlite:///{w / 'mlflow.db'}"
@@ -135,7 +135,7 @@ def mlflow_pipeline(zoo: Zoo, workdir) -> tuple[dict, Path]:
 
 # ------------------------------------------------------------------------------- calls
 def _tools():
-    from mlflow_agent_retrieval.server import tools
+    from runbrief.server import tools
     return tools
 
 

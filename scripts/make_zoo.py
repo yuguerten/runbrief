@@ -9,11 +9,11 @@ import resource
 import sys
 from time import perf_counter
 
-from mlflow_agent_retrieval.zoo import AXES, SCALES, ZooSpec, build, random_spec, write_mirror
-from mlflow_agent_retrieval.zoo.check import (
+from runbrief.zoo import AXES, SCALES, ZooSpec, build, random_spec, write_mirror
+from runbrief.zoo.check import (
     DBView, check, digest_db, mlflow_pipeline, plan, run_plan,
 )
-from mlflow_agent_retrieval.zoo.spec import MULTI
+from runbrief.zoo.spec import MULTI
 
 
 def main():

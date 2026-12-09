@@ -24,7 +24,7 @@ def main(argv=None) -> int:
     ap.add_argument("--small", action="store_true", help="~13 runs, at most 6K steps each")
     ap.add_argument("--reset", action="store_true", help="replace an existing dataset tracking store")
     a = ap.parse_args(argv)
-    from mlflow_agent_retrieval.datasets.vlm_sim import generate
+    from runbrief.datasets.vlm_sim import generate
     try:
         stats = generate(a.out, small=a.small, reset=a.reset)
     except FileExistsError as e:

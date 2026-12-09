@@ -6,8 +6,8 @@ import math
 
 import pytest
 
-from mlflow_agent_retrieval.datasets import hub_logs as H
-from mlflow_agent_retrieval.datasets.hub_tfevents import encode_event, read_event_bytes, read_event_files
+from runbrief.datasets import hub_logs as H
+from runbrief.datasets.hub_tfevents import encode_event, read_event_bytes, read_event_files
 
 SPEC = H.Spec("hf/asr-test", ("x",), 10, "automatic-speech-recognition", ("eval/wer", "eval_wer"), "min")
 ARGS = {"learning_rate": 1e-5, "max_steps": 400, "num_train_epochs": 3.0, "hub_token": "<HUB_TOKEN>",
@@ -194,7 +194,7 @@ def test_long_series_downsampled_and_tagged(monkeypatch, tmp_path):
 
 
 def test_cleanrl_hyperparameter_table_and_repo_ids(tmp_path):
-    from mlflow_agent_retrieval.datasets import cleanrl as C
+    from runbrief.datasets import cleanrl as C
 
     table = "|param|value|\n|-|-|\n|exp_name|ppo|\n|seed|1|\n|total_timesteps|1000|\n|env_id|Hopper-v4|"
     recs = [encode_event(1.0, 0, texts={"hyperparameters/text_summary": table})]

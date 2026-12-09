@@ -5,8 +5,8 @@ import re
 import duckdb
 import pytest
 
-from mlflow_agent_retrieval.server import tools as T
-from mlflow_agent_retrieval.server.fixture import build_fixture
+from runbrief.server import tools as T
+from runbrief.server.fixture import build_fixture
 
 UUID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-")
 
@@ -208,7 +208,7 @@ def test_sync_only_db_falls_back(tmp_path):
 
 def test_mcp_wiring(db, monkeypatch):
     monkeypatch.setenv("MAR_DUCKDB", str(db))
-    from mlflow_agent_retrieval.server.app import mcp
+    from runbrief.server.app import mcp
 
     async def go():
         tools = await mcp.list_tools()

@@ -8,9 +8,9 @@ import duckdb
 import numpy as np
 import pytest
 
-from mlflow_agent_retrieval.digest import run_digest
-from mlflow_agent_retrieval.digest.features import curve_features
-from mlflow_agent_retrieval.digest.fmt import n_tokens, sig
+from runbrief.digest import run_digest
+from runbrief.digest.features import curve_features
+from runbrief.digest.fmt import n_tokens, sig
 
 SCHEMA = """
 CREATE TABLE runs(run_id VARCHAR PRIMARY KEY, experiment_id VARCHAR, experiment_name VARCHAR, run_name VARCHAR,

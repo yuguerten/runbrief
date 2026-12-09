@@ -2,7 +2,7 @@
 
 Arms (always against a throwaway copy of the data):
   official  : `mlflow mcp run` with MLFLOW_MCP_TOOLS=experiments,runs on a copy of mlflow.db
-  runbrief  : (formerly `ours`) `python -m mlflow_agent_retrieval.server` on a copy of data/mirror.duckdb (+ mlflow.db)
+  runbrief  : (formerly `ours`) `python -m runbrief.server` on a copy of data/mirror.duckdb (+ mlflow.db)
   assistant_restricted : MLflow Assistant (3.18 beta) reproduced, default restricted profile: no MCP,
               Bash restricted to plain `mlflow ...` commands (no pipes, loops, python, curl).
               Claude Code: their flags (--allowed-tools "Bash(mlflow:*)" Skill) + their system prompt
@@ -134,7 +134,7 @@ def make_sandbox(arm: str, mlflow_db: Path, duck: Path,
             shutil.copy2(str(duck) + ".wal", str(dd) + ".wal")
         env["MAR_DUCKDB"] = str(dd)
         spec = {"command": str(runbrief_python or VENV_BIN / "python"),
-                "args": ["-m", "mlflow_agent_retrieval.server"], "env": env}
+                "args": ["-m", "runbrief.server"], "env": env}
     elif arm == "assistant_full":
         env["PATH"] = f"{VENV_BIN}:/usr/local/bin:/usr/bin:/bin"
         spec = {"command": None, "args": [], "env": env}

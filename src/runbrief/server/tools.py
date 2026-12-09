@@ -21,10 +21,10 @@ import numpy as np
 import pandas as pd
 import tiktoken
 
-from mlflow_agent_retrieval import config
-from mlflow_agent_retrieval.digest.cards import ident as _ident, quote_text
-from mlflow_agent_retrieval.digest.groups import REPEAT_PARAM
-from mlflow_agent_retrieval.digest.metrics import fmt_metric_list, infer_metrics, name_direction, parse_name
+from runbrief import config
+from runbrief.digest.cards import ident as _ident, quote_text
+from runbrief.digest.groups import REPEAT_PARAM
+from runbrief.digest.metrics import fmt_metric_list, infer_metrics, name_direction, parse_name
 
 # Kept for backward compatibility: metric parameters now default to None = the experiment's primary metric
 # (experiment_metrics, written by the digest), never to a hard-coded name.
@@ -196,7 +196,7 @@ class Ctx:
             "select table_name from information_schema.tables").fetchall()}
         if "runs" not in self.tables:
             raise ToolError("The DuckDB mirror has no 'runs' table yet. Run sync first: "
-                            "uv run python -m mlflow_agent_retrieval.sync")
+                            "uv run python -m runbrief.sync")
 
     def has(self, t: str) -> bool:
         return t in self.tables

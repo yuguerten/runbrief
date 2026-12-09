@@ -59,7 +59,7 @@ def load_world(tracking_uri: str | None = None, ground_truth: Path | None = None
     from mlflow.tracking import MlflowClient
 
     sys.path.insert(0, str(ROOT / "src"))
-    from mlflow_agent_retrieval import config
+    from runbrief import config
 
     client = MlflowClient(tracking_uri or config.tracking_uri())
     gt_path = ground_truth or config.GROUND_TRUTH / "injections.parquet"

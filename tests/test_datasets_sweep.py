@@ -16,8 +16,8 @@ import pytest  # noqa: E402
 from mlflow.entities import ViewType  # noqa: E402
 from mlflow.tracking import MlflowClient  # noqa: E402
 
-from mlflow_agent_retrieval.datasets.common import FAILURE_KINDS  # noqa: E402
-from mlflow_agent_retrieval.datasets.sweep import generate  # noqa: E402
+from runbrief.datasets.common import FAILURE_KINDS  # noqa: E402
+from runbrief.datasets.sweep import generate  # noqa: E402
 
 EXPERIMENTS = {"housing/xgb-optuna", "cancer/lgbm-optuna", "cancer/logreg-optuna",
                "housing/sklearn-baselines", "housing/mlp", "digits/mlp"}

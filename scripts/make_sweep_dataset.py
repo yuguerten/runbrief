@@ -16,8 +16,8 @@ import os
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 os.environ.setdefault("MPLBACKEND", "Agg")  # autolog draws plots; never open a GUI backend
 
-from mlflow_agent_retrieval import config  # noqa: E402
-from mlflow_agent_retrieval.datasets.sweep import generate  # noqa: E402
+from runbrief import config  # noqa: E402
+from runbrief.datasets.sweep import generate  # noqa: E402
 
 
 

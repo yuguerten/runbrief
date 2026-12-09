@@ -1,6 +1,6 @@
 """Token measurement: every tool on the real mirror vs the naive MLflow-client baseline.
 
-    uv run python -m mlflow_agent_retrieval.server.measure [--experiment NAME] [--show]
+    uv run python -m runbrief.server.measure [--experiment NAME] [--show]
 
 Baseline = json dump of MlflowClient.search_runs for one experiment, plus
 get_metric_history for its top 10 runs (val_accuracy only, and all metrics).
@@ -13,8 +13,8 @@ import re
 
 import duckdb
 
-from mlflow_agent_retrieval import config
-from mlflow_agent_retrieval.server import tools as T
+from runbrief import config
+from runbrief.server import tools as T
 
 
 def tool_calls(exp: str) -> list[tuple[str, str]]:

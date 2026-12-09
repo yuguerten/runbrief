@@ -11,8 +11,8 @@ import os
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
-from mlflow_agent_retrieval import config  # noqa: E402
-from mlflow_agent_retrieval.ingest import import_lcbench  # noqa: E402
+from runbrief import config  # noqa: E402
+from runbrief.ingest import import_lcbench  # noqa: E402
 
 
 def main(argv=None) -> None:

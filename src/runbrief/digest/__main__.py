@@ -1,4 +1,4 @@
-"""CLI: `uv run python -m mlflow_agent_retrieval.digest [--db PATH] [--show N]`."""
+"""CLI: `uv run python -m runbrief.digest [--db PATH] [--show N]`."""
 from __future__ import annotations
 
 import argparse

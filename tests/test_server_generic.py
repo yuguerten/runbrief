@@ -3,8 +3,8 @@ import re
 from generic_data import build, build_axes
 import pytest
 
-from mlflow_agent_retrieval.digest.core import run_digest
-from mlflow_agent_retrieval.server import tools as T
+from runbrief.digest.core import run_digest
+from runbrief.server import tools as T
 
 
 @pytest.fixture(scope="module")

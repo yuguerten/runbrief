@@ -31,9 +31,9 @@ def main(argv=None) -> None:
     import duckdb
     import pandas as pd
 
-    from mlflow_agent_retrieval import sync
-    from mlflow_agent_retrieval.digest import run_digest
-    from mlflow_agent_retrieval.server import tools as T
+    from runbrief import sync
+    from runbrief.digest import run_digest
+    from runbrief.server import tools as T
 
     if not a.skip_sync:
         t0 = time.time()

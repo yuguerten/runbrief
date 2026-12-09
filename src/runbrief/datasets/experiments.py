@@ -458,7 +458,7 @@ def _zombie(ctx: Ctx, spec: ExperimentSpec, exp_id: str, task: str, cfg: dict, r
                "die_at_epoch": die_at, "max_epochs": die_at + 50, "patience": 1000, "note": note}
     env = dict(os.environ, OMP_NUM_THREADS=str(ctx.jobs), OPENBLAS_NUM_THREADS=str(ctx.jobs),
                MLFLOW_DISABLE_AGENT_HINT="1")
-    p = subprocess.run([sys.executable, "-m", "mlflow_agent_retrieval.datasets.zombie", json.dumps(payload)],
+    p = subprocess.run([sys.executable, "-m", "runbrief.datasets.zombie", json.dumps(payload)],
                        capture_output=True, text=True, env=env, timeout=600)
     if p.returncode != -9:
         raise RuntimeError(f"zombie process exited with {p.returncode}: {p.stderr[-2000:]}")

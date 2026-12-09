@@ -28,7 +28,7 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=2, help="processes for model fitting (default 2)")
     ap.add_argument("--reset", action="store_true", help="replace an existing dataset tracking store")
     a = ap.parse_args(argv)
-    from mlflow_agent_retrieval.datasets.timeseries import generate
+    from runbrief.datasets.timeseries import generate
     try:
         res = generate(a.out, small=a.small, source=a.source, workers=a.workers, reset=a.reset)
     except FileExistsError as e:

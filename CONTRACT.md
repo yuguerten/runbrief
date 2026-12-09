@@ -1,4 +1,4 @@
-# Team contract: mlflow-agent-retrieval
+# Team contract: runbrief
 
 Goal: let coding agents (including small open-source models, 7–32B) answer questions about
 hundreds of MLflow runs with a few hundred tokens instead of hundreds of thousands.
@@ -10,14 +10,14 @@ LCBench parquet ──importer──▶ MLflow (sqlite) ──sync──▶ Duck
 ```
 
 ## Paths and environment
-- Project root: `~/fun/mlflow-agent-retrieval`; package: `src/mlflow_agent_retrieval/`
+- Project root: `~/fun/mlflow-agent-retrieval`; package: `src/runbrief/`
 - Run everything with `uv run ...`. **Do not edit `pyproject.toml` / `uv.lock`**: shared deps are
   already installed (mlflow, duckdb, pandas, pyarrow, numpy, scipy, scikit-learn, tiktoken, mcp, pytest).
   If you need another one, say so in your final report.
 - MLflow tracking URI: `sqlite:///<root>/mlflow.db` (env `MLFLOW_TRACKING_URI` overrides)
 - DuckDB mirror: `<root>/data/mirror.duckdb` (env `MAR_DUCKDB` overrides)
 - LCBench data (read-only input): `data/lcbench/configs.parquet`, `data/lcbench/curves.parquet`
-- Shared helpers: `src/mlflow_agent_retrieval/config.py` (paths). Owned by lead.
+- Shared helpers: `src/runbrief/config.py` (paths). Owned by lead.
 
 ## Ownership: only edit your own files
 | Role | Owns |

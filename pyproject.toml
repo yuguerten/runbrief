@@ -1,7 +1,7 @@
 [project]
-name = "mlflow-agent-retrieval"
+name = "runbrief"
 version = "0.1.0"
-description = "Add your description here"
+description = "Compact, token-capped answers about MLflow runs for coding agents (MCP server)"
 readme = "README.md"
 authors = [
     { name = "yuguerten", email = "148626888+yuguerten@users.noreply.github.com" }

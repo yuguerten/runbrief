@@ -6,7 +6,7 @@ loops for MLPs, Optuna studies as nested runs. Every metric, failure and excepti
 happened. The goal is to show where runbrief (sync, digest, server), which so far has only seen
 LCBench, stops generalising.
 
-- Generator: `scripts/make_sweep_dataset.py`, logic in `src/mlflow_agent_retrieval/datasets/`
+- Generator: `scripts/make_sweep_dataset.py`, logic in `src/runbrief/datasets/`
 - Data (not in git): `data/datasets/sklearn_optuna/` in the main checkout
   - `mlflow.db` + `artifacts/`: the tracking store (22 MB + 18 MB, mostly autolog PNGs)
   - `ground_truth.parquet`: one row per non-FINISHED run. **Benchmark only.**
@@ -22,8 +22,8 @@ OUT=$PWD/data/datasets/sklearn_optuna
 export MLFLOW_TRACKING_URI=sqlite:///$OUT/mlflow.db
 export MAR_DUCKDB=$OUT/mirror.duckdb
 uv run python scripts/make_sweep_dataset.py --reset --out $OUT
-uv run python -m mlflow_agent_retrieval.sync --full
-uv run python -m mlflow_agent_retrieval.digest
+uv run python -m runbrief.sync --full
+uv run python -m runbrief.digest
 ```
 
 Options: `--seed N` (default 0), `--jobs N` threads per model (default 2), `--small` (about 53 runs in
