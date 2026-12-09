@@ -206,6 +206,14 @@ def plan(zoo: Zoo, view: DBView, max_exps: int = 4, max_runs: int = 8,
         calls.append(Call("search_notes", {"query": qy, "k": 5}))
     if exps:
         calls.append(Call("search_notes", {"query": "memory lr", "experiment": exps[0], "k": 20}))
+    # ---- discovery: every key, and where a word occurs
+    calls.append(Call("schema", {}))
+    for e in exps:
+        calls += [Call("schema", {"experiment": e}), Call("schema", {"experiment": e, "page": 2})]
+    for qy in ["학습률", "loss"] + [m for m in pick[:2]]:
+        calls.append(Call("find", {"term": qy}))
+    if exps:
+        calls.append(Call("find", {"term": pick[0] if pick else "loss", "experiment": exps[0]}))
     # ---- invalid input
     e0 = exps[0] if exps else "x"
     a0 = al[0] if al else "r1"
@@ -229,6 +237,8 @@ def plan(zoo: Zoo, view: DBView, max_exps: int = 4, max_runs: int = 8,
         Call("effect", {"attribute": "no_such_param_xyz"}, bad=True),
         Call("query", {"sql": "delete from runs"}, bad=True),
         Call("query", {"sql": "select no_such_column_xyz from run_wide"}, bad=True),
+        Call("schema", {"experiment": "no-such-experiment"}, bad=True),
+        Call("find", {"term": ""}, bad=True),
     ]
     if deleted:
         calls.append(Call("run", {"alias": deleted[0]}, bad=True))

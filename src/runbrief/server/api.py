@@ -16,6 +16,8 @@ from runbrief.server.limits import BUDGETS
 from runbrief.server.queries.analysis import analyze as query_analyze
 from runbrief.server.queries.analysis import effect as query_effect
 from runbrief.server.queries.compare import compare as query_compare
+from runbrief.server.queries.discover import find as query_find
+from runbrief.server.queries.discover import schema as query_schema
 from runbrief.server.queries.failures import failures as query_failures
 from runbrief.server.queries.leaderboard import leaderboard as query_leaderboard
 from runbrief.server.queries.overview import list_experiments as query_list_experiments
@@ -123,10 +125,21 @@ def query(sql: str, *, db=None) -> str:
     """Read-only SQL (one SELECT / WITH) over the mirror and run_wide; timeout, row and token caps.
     ≤700 tokens."""
     return _call("query", query_sql, db, sql)
+def schema(experiment: str | None = None, prefix: str | None = None, page: int = 1, *, db=None) -> str:
+    """Every metric / param / tag key of an experiment, grouped by namespace, with counts; without an
+    experiment, every experiment with its key counts. Paginated, never cut silently. ≤1000 tokens."""
+    return _call("schema", query_schema, db, experiment, prefix, page)
+
+
+def find(term: str, experiment: str | None = None, page: int = 1, *, db=None) -> str:
+    """Every experiment where a word occurs (names, params, tags, metric keys, notes), with the field
+    and an example; BM25F + trigram fuzzy matching. Paginated, never cut silently. ≤700 tokens."""
+    return _call("find", query_find, db, term, experiment, page)
 
 
 TOOLS = {
     "list_experiments": list_experiments, "overview": overview, "leaderboard": leaderboard,
     "what_matters": what_matters, "compare": compare, "run": run, "curve": curve,
     "failures": failures, "search_notes": search_notes, "effect": effect, "analyze": analyze, "query": query,
+    "failures": failures, "search_notes": search_notes, "schema": schema, "find": find,
 }

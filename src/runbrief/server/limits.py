@@ -14,6 +14,8 @@ BUDGETS = {
     "effect": 450,
     "analyze": 450,
     "query": 700,
+    "schema": 1000,
+    "find": 700,
 }
 STATUSES = ("FINISHED", "FAILED", "KILLED", "RUNNING")
 MAX_NOISE_RUNS = 1500  # pairwise noise estimate is O(n^2): sample above this

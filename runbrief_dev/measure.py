@@ -33,6 +33,9 @@ def tool_calls(exp: str) -> list[tuple[str, str]]:
         (f"failures({exp!r})", T.failures(exp)),
         ("failures()", T.failures()),
         ("search_notes('out of memory')", T.search_notes("out of memory")),
+        ("schema()", T.schema()),
+        (f"schema({exp!r})", T.schema(exp)),
+        ("find('loss')", T.find("loss")),
     ]
     if fails:
         calls.append((f"run({fails[0]!r}) [failed run]", T.run(fails[0])))
