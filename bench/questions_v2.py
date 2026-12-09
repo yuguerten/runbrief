@@ -582,8 +582,7 @@ class Gen:
     def cat_e(self) -> list[dict]:
         """Attributes = varying params and name tokens. Attributes that split the runs identically form one
         bundle (they cannot be told apart). A matched pair differs in the bundle and agrees on every other
-        attribute, except attributes that are functions of the bundle (e.g. a run-name token that spells the
-        param value)."""
+        attribute, except params derived from the bundle and run-name tokens that spell its value."""
         out, seen_pairs = [], set()
         for g in self.groups():
             pool = [r for e in g["exps"] for r in self.runs(e)]
@@ -621,7 +620,13 @@ class Gen:
             for part, members in bundles.items():
                 if any(seedlike(f) for f in members):
                     continue   # replicates, not an attribute
-                func = [f for f in feats if f not in members and _is_function(labels_of[f], part)]
+                # may differ inside a pair: params derived from the bundle, and name tokens that spell it
+                # (the token occurs in a bundle param's key or values: `adam` for opt=adam). A token that is
+                # merely confounded with the bundle (a dataset name next to its own step count) must match.
+                spell = {t for m in members if m.startswith("param:")
+                         for t in ctokens(m[6:]) + [x for v in feats[m].values() for x in ctokens(v)]}
+                func = [f for f in feats if f not in members and _is_function(labels_of[f], part)
+                        and (f.startswith("param:") or f[4:] in spell)]
                 rest = [f for f in sorted(feats) if f not in members and f not in func]
                 buckets = defaultdict(list)
                 for i in ids:
@@ -671,6 +676,8 @@ class Gen:
                                               for x, y in prs]}
                     if len(labels) != 1:
                         continue   # main-metric candidates disagree
+                    if all(x["metrics"][k] == y["metrics"][k] for x, y in prs for k, _ in mm):
+                        continue   # every pair ties exactly: the metric did not respond (e.g. untrained checks)
                     seen_pairs.add(pairset)
                     lab = labels.pop()
                     ph = g["phrase"][0].upper() + g["phrase"][1:]
