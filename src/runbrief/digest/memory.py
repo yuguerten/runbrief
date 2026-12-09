@@ -43,7 +43,8 @@ def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0,
     from sklearn.inspection import permutation_importance
 
     cols = varying_params(ptab)
-    ok = y.notna() & np.isfinite(y.astype(float))
+    y = y.astype(float)
+    ok = y.notna() & np.isfinite(y) & (y.abs() < 1e30)  # inf, NaN and sqlite's 1e308 "inf" never reach sklearn
     if len(cols) == 0 or ok.sum() < 8:
         return []
     X = pd.DataFrame(index=ptab.index)

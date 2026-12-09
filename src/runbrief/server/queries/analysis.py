@@ -253,6 +253,7 @@ def _encode(X: pd.DataFrame) -> pd.DataFrame:
     for c in X.columns:
         num = M.as_number(X[c])
         if num is not None:
+            num = num.where(np.isfinite(num) & (num.abs() < 1e30))  # inf / 1e308 params: treated as unset
             lo, hi = num.min(), num.max()
             enc[c] = num.fillna(lo - 1 - (hi - lo) if pd.notna(lo) else -1.0)
         else:

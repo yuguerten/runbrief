@@ -1,6 +1,7 @@
 """`run_digest(con)`: recompute every derived table from the sync mirror, idempotently."""
 from __future__ import annotations
 
+import logging
 import math
 import re
 import time
@@ -21,6 +22,8 @@ from .metrics import ExperimentMetrics, infer_metrics
 from .memory import build_memory, importance, numeric_cols, varying_params
 from .fmt import n_tokens, pname, fmt_value, sig
 from .wide import write_wide
+
+log = logging.getLogger(__name__)
 
 DDL = {
     "run_features": "run_id VARCHAR, metric VARCHAR, final DOUBLE, best DOUBLE, best_step BIGINT, "
@@ -467,7 +470,8 @@ def run_digest(con, verbose: bool = False) -> dict:
                 grp = pd.Series({r: run_tags[r].get(part[0]) for r in fin_ids})
                 y = (y * d).groupby(grp).rank(pct=True)
                 part_rows.append((str(exp_id), part[0], part[1], round(part[2], 3)))
-            imp = importance(ep.loc[fin_ids], y) if prim and d and len(ep.columns) else []
+            imp = _safe(f"importance of experiment {exp_id}", lambda: importance(ep.loc[fin_ids], y), []) \
+                if prim and d and len(ep.columns) else []
             order = [c for c, _, _ in imp] + [c for c in vary if c not in {c for c, _, _ in imp}]
             ranked = final.reindex(fin_ids).dropna().sort_values(ascending=d < 0) if d else pd.Series(dtype=float)
             if part:
@@ -593,10 +597,20 @@ def run_digest(con, verbose: bool = False) -> dict:
     return stats
 
 
+def _safe(what: str, fn, default):
+    """Run one optional digest step; on failure log a warning and return default instead of aborting."""
+    try:
+        return fn()
+    except Exception as e:  # noqa: BLE001 - one bad step must not lose the whole digest
+        log.warning("digest: %s failed, skipped: %s: %s", what, type(e).__name__, str(e)[:200])
+        return default
+
+
 def write_analysis_tables(con) -> dict:
-    """run_wide, wide_columns, run_attributes and metric_families (after the main digest tables)."""
-    stats = write_wide(con)
-    stats["metric_families"] = write_families(con)
+    """run_wide, wide_columns, run_attributes and metric_families (after the main digest tables). Each is
+    optional: a failure is logged and the server computes the table on the fly instead."""
+    stats = _safe("wide run table", lambda: write_wide(con), {"wide_columns": 0, "attributes": 0})
+    stats["metric_families"] = _safe("metric families", lambda: write_families(con), 0)
     return stats
 
 
