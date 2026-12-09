@@ -653,7 +653,9 @@ def harness_error(rec: dict, raw: str = "") -> bool:
     """Harness / provider failure, not a wrong answer: reports count it separately, never as wrong."""
     blob = "\n".join([raw[-4000:], rec.get("stderr_tail") or "", str(rec.get("error") or ""),
                       rec.get("final_text") or ""])
-    return bool((rec.get("tokens") or {}).get("total", 0) == 0 or rec.get("server_unreachable")
+    # No tool call but an ANSWER was given: the agent guessed. That is graded (usually wrong), never hidden.
+    unreachable = rec.get("server_unreachable") and not rec.get("answer_found")
+    return bool((rec.get("tokens") or {}).get("total", 0) == 0 or unreachable
                 or rec.get("rate_limited") or "database is locked" in blob.lower()
                 or (rec.get("is_error") and HARNESS_RE.search(blob)))
 
