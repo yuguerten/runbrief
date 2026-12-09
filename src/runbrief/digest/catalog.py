@@ -8,7 +8,7 @@ One row per (experiment, kind, key) in table ``key_catalog``:
     vmin, vmax  numeric range (final values for metrics; params/tags only when every value is numeric),
     n_numeric   values that parse as numbers,
     max_points  longest metric history of the key (metrics only),
-    top_values  most frequent values, most common first (params/tags only, at most 4, each cut to 60 chars),
+    top_values  most frequent values, most common first (params/tags only, at most 4, each cut to 200 chars),
     system      True for MLflow's reserved ``mlflow.*`` tags.
 
 Pure SQL over the sync tables, so the server can run the same query on a mirror that was never
@@ -49,7 +49,7 @@ def _kv_sql(table: str, kind: str, system: str) -> str:
         FROM kv GROUP BY ALL),
     top AS (
         SELECT experiment_id, key,
-               list(left(coalesce(value, ''), 60) ORDER BY c DESC, value)[1:4] AS top_values
+               list(left(coalesce(value, ''), 200) ORDER BY c DESC, value)[1:4] AS top_values
         FROM vc GROUP BY ALL)
     SELECT a.experiment_id, '{kind}' AS kind, a.key, a.n_runs, a.n_distinct,
            CASE WHEN a.n_numeric = a.n_values AND a.n_values > 0 THEN a.vmin END AS vmin,
