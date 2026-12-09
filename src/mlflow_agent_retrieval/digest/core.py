@@ -480,7 +480,7 @@ def run_digest(con, verbose: bool = False) -> dict:
                 best_id = ranked.index[0] if len(ranked) else None
 
             parents = {}
-            exp_short = str(er["experiment_name"].iloc[0] or exp_id).split("/")[-1][:14]
+            exp_short = _exp_short(str(er["experiment_name"].iloc[0] or exp_id))
             structure = []
             for row, s in zip(er.to_dict("records"), sigs):
                 rid = row["run_id"]
@@ -588,6 +588,14 @@ def run_digest(con, verbose: bool = False) -> dict:
         for e, n, dt in exp_stats:
             print(f"  exp {e}: {n} runs, {dt:.2f}s")
     return stats
+
+
+def _exp_short(label: str) -> str:
+    """Last path segment, cut to 14 chars; keeps the ` [short id]` sync adds to duplicate names."""
+    m = re.fullmatch(r"(.*) \[(\w+)\]", label)
+    base, sid = (m[1], m[2]) if m else (label, "")
+    short = base.split("/")[-1][:14]
+    return f"{short} {sid}" if sid else short
 
 
 def _study_card(rid, idn, exp_short, row, g, er, prim, d, final, failures, sigs) -> tuple[str, str]:
