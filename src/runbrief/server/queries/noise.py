@@ -30,7 +30,7 @@ def _config_matrix(p: pd.DataFrame) -> pd.DataFrame:
 def noise_level(ctx: Ctx, exp: str, metric: str, n_pairs: int = 10) -> tuple[float | None, str]:
     """Estimate the one-seed noise (sigma) of the final metric in an experiment.
 
-    LCBench has one seed per config. Exact duplicate configs give true seed noise; otherwise
+    Runs usually have one seed per config. Exact duplicate configs give true seed noise; otherwise
     the n_pairs most similar config pairs give sigma = median|delta| / 0.954, an upper bound
     (it also contains the small config difference). The median residual std of the last 10
     curve steps is reported as a lower bound.

@@ -12,7 +12,7 @@ import duckdb
 from runbrief import store
 from runbrief.server.context import UUID_RE, Ctx, ToolError
 from runbrief.server.format import cap
-from runbrief.server.limits import BUDGETS, PRIMARY
+from runbrief.server.limits import BUDGETS
 from runbrief.server.queries.compare import compare as query_compare
 from runbrief.server.queries.failures import failures as query_failures
 from runbrief.server.queries.leaderboard import leaderboard as query_leaderboard
@@ -65,7 +65,7 @@ def overview(experiment: str, *, db=None) -> str:
     return _call("overview", query_overview, db, experiment)
 
 
-def leaderboard(experiment: str, metric: str | None = PRIMARY, k: int = 10, status: str = "FINISHED",
+def leaderboard(experiment: str, metric: str | None = None, k: int = 10, status: str = "FINISHED",
                 group: str | None = None, *, db=None) -> str:
     """Top-k runs by final metric (default: the experiment's primary) with `run name [alias]` and varying
     params. Sweep parents, seed/fold children and resumed segments are left out unless group= selects a
@@ -73,7 +73,7 @@ def leaderboard(experiment: str, metric: str | None = PRIMARY, k: int = 10, stat
     return _call("leaderboard", query_leaderboard, db, experiment, metric, k, status, group)
 
 
-def what_matters(experiment: str, metric: str | None = PRIMARY, *, db=None) -> str:
+def what_matters(experiment: str, metric: str | None = None, *, db=None) -> str:
     """Hyperparameter importance (binned R2) and effect direction. ≤200 tokens."""
     return _call("what_matters", query_what_matters, db, experiment, metric)
 
@@ -88,7 +88,7 @@ def run(alias: str, *, db=None) -> str:
     return _call("run", query_run, db, alias)
 
 
-def curve(alias: str, metric: str | None = PRIMARY, points: int = 10, *, db=None) -> str:
+def curve(alias: str, metric: str | None = None, points: int = 10, *, db=None) -> str:
     """Downsampled metric curve on one line. ≤120 tokens."""
     return _call("curve", query_curve, db, alias, metric, points)
 

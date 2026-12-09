@@ -1,9 +1,6 @@
 """Token budgets and argument limits of the MCP tools (CONTRACT.md "Hard caps")."""
 from __future__ import annotations
 
-# Kept for backward compatibility: metric parameters now default to None = the experiment's primary metric
-# (experiment_metrics, written by the digest), never to a hard-coded name.
-PRIMARY = None
 BUDGETS = {
     "list_experiments": 400,
     "overview": 250,

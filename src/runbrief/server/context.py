@@ -298,7 +298,7 @@ class Ctx:
         if s in names:
             return s
         for m in names:
-            if m.lower() == s.lower() or m.lower() == s.lower().replace("train/", ""):
+            if m.lower() == s.lower():
                 return m
         if not names:
             raise ToolError(f"No metrics logged in {exp}." if exp is not None
