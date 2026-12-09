@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-import duckdb
-
+from .. import store
 from ..config import duckdb_path
 from .core import run_digest
 
@@ -15,7 +14,7 @@ def main() -> None:
     ap.add_argument("--show", type=int, default=0, help="print N random cards and one experiment memory")
     ap.add_argument("-v", "--verbose", action="store_true", help="per-experiment timing")
     a = ap.parse_args()
-    con = duckdb.connect(a.db)
+    con = store.connect(a.db)
     try:
         stats = run_digest(con, verbose=a.verbose)
         print(" ".join(f"{k}={v}" for k, v in stats.items()))

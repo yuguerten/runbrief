@@ -9,6 +9,7 @@ import re
 import duckdb
 import pandas as pd
 
+from runbrief import store
 from runbrief.digest.cards import ident as _ident
 from runbrief.digest.metrics import fmt_metric_list, infer_metrics, name_direction, parse_name
 from runbrief.server.format import did_you_mean
@@ -35,8 +36,7 @@ class Ctx:
 
     def __init__(self, con: duckdb.DuckDBPyConnection):
         self.con = con
-        self.tables = {r[0] for r in con.execute(
-            "select table_name from information_schema.tables").fetchall()}
+        self.tables = store.tables(con)
         if "runs" not in self.tables:
             raise ToolError("The DuckDB mirror has no 'runs' table yet. Run sync first: "
                             "uv run python -m runbrief.sync")
@@ -344,9 +344,7 @@ class Ctx:
     def tag_reasons(self, run_id) -> list[tuple[str, str | None]]:
         if not self.has("run_tags_derived"):
             return []
-        has_reason = "reason" in {r[0] for r in self.con.execute(
-            "select column_name from information_schema.columns where table_name='run_tags_derived'").fetchall()}
-        col = "reason" if has_reason else "null"
+        col = "reason" if "reason" in store.columns(self.con, "run_tags_derived") else "null"
         return self.con.execute(f"select tag, {col} from run_tags_derived where run_id = ? order by tag",
                                 [run_id]).fetchall()
 

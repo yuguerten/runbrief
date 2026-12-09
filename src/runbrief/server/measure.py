@@ -11,9 +11,7 @@ import argparse
 import json
 import re
 
-import duckdb
-
-from runbrief import config
+from runbrief import config, store
 from runbrief.server import api as T
 from runbrief.server.format import n_tokens
 from runbrief.server.limits import BUDGETS
@@ -76,7 +74,7 @@ def main() -> None:
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--no-baseline", action="store_true")
     a = ap.parse_args()
-    con = duckdb.connect(str(config.duckdb_path()), read_only=True)
+    con = store.connect_read_only()
     exp = a.experiment or con.execute("select min(experiment_name) from runs").fetchone()[0]
     con.close()
     print(f"experiment: {exp}\n{'call':45} tokens  budget")

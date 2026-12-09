@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+from .. import store
 from .analysis import (assign_tags, classify_failure, metric_roles, preempted_evidence, pruned_evidence,
                        run_signals)
 from .groups import build_groups, merge_resumed
@@ -116,9 +117,8 @@ def _load(con):
     tags = con.execute("SELECT run_id, key, value FROM tags").df()
     # long curves are downsampled in SQL (keeping first, last, best, worst and first non-finite points)
     mh = con.execute(_HISTORY_SQL).df()
-    tables = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
     exp_tags = (con.execute("SELECT experiment_id, key, value FROM experiment_tags").df()
-                if "experiment_tags" in tables else pd.DataFrame(columns=["experiment_id", "key", "value"]))
+                if "experiment_tags" in store.tables(con) else pd.DataFrame(columns=["experiment_id", "key", "value"]))
     return runs, params, tags, mh, exp_tags
 
 

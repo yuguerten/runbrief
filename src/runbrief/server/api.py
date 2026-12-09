@@ -7,12 +7,9 @@ benchmarks; pass ``db=`` to point at another DuckDB file.
 """
 from __future__ import annotations
 
-import time
-from pathlib import Path
-
 import duckdb
 
-from runbrief import config
+from runbrief import store
 from runbrief.server.context import UUID_RE, Ctx, ToolError
 from runbrief.server.format import cap
 from runbrief.server.limits import BUDGETS, PRIMARY
@@ -28,17 +25,12 @@ from runbrief.server.queries.what_matters import what_matters as query_what_matt
 
 
 def _connect(db) -> duckdb.DuckDBPyConnection:
-    path = Path(db) if db else config.duckdb_path()
-    if not path.exists():
-        raise ToolError(f"No DuckDB mirror at {path}. Run sync and digest first.")
-    last = None
-    for _ in range(10):
-        try:
-            return duckdb.connect(str(path), read_only=True)
-        except duckdb.Error as e:  # writer holds the lock
-            last = e
-            time.sleep(0.3)
-    raise ToolError(f"Database is busy (sync or digest is writing). Retry in a moment. ({last})")
+    try:
+        return store.connect_read_only(db)
+    except store.MirrorMissing as e:
+        raise ToolError(f"No DuckDB mirror at {e}. Run sync and digest first.")
+    except store.MirrorBusy as e:
+        raise ToolError(f"Database is busy (sync or digest is writing). Retry in a moment. ({e})")
 
 
 def _call(name: str, fn, db, *args) -> str:
