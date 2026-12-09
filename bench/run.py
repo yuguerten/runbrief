@@ -160,21 +160,61 @@ def child_env(extra: dict | None = None) -> dict:
 
 
 def run_proc(cmd: list[str], cwd: Path, env: dict, timeout: float,
-             stdin: str | None = None) -> tuple[str, str, int | None, bool, float]:
+             stdin: str | None = None) -> tuple[str, str, int | None, bool, float, list[float]]:
+    """Run a CLI; returns (stdout, stderr, exit code, timed out, wall s, arrival time of each stdout line).
+
+    stdout is read line by line in a thread so every agent event gets a timestamp (see `timing`)."""
+    import threading
     t0 = time.monotonic()
     p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL, text=True,
                          start_new_session=True)
+    lines, times, errs = [], [], []
+
+    def read_out():
+        for ln in p.stdout:
+            lines.append(ln)
+            times.append(time.monotonic() - t0)
+
+    def read_err():
+        errs.append(p.stderr.read())
+
+    th = [threading.Thread(target=read_out, daemon=True), threading.Thread(target=read_err, daemon=True)]
+    for t in th:
+        t.start()
+    if stdin is not None:
+        try:
+            p.stdin.write(stdin)
+            p.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+    timed_out = False
     try:
-        out, err = p.communicate(input=stdin, timeout=timeout)
-        return out, err, p.returncode, False, time.monotonic() - t0
+        p.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        timed_out = True
         try:
             os.killpg(p.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        out, err = p.communicate()
-        return out or "", err or "", None, True, time.monotonic() - t0
+        p.wait()
+    for t in th:
+        t.join(timeout=10)
+    return ("".join(lines), "".join(errs), None if timed_out else p.returncode, timed_out,
+            time.monotonic() - t0, times)
+
+
+STALL_S = 30.0
+
+
+def timing(times: list[float], stall_s: float = STALL_S) -> dict:
+    """active_s = time between the first and the last agent event, minus every gap longer than `stall_s`
+    (provider stalls, queueing); stalls = number of such gaps."""
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    return {"active_s": round(sum(g for g in gaps if g <= stall_s), 2),
+            "stalls": sum(g > stall_s for g in gaps),
+            "stalled_s": round(sum(g for g in gaps if g > stall_s), 2),
+            "n_events": len(times)}
 
 
 # ---------------------------------------------------------------- Claude Code
@@ -247,9 +287,9 @@ def parse_claude(stdout: str) -> dict:
 def run_claude(model: str, prompt: str, spec: dict, base: Path, cwd: Path, timeout: float) -> tuple[dict, str]:
     cfg = base / "mcp.json"
     cfg.write_text(json.dumps({"mcpServers": {SERVER_NAME: {"type": "stdio", **spec}}}))
-    out, err, code, to, wall = run_proc(claude_cmd(prompt, model, cfg), cwd, child_env(), timeout)
+    out, err, code, to, wall, times = run_proc(claude_cmd(prompt, model, cfg), cwd, child_env(), timeout)
     r = parse_claude(out)
-    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:])
+    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:], **timing(times))
     return r, out
 
 
@@ -279,9 +319,9 @@ def run_claude_assistant(model, prompt, spec, base, cwd, timeout, full=False):
     sp = base / "system_prompt.txt"
     sp.write_text(assistant_system_prompt(spec["env"]["MLFLOW_TRACKING_URI"]))
     env = child_env(spec["env"])
-    out, err, code, to, wall = run_proc(claude_assistant_cmd(model, sp, full), cwd, env, timeout, stdin=prompt)
+    out, err, code, to, wall, times = run_proc(claude_assistant_cmd(model, sp, full), cwd, env, timeout, stdin=prompt)
     r = parse_claude(out)
-    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:])
+    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:], **timing(times))
     return r, out
 
 
@@ -370,10 +410,10 @@ def run_mlflow_oai(model, prompt, spec, base, cwd, timeout, full=False):
     cmd = [str(VENV_BIN / "python"), str(ROOT / "bench" / "assistant_oss.py"), "--model", model, "--cwd", str(cwd)]
     if full:
         cmd.append("--full-access")
-    out, err, code, to, wall = run_proc(cmd, cwd, child_env(spec["env"]), timeout, stdin=prompt)
+    out, err, code, to, wall, times = run_proc(cmd, cwd, child_env(spec["env"]), timeout, stdin=prompt)
     from mlflow.assistant.providers.prompts import ASSISTANT_SYSTEM_PROMPT
     r = parse_oai(out, ASSISTANT_SYSTEM_PROMPT.format(tracking_uri=uri), prompt)
-    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:])
+    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:], **timing(times))
     return r, out
 
 
@@ -462,12 +502,12 @@ def run_opencode(model: str, prompt: str, spec: dict, base: Path, cwd: Path, tim
         # The key lives in ~/.zshrc: let a fresh interactive zsh load it into opencode's env only.
         # It never enters this process, the records or the transcripts.
         cmd = ["zsh", "-ic", 'exec "$@"', "zsh", *cmd]
-    out, err, code, to, wall = run_proc(cmd, cwd, child_env({"OPENCODE_CONFIG": str(cfg)}), timeout)
+    out, err, code, to, wall, times = run_proc(cmd, cwd, child_env({"OPENCODE_CONFIG": str(cfg)}), timeout)
     r = parse_opencode(out)
     # the answer line may sit in an earlier text part if the model added trailing chatter
     if "ANSWER" not in r["text"].upper() and "ANSWER" in r["all_text"].upper():
         r["text"] = r["all_text"]
-    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:])
+    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:], **timing(times))
     return r, out
 
 
@@ -543,11 +583,11 @@ def parse_codex(stdout: str) -> dict:
 
 
 def run_codex(model: str, prompt: str, spec: dict, base: Path, cwd: Path, timeout: float) -> tuple[dict, str]:
-    out, err, code, to, wall = run_proc(codex_cmd(model, spec), cwd, child_env(), timeout, stdin=prompt)
+    out, err, code, to, wall, times = run_proc(codex_cmd(model, spec), cwd, child_env(), timeout, stdin=prompt)
     r = parse_codex(out)
     if "ANSWER" not in r["text"].upper() and "ANSWER" in r["all_text"].upper():
         r["text"] = r["all_text"]
-    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:])
+    r.update(exit_code=code, timeout=to, wall_s=round(wall, 2), stderr_tail=err[-2000:], **timing(times))
     return r, out
 
 
@@ -605,6 +645,19 @@ def context_overflow(text: str) -> bool:
     return bool(OVERFLOW_RE.search(text or ""))
 
 
+HARNESS_RE = re.compile(r"database is locked|server_unreachable|connection refused|ECONNRESET|overloaded_error|"
+                        r"internal server error|\b5\d\d\b (?:error|status)|service unavailable", re.I)
+
+
+def harness_error(rec: dict, raw: str = "") -> bool:
+    """Harness / provider failure, not a wrong answer: reports count it separately, never as wrong."""
+    blob = "\n".join([raw[-4000:], rec.get("stderr_tail") or "", str(rec.get("error") or ""),
+                      rec.get("final_text") or ""])
+    return bool((rec.get("tokens") or {}).get("total", 0) == 0 or rec.get("server_unreachable")
+                or rec.get("rate_limited") or "database is locked" in blob.lower()
+                or (rec.get("is_error") and HARNESS_RE.search(blob)))
+
+
 RATE_RE = re.compile(r"hit your [\w -]*limit|usage limit|rate.?limit(ed)?\b|too many requests|\b429\b|quota exceeded", re.I)
 
 
@@ -626,7 +679,7 @@ def done_keys(path: Path, retry_failed: bool) -> set:
             except json.JSONDecodeError:
                 continue
             if retry_failed and (d.get("timeout") or d.get("is_error") or d.get("rate_limited")
-                                 or d.get("server_unreachable")):
+                                 or d.get("server_unreachable") or d.get("harness_error")):
                 continue
             keys.add(d["key"])
     return keys
@@ -644,6 +697,13 @@ def dataset_paths(name: str, data_root: Path = None) -> dict:
     d = root / "data" / "datasets" / name
     return {"mlflow_db": d / "mlflow.db", "duckdb": d / "mirror.duckdb",
             "qfile": ROOT / "bench" / "datasets" / name / "questions.json"}
+
+
+def is_v2(qfile) -> bool:
+    try:
+        return isinstance(json.loads(Path(qfile).read_text()), dict)
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
@@ -680,12 +740,16 @@ def run_cell(arm: str, agent: str, q, rep: int, args, tdir: Path) -> dict:
     rec["server_unreachable"] = q is not None and arm in ("official", "runbrief") and not any(
         str(n).startswith((f"mcp__{SERVER_NAME}__", f"{SERVER_NAME}_")) for n in (r.get("tool_names") or {}))
     rec["context_overflow"] = context_overflow(raw + "\n" + (r.get("stderr_tail") or "") + "\n" + str(r.get("error") or ""))
+    rec["harness_error"] = q is not None and harness_error(rec, raw)
+    rec["qset"] = Path(getattr(args, "qfile", None) or "").name or None
     if q is not None:
-        g = grading.grade(ans, q.grader) if not (r["timeout"] or not ans) else \
+        judge = None
+        if getattr(args, "judge", False):   # off by default; a different model than the one under test
+            jm = getattr(args, "judge_model", "haiku")
+            judge = lambda qq, gg, aa: grading.llm_judge(qq, gg, aa, model=jm)  # noqa: E731
+        g = grading.grade(ans, q.grader, judge=judge, question=q.question, gold=q.gold) \
+            if not (r["timeout"] or not ans) else \
             {"score": 0.0, "correct": False, "detail": "timeout" if r["timeout"] else "no answer"}
-        if args.judge and not g["correct"] and q.grader.get("judge") and ans:
-            j = grading.llm_judge(q.question, q.gold, ans)
-            g = {**j, "machine": g}
         rec["grade"] = g
     return rec
 
@@ -711,10 +775,17 @@ def main(argv=None):
     ap.add_argument("--retry-failed", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="re-run the selected cells even if recorded (appends; the report keeps the last record)")
-    ap.add_argument("--judge", action="store_true", help="LLM-judge fallback for free-text questions (costs calls)")
+    ap.add_argument("--judge", action="store_true",
+                    help="LLM-judge fallback for graders marked judge=true, only when the machine grade is wrong "
+                         "(off by default; costs calls)")
+    ap.add_argument("--judge-model", default="haiku", help="judge model; must differ from the models under test")
     ap.add_argument("--probe", action="store_true", help="run the isolation probe instead of questions")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.reps < 1:
+        ap.error("--reps must be >= 1")
+    if a.judge and any(ag.split(":", 1)[-1] == a.judge_model for ag in a.agents.split(",")):
+        ap.error(f"--judge-model {a.judge_model} is also under test; pick a different judge")
     for k, v in dataset_paths(a.dataset).items():   # explicit paths win over the dataset's
         if getattr(a, k) is None:
             setattr(a, k, v)
@@ -732,6 +803,9 @@ def main(argv=None):
             qs = [q for q in qs if q.category in a.categories.split(",")]
         if a.limit:
             qs = qs[: a.limit]
+    if not a.probe and a.reps < 3 and is_v2(a.qfile):
+        print(f"note: --reps {a.reps}: v2 reports give accuracy with a 95% CI over repetitions; use --reps >= 3",
+              file=sys.stderr)
     arms, agents = a.arms.split(","), a.agents.split(",")
     arms = ["runbrief" if x == "ours" else x for x in arms]
     if "runbrief" in arms and a.runbrief_python and not os.access(a.runbrief_python, os.X_OK) and not a.dry_run:
@@ -757,7 +831,8 @@ def main(argv=None):
         g = rec.get("grade", {})
         print(f"[{i}/{len(cells)}] {arm:8s} {ag:40s} {qid:5s} ok={g.get('correct')} "
               f"tok={rec['tokens']['total']} calls={rec['tool_calls']} t={rec['wall_s']}s "
-              f"{'TIMEOUT ' if rec['timeout'] else ''}{'VIOLATION ' + str(rec['isolation_violations']) if rec['isolation_violations'] else ''}"
+              f"active={rec.get('active_s')}s stalls={rec.get('stalls')} "
+              f"{'HARNESS_ERROR ' if rec.get('harness_error') else ''}{'TIMEOUT ' if rec['timeout'] else ''}{'VIOLATION ' + str(rec['isolation_violations']) if rec['isolation_violations'] else ''}"
               f" ans={rec['answer'][:60]!r}", flush=True)
 
 
