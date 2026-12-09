@@ -46,6 +46,8 @@ class Question:
     gold: str                # human-readable gold answer (for reports and the LLM judge)
     meta: dict = field(default_factory=dict)
     preamble: str | None = None   # dataset-specific prompt template; None = the LCBench PREAMBLE
+    evidence: dict | None = None  # v2: facts the gold was computed from (for hand checking)
+    natural: dict | None = None   # v2: phrasing checks (no metric key / direction words in the question)
 
     def prompt(self) -> str:
         return (self.preamble or PREAMBLE).format(question=self.question, fmt=self.fmt)
@@ -407,7 +409,11 @@ def save(qs: list[Question], path: Path) -> None:
 
 
 def load(path: Path = DEFAULT_OUT) -> list[Question]:
-    return [Question(**d) for d in json.loads(Path(path).read_text())]
+    """v1 files are a list of questions; v2 files are {"meta": ..., "questions": [...]}."""
+    data = json.loads(Path(path).read_text())
+    if isinstance(data, dict):
+        data = data["questions"]
+    return [Question(**d) for d in data]
 
 
 def main(argv=None):
