@@ -1,6 +1,6 @@
 """Invariant harness: run every public tool over a zoo and report violations.
 
-Only the public surface is used: ``server.tools.TOOLS`` / ``BUDGETS`` (CONTRACT "Hard caps"),
+Only the public surface is used: ``server.api.TOOLS`` / ``BUDGETS`` (CONTRACT "Hard caps"),
 ``digest.run_digest`` and ``sync.sync``. Tool arguments are matched to each function's
 signature by parameter name, so renamed or extra optional parameters on the core branch
 don't break the harness.
@@ -135,7 +135,7 @@ def mlflow_pipeline(zoo: Zoo, workdir) -> tuple[dict, Path]:
 
 # ------------------------------------------------------------------------------- calls
 def _tools():
-    from runbrief.server import tools
+    from runbrief.server import api as tools
     return tools
 
 

@@ -14,7 +14,9 @@ import re
 import duckdb
 
 from runbrief import config
-from runbrief.server import tools as T
+from runbrief.server import api as T
+from runbrief.server.format import n_tokens
+from runbrief.server.limits import BUDGETS
 
 
 def tool_calls(exp: str) -> list[tuple[str, str]]:
@@ -62,10 +64,10 @@ def baseline(exp: str) -> dict[str, int]:
         for k in r.data.metrics:
             hist_all.append([{"key": m.key, "value": m.value, "step": m.step, "timestamp": m.timestamp}
                              for m in client.get_metric_history(r.info.run_id, k)])
-    s1 = T.n_tokens(dump)
+    s1 = n_tokens(dump)
     return {"runs": len(runs), "search_runs": s1,
-            "history_val_acc_top10": T.n_tokens(json.dumps(hist_one)),
-            "history_all_top10": T.n_tokens(json.dumps(hist_all))}
+            "history_val_acc_top10": n_tokens(json.dumps(hist_one)),
+            "history_all_top10": n_tokens(json.dumps(hist_all))}
 
 
 def main() -> None:
@@ -80,7 +82,7 @@ def main() -> None:
     print(f"experiment: {exp}\n{'call':45} tokens  budget")
     for name, out in tool_calls(exp):
         fn = name.split("(")[0]
-        print(f"{name:45} {T.n_tokens(out):6}  {T.BUDGETS[fn]}")
+        print(f"{name:45} {n_tokens(out):6}  {BUDGETS[fn]}")
         if a.show:
             print(out + "\n")
     if not a.no_baseline:

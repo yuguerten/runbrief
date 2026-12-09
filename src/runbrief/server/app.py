@@ -1,4 +1,4 @@
-"""MCP wiring (stdio). All logic lives in tools.py; this file only exposes it.
+"""MCP wiring (stdio). All logic lives in api.py (and server/queries/); this file only exposes it.
 
 Run: uv run python -m runbrief.server
 """
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer
 
-from runbrief.server import tools as T
+from runbrief.server import api as T
 
 INSTRUCTIONS = """Answers about MLflow runs. Run labels include a short alias like r12 and the MLflow run name.
 Start with list_experiments(), then overview(experiment), leaderboard(experiment),

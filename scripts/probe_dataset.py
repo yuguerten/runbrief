@@ -32,7 +32,9 @@ def main(argv=None) -> int:
     import duckdb
 
     from runbrief.digest.core import run_digest
-    from runbrief.server import tools as T
+    from runbrief.server import api as T
+    from runbrief.server.context import Ctx
+    from runbrief.server.format import n_tokens
     from runbrief.sync import sync
 
     out: list[str] = []
@@ -68,13 +70,13 @@ def main(argv=None) -> int:
         except Exception as e:  # noqa: BLE001
             res = f"CRASH {type(e).__name__}: {e}"
         dt = time.perf_counter() - t0
-        emit(f"\n>>> {expr}    [{T.n_tokens(res)} tok, {dt:.2f}s]")
+        emit(f"\n>>> {expr}    [{n_tokens(res)} tok, {dt:.2f}s]")
         emit(res)
         return res
 
     call("list_experiments()")
     with duckdb.connect(str(d / "mirror.duckdb"), read_only=True) as con:
-        exps = T.Ctx(con).experiments
+        exps = Ctx(con).experiments
     for e in exps:
         call(f"overview({e!r})")
         lb = call(f"leaderboard({e!r})")

@@ -5,7 +5,10 @@ import re
 import duckdb
 import pytest
 
-from runbrief.server import tools as T
+from runbrief.server import api as T
+from runbrief.server.format import n_tokens
+from runbrief.server.limits import BUDGETS, MAX_POINTS
+from runbrief.server.queries import search
 from runbrief.server.fixture import build_fixture
 
 UUID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-")
@@ -44,7 +47,7 @@ GOOD_CALLS = [
 def test_tool_under_budget_and_no_uuid(db, ids, name, args, kw):
     out = T.TOOLS[name](*args, db=db, **kw)
     assert out.strip()
-    assert T.n_tokens(out) <= T.BUDGETS[name], out
+    assert n_tokens(out) <= BUDGETS[name], out
     assert not UUID.search(out), out
     for rid in ids.values():
         assert rid not in out
@@ -88,9 +91,9 @@ def test_leaderboard_lower_is_better(db):
 
 
 def test_leaderboard_token_cap_truncates(db, monkeypatch):
-    monkeypatch.setitem(T.BUDGETS, "leaderboard", 150)
+    monkeypatch.setitem(BUDGETS, "leaderboard", 150)
     out = T.leaderboard("toyA", k=9, db=db)
-    assert T.n_tokens(out) <= 150
+    assert n_tokens(out) <= 150
     assert "more rows cut at token cap, use k=" in out
 
 
@@ -131,7 +134,7 @@ def test_curve_one_line(db):
     out = T.curve("r6", db=db)
     assert "\n" not in out and "NaN" in out and "first non-finite at step 6" in out
     out = T.curve("r1", points=500, db=db)
-    assert f"{T.MAX_POINTS} shown" in out
+    assert f"{MAX_POINTS} shown" in out
 
 
 def test_failures_grouped_with_pattern(db):
@@ -153,12 +156,12 @@ def test_retriever_hook(db):
     class Fake:
         def search(self, query, docs, k):
             return [(next(iter(docs)), 1.0)]
-    old = T._RETRIEVER
-    T.set_retriever(Fake())
+    old = search._RETRIEVER
+    search.set_retriever(Fake())
     try:
         assert "1 matching runs" in T.search_notes("anything", db=db)
     finally:
-        T.set_retriever(old)
+        search.set_retriever(old)
 
 
 BAD_CALLS = [
@@ -185,7 +188,7 @@ def test_bad_input(db, name, args, expect):
     out = T.TOOLS[name](*args, db=db)
     assert expect in out, out
     assert not UUID.search(out), out
-    assert T.n_tokens(out) <= T.BUDGETS[name]
+    assert n_tokens(out) <= BUDGETS[name]
 
 
 def test_missing_db(tmp_path):

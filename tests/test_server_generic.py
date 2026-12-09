@@ -4,7 +4,9 @@ from generic_data import build, build_axes
 import pytest
 
 from runbrief.digest.core import run_digest
-from runbrief.server import tools as T
+from runbrief.server import api as T
+from runbrief.server.format import n_tokens
+from runbrief.server.limits import BUDGETS
 
 
 @pytest.fixture(scope="module")
@@ -130,7 +132,7 @@ def test_failures_keeps_every_class_line(tmp_path):
     m.con.close()
     for exp in (None, "big-exp"):
         out = T.failures(exp, db=path)
-        assert T.n_tokens(out) <= T.BUDGETS["failures"]
+        assert n_tokens(out) <= BUDGETS["failures"]
         assert "cut at token cap" not in out and "capped" not in out
         for cls, n in sizes.items():
             assert re.search(rf"^{cls} x{n}: \S.*? \[r\d+\]", out, re.M), (cls, out)

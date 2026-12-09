@@ -33,7 +33,8 @@ def main(argv=None) -> None:
 
     from runbrief import sync
     from runbrief.digest import run_digest
-    from runbrief.server import tools as T
+    from runbrief.server import api as T
+    from runbrief.server.format import n_tokens
 
     if not a.skip_sync:
         t0 = time.time()
@@ -75,7 +76,7 @@ def main(argv=None) -> None:
             out = fn(*args, **kw)
         except Exception:
             out = "EXCEPTION\n" + traceback.format_exc(limit=3)
-        print(f"\n### {label}  [{time.time() - t0:.2f}s, {T.n_tokens(out)} tok]\n{out}")
+        print(f"\n### {label}  [{time.time() - t0:.2f}s, {n_tokens(out)} tok]\n{out}")
         return out
 
     call("list_experiments()", T.list_experiments)

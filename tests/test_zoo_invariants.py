@@ -4,7 +4,7 @@ from dataclasses import replace
 import duckdb
 import pytest
 
-from runbrief.server.tools import TOOLS
+from runbrief.server.api import TOOLS
 from runbrief.zoo import SCALES, Scale, ZooSpec, build, random_spec
 from runbrief.zoo.check import (
     Call, DBView, check, digest_db, mirror_pipeline, mlflow_pipeline, plan, run_plan,
