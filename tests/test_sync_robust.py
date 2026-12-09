@@ -187,3 +187,33 @@ def test_display_names():
     assert out == {"1": "x [1]", "2": "x [2]", "3": "y",
                    "123456789012": "z [12345678]", "123456700000": "z [12345670]",
                    "4": "4"}
+
+
+def _snapshot(root):
+    """Every path under root with its mode and content hash (directories: mode only)."""
+    import hashlib
+    out = {}
+    for p in sorted(root.rglob("*")):
+        st = p.lstat()
+        out[str(p.relative_to(root))] = (st.st_mode, st.st_mtime_ns,
+                                         hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None)
+    return out
+
+
+def test_read_only_store_without_trash_is_never_written(store, tmp_path):
+    root, exps, runs = store
+    shutil.rmtree(root / ".trash")
+    for p in [root, *root.rglob("*")]:
+        p.chmod(p.stat().st_mode & ~0o222)
+    try:
+        before = _snapshot(root)
+        db = tmp_path / "m.duckdb"
+        for executor in ("thread", "process"):
+            rep = sync(tracking_uri=root.as_uri(), db_path=db, full=True, executor=executor, workers=2)
+            assert rep.runs_added + rep.runs_updated == len(runs) - 1
+            assert rep.issue_counts() == {"run": 1, "history": 1}
+        assert _snapshot(root) == before
+        assert not (root / ".trash").exists()
+    finally:
+        for p in [root, *root.rglob("*")]:
+            p.chmod(p.stat().st_mode | 0o200)

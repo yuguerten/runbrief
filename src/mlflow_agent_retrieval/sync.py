@@ -9,6 +9,8 @@ Real stores are messy, and one bad run never stops a sync
 ----------------------------------------------------------
 * ``mlruns/`` folder stores: MLflow 3.x refuses them unless ``MLFLOW_ALLOW_FILE_STORE=true``.
   runbrief only reads, so the sync sets it for its own process when the URI is a file store.
+  The store is read through a temporary view of symlinks (with an empty ``.trash/`` if it
+  has none), so nothing is ever written into it and read-only stores work.
   A missing folder is an error (MLflow would silently create an empty store).
 * Unreadable runs (e.g. an empty ``meta.yaml`` left by a killed job) make ``search_runs`` fail
   for their whole experiment. The sync then lists the run folders and reads each with
@@ -51,11 +53,13 @@ CLI: ``uv run python -m mlflow_agent_retrieval.sync [--full] [--experiments ...]
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fnmatch
 import math
 import os
 import re
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -238,6 +242,26 @@ def _prepare_tracking(uri: str) -> Path | None:
             raise SystemExit(f"MLflow file store not found: {root} (tracking URI {uri!r})")
         os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
     return root
+
+
+@contextlib.contextmanager
+def _read_view(uri: str, root: Path | None):
+    """Tracking URI to read through, guaranteeing nothing is written into a file store.
+
+    MLflow's FileStore creates ``.trash/`` when the store has none (and fails on a read-only
+    store). For file stores, read through a temporary folder holding a symlink to every entry of
+    the store plus an empty ``.trash/`` when the store lacks one. Other URIs are used as given.
+    """
+    if root is None:
+        yield uri
+        return
+    with tempfile.TemporaryDirectory(prefix="runbrief-view-") as tmp:
+        view = Path(tmp) / "mlruns"
+        view.mkdir()
+        for entry in root.iterdir():
+            (view / entry.name).symlink_to(entry.resolve(), target_is_directory=entry.is_dir())
+        (view / ".trash").mkdir(exist_ok=True)
+        yield view.as_uri()
 
 
 def _err(e: BaseException) -> str:
@@ -529,10 +553,15 @@ def sync(
     """
     t0 = time.perf_counter()
     uri = tracking_uri or config.tracking_uri()
+    root = _prepare_tracking(uri)
+    with _read_view(uri, root) as read_uri:
+        return _sync(uri, read_uri, root, db_path, full, workers, experiments, verbose, executor, t0)
+
+
+def _sync(uri, read_uri, root, db_path, full, workers, experiments, verbose, executor, t0) -> SyncReport:
     path = Path(db_path) if db_path else config.duckdb_path()
     rep = SyncReport(tracking_uri=uri, db_path=str(path), full=full)
-    root = _prepare_tracking(uri)
-    client = MlflowClient(tracking_uri=uri)
+    client = MlflowClient(tracking_uri=read_uri)
 
     def lap(name: str, since: float) -> float:
         now = time.perf_counter()
@@ -604,7 +633,7 @@ def sync(
     # Fetch metric history in parallel for new/changed runs.
     jobs = [(r.info.run_id, m.key) for r in need_history for m in _latest(r)]
     rep.history_calls = len(jobs)
-    history, failed = _fetch_all(client, uri, jobs, workers, executor, verbose) if jobs else ([], {})
+    history, failed = _fetch_all(client, read_uri, jobs, workers, executor, verbose) if jobs else ([], {})
     for r in need_history:
         if r.info.run_id in failed:
             rep.issues.append(("history", r.info.experiment_id, r.info.run_id,

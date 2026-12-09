@@ -16,7 +16,8 @@ LCBench parquet ──importer──▶ MLflow (sqlite) ──sync──▶ Duck
   If you need another one, say so in your final report.
 - MLflow tracking URI: `sqlite:///<root>/mlflow.db` (env `MLFLOW_TRACKING_URI` overrides). `file:///path/mlruns` and
   plain paths work too: the sync sets `MLFLOW_ALLOW_FILE_STORE=true` for its own process (MLflow 3.x refuses file
-  stores without it; runbrief only reads them).
+  stores without it; runbrief only reads them). The sync never writes into a file store: it reads through a
+  temporary symlink view (MLflow's FileStore would otherwise create `.trash/`), so read-only stores work.
 - DuckDB mirror: `<root>/data/mirror.duckdb` (env `MAR_DUCKDB` overrides)
 - LCBench data (read-only input): `data/lcbench/configs.parquet`, `data/lcbench/curves.parquet`
 - Shared helpers: `src/mlflow_agent_retrieval/config.py` (paths). Owned by lead.
