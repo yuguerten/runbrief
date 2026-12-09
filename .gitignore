@@ -20,3 +20,4 @@ mlruns/
 # Benchmark outputs stay local
 bench/results/
 design/
+CLAUDE.md
