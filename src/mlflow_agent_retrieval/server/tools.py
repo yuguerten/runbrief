@@ -382,6 +382,23 @@ class Ctx:
     def experiments(self) -> list[str]:
         return sorted(self.runs["experiment_name"].dropna().unique())
 
+    @functools.cached_property
+    def raw_exp_names(self) -> dict[str, str]:
+        """experiment_id -> MLflow name (several experiments can share one)."""
+        if self.has("experiments"):
+            return dict(self.con.execute("select experiment_id, name from experiments").fetchall())
+        return {}
+
+    @functools.cached_property
+    def unreadable(self) -> str:
+        """One line about what sync could not read from MLflow, or ''."""
+        if not self.has("sync_issues"):
+            return ""
+        n = dict(self.con.execute("select kind, count(*) from sync_issues group by kind").fetchall())
+        parts = [f"{n[k]} {w}" for k, w in (("run", "runs"), ("experiment", "experiments"),
+                                             ("history", "runs without metric history")) if n.get(k)]
+        return ("Unreadable in MLflow, skipped at sync: " + ", ".join(parts) + ".") if parts else ""
+
     def experiment(self, name) -> str:
         if name is None or not str(name).strip():
             raise ToolError("Give an experiment name. Use list_experiments() to see them.")
@@ -393,6 +410,17 @@ class Ctx:
         ids = self.runs.drop_duplicates("experiment_id").set_index("experiment_id")["experiment_name"]
         if s in ids.index:
             return ids[s]
+        short = re.fullmatch(r"\[?(\w{4,})\]?", s)  # a short id, as shown in `name [id]`
+        pre = [i for i in ids.index if short and str(i).startswith(short[1])]
+        if len(pre) == 1:
+            return ids[pre[0]]
+        # MLflow file stores allow duplicate names; the mirror shows them as `name [short id]`.
+        raw = self.raw_exp_names
+        same = sorted(ids[i] for i in ids.index
+                      if raw.get(i, "").lower() == s.lower() or raw.get(i, "").split("/")[-1].lower() == s.lower())
+        if len(same) > 1:
+            raise ToolError(f"Experiment name '{s}' is shared by {len(same)} experiments: "
+                            + ", ".join(same) + ". Pass one of these names exactly.")
         sug = did_you_mean(s, exps + [e.split("/")[-1] for e in exps])
         msg = f"Experiment '{s}' not found."
         if sug:
@@ -716,6 +744,8 @@ def _list_experiments(ctx: Ctx) -> str:
         rows.append([exp, str(len(runs)), best, str(int(fail.index.isin(runs.index).sum()))])
     lines = table(["experiment", "runs", "best final primary", "failures"], rows)
     head = [f"{len(exps)} experiments ({len(ctx.runs)} runs). Next: overview(experiment)."]
+    if ctx.unreadable:
+        head.append(ctx.unreadable)
     return fit_rows(head + lines[:1], lines[1:], [], BUDGETS["list_experiments"],
                     lambda s, h: f"(+{h} more experiments cut at token cap)")
 
