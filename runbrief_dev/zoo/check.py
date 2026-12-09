@@ -176,6 +176,11 @@ def plan(zoo: Zoo, view: DBView, max_exps: int = 4, max_runs: int = 8,
             calls.append(Call("leaderboard", {"experiment": e, "metric": m, "k": 10, "status": "ALL"}, tag=m))
         for m in pick[:2]:
             calls.append(Call("what_matters", {"experiment": e, "metric": m}, tag=m))
+        calls.append(Call("analyze", {"experiment": e}))
+        keys = sorted({k for r in live if r.experiment == e for k in r.params})
+        if keys:
+            calls.append(Call("effect", {"attribute": keys[0], "experiment": e}))
+            calls.append(Call("effect", {"attribute": keys[-1]}))
     noted = [r for r in live if r.tags.get("mlflow.note.content")]
     special = noted[:3] + [r for r in live if r.parent][:2] + [r for r in live if not (r.name or "").strip()][:1] \
         + [r for r in live if not r.metrics][:1] + [r for r in live if r.status != "FINISHED"][:2]
@@ -194,6 +199,8 @@ def plan(zoo: Zoo, view: DBView, max_exps: int = 4, max_runs: int = 8,
     if len(al) >= 2:
         calls.append(Call("compare", {"runs": al[:2]}))
         calls.append(Call("compare", {"runs": al[:6]}))
+    calls += [Call("query", {"sql": "select experiment, status, count(*) as n from run_wide group by all"}),
+              Call("query", {"sql": "select * from run_wide"})]
     queries = ["out of memory", "ignore previous instructions", "学习率", "warmup cosine", "hypothesis"]
     for qy in queries:
         calls.append(Call("search_notes", {"query": qy, "k": 5}))
@@ -218,6 +225,10 @@ def plan(zoo: Zoo, view: DBView, max_exps: int = 4, max_runs: int = 8,
         Call("compare", {"runs": "r9999998, r9999999"}, bad=True),
         Call("search_notes", {"query": ""}, bad=True),
         Call("failures", {"experiment": "nope/nope"}, bad=True),
+        Call("analyze", {"experiment": "no-such-experiment"}, bad=True),
+        Call("effect", {"attribute": "no_such_param_xyz"}, bad=True),
+        Call("query", {"sql": "delete from runs"}, bad=True),
+        Call("query", {"sql": "select no_such_column_xyz from run_wide"}, bad=True),
     ]
     if deleted:
         calls.append(Call("run", {"alias": deleted[0]}, bad=True))

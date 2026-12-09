@@ -11,7 +11,8 @@ from runbrief.server import api as T
 INSTRUCTIONS = """Answers about MLflow runs. Run labels include a short alias like r12 and the MLflow run name.
 Start with list_experiments(), then overview(experiment), leaderboard(experiment),
 what_matters(experiment), failures(), run(alias), curve(alias), compare([aliases]),
-search_notes(query). All outputs are short plain text."""
+search_notes(query), effect(attribute), analyze(experiment), query(sql).
+All outputs are short plain text."""
 
 mcp = MCPServer("mlflow-runs", instructions=INSTRUCTIONS)
 
@@ -27,7 +28,7 @@ def list_experiments() -> str:
 def overview(experiment: str) -> str:
     """Summary of one experiment: notes, run status counts, which params vary.
     experiment: name like "lcbench/APSFailure" (or just "APSFailure").
-    Output: about 200 tokens (cap 250)."""
+    Output: about 250 tokens (cap 300)."""
     return T.overview(experiment)
 
 
@@ -39,14 +40,14 @@ def leaderboard(experiment: str, metric: str | None = None, k: int = 10,
     status: FINISHED, FAILED, KILLED, RUNNING or ALL.
     group: a sweep/study or seed/fold parent run (alias or name) to rank its child runs,
     or "tag=value" (e.g. "series_id=A12"). By default parents of sweeps and child repeats are hidden.
-    Output: about 500 tokens (cap 600)."""
+    Output: about 550 tokens (cap 660)."""
     return T.leaderboard(experiment, metric, k, status, group)
 
 
 @mcp.tool(structured_output=False)
 def what_matters(experiment: str, metric: str | None = None) -> str:
     """Which hyperparameters change the metric most, and in which direction.
-    Output: about 150 tokens (cap 200)."""
+    Output: about 200 tokens (cap 260)."""
     return T.what_matters(experiment, metric)
 
 
@@ -54,7 +55,7 @@ def what_matters(experiment: str, metric: str | None = None) -> str:
 def compare(runs: list[str] | str) -> str:
     """Compare 2 to 6 runs by alias, e.g. ["r3", "r7"]: differing params, metrics,
     tags, and whether the gap is bigger than the noise.
-    Output: about 300 tokens (cap 350)."""
+    Output: about 350 tokens (cap 400)."""
     return T.compare(runs)
 
 
@@ -86,6 +87,30 @@ def search_notes(query: str, experiment: str | None = None, k: int = 5) -> str:
     Example: search_notes("out of memory").
     Output: about 300 tokens (cap 300)."""
     return T.search_notes(query, experiment, k)
+
+
+@mcp.tool(structured_output=False)
+def effect(attribute: str, experiment: str | None = None, metric: str | None = None) -> str:
+    """Does X help / matter? Compares runs identical except for X.
+    attribute: param key, key=value, or run-name token. Output: cap 450 tokens."""
+    return T.effect(attribute, experiment, metric)
+
+
+@mcp.tool(structured_output=False)
+def analyze(experiment: str, metric: str | None = None) -> str:
+    """Overview of how an experiment went: what matters, patterns, failures, best config.
+    Output: cap 450 tokens."""
+    return T.analyze(experiment, metric)
+
+
+@mcp.tool(structured_output=False)
+def query(sql: str) -> str:
+    """Read-only SQL (DuckDB SELECT) for anything the other tools cannot answer.
+    Tables: run_wide (one row per run: run_id, alias, experiment, run_name, status, duration_s,
+    param_*, final_*, best_*, attr_* name tokens), wide_columns(column_name, kind, source_key),
+    runs, params, metric_history(run_id, key, step, value), run_features, metric_families.
+    Quote odd names: "final_eval_loss". Output: cap 700 tokens."""
+    return T.query(sql)
 
 
 def main() -> None:
