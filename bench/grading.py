@@ -16,6 +16,18 @@ Grader types
               vocab names that occur in it as whole tokens, so a gold name is never matched inside a
               longer one (`trial-1` vs `trial-10`). Matching is case-insensitive.
 
+v2 additions (bench/questions_v2.py):
+- exact + vocab      : arbitrary names; correct iff the named vocab items are all in `accept` (and >= 1).
+- exact + ambiguous  : {"ambiguous": {"pairs": [{"metric", "aliases", "run"}]}}: the "best run" depends on
+              which metric is meant. Correct if the answer notes the ambiguity / asks which metric, or
+              names a metric and the right run for it (every run it names is right for a metric it names).
+- set kind "name"    : names grader (needs `vocab`).
+- set kind "key"     : {"gold", "allowed", "vocab", "threshold"}: recall of metric/param keys (a namespace
+              mention like `train/*` covers its keys), and no key from another experiment.
+- sign      : {"gold": "helps"|"hurts"|"no clear effect"}; first label stated in the answer (negation aware).
+- rubric    : {"facts": [fact, ...], "required": int, "vocab": [names]}; each fact is a deterministic
+              check (see `fact_present`): names / first_name / number / keywords / yesno.
+
 `llm_judge` is an optional fallback (off by default) that asks a cheap Claude model, without tools,
 whether a free-text answer matches the gold answer.
 """
@@ -72,7 +84,14 @@ def _result(score: float, detail: str, threshold: float = 1.0) -> dict:
     return {"score": round(float(score), 4), "correct": bool(score >= threshold - 1e-9), "detail": detail}
 
 
-def grade_exact(ans: str, accept: list[str], contains: bool = True) -> dict:
+def grade_exact(ans: str, accept: list[str], contains: bool = True, vocab: list[str] | None = None,
+                ambiguous: dict | None = None) -> dict:
+    if ambiguous:
+        return grade_ambiguous(ans, ambiguous["pairs"], vocab or [])
+    if vocab:
+        got = names_in(ans, sorted(set(vocab) | set(accept)))
+        ok = bool(got) and got <= set(accept)
+        return _result(1 if ok else 0, f"named {sorted(got)}, accept {accept}")
     names = set(run_names(ans))
     for a in accept:
         if RUN_RE.fullmatch(a.strip()):
@@ -113,7 +132,12 @@ def _items(ans: str, kind: str) -> set:
     return {norm(w) for w in re.split(r"[,;\n]| and ", ans) if norm(w)}
 
 
-def grade_set(ans: str, gold: list, kind: str = "run", mode: str = "f1", threshold: float = 1.0) -> dict:
+def grade_set(ans: str, gold: list, kind: str = "run", mode: str = "f1", threshold: float = 1.0,
+              vocab: list[str] | None = None, allowed: list[str] | None = None) -> dict:
+    if kind == "name":
+        return grade_names(ans, gold, vocab or [], mode=mode, threshold=threshold)
+    if kind == "key":
+        return grade_keys(ans, gold, allowed or gold, vocab or [], threshold)
     g = {float(x) for x in gold} if kind == "number" else ({norm(x) for x in gold} if kind == "word" else set(gold))
     got = _items(ans, kind)
     if kind == "word":   # tolerate extra words: an item counts if a gold word occurs in it
@@ -171,13 +195,161 @@ def grade_names(ans: str, gold: list[str], vocab: list[str], mode: str = "f1", t
     return _result(f1, f"P={p:.2f} R={r:.2f} F1={f1:.2f}", threshold)
 
 
-def grade(ans: str, grader: dict) -> dict:
+# ---------------------------------------------------------------- v2 graders
+
+KEY_B = r"(?<![\w/.\-])"
+KEY_E = r"(?![\w/\-]|\.\w)"
+
+
+def _key_in(key: str, text: str) -> bool:
+    return re.search(KEY_B + re.escape(key.lower()) + KEY_E, text) is not None
+
+
+def _ns_in(key: str, text: str) -> bool:
+    """`train/loss` is covered by a namespace mention such as `train/*`, `train/...` or `train/{..}`."""
+    if "/" not in key:
+        return False
+    ns = key.lower().rsplit("/", 1)[0]
+    return re.search(KEY_B + re.escape(ns) + r"/(?:\*|\.\.\.|…|\{|\(|\[)", text) is not None
+
+
+def grade_keys(ans: str, gold: list[str], allowed: list[str], vocab: list[str], threshold: float = 0.8) -> dict:
+    t = ans.lower().replace("`", " ")
+    hit = [k for k in gold if _key_in(k, t) or _ns_in(k, t)]
+    allowed_l = {k.lower() for k in allowed}
+    invented = [k for k in vocab if k.lower() not in allowed_l and re.search(r"[/_.\-\d]", k) and _key_in(k, t)]
+    r = len(hit) / len(gold) if gold else 1.0
+    ok = r >= threshold - 1e-9 and not invented
+    return {"score": round(r if not invented else 0.0, 4), "correct": ok,
+            "detail": f"recall {r:.2f} ({len(hit)}/{len(gold)}); keys from elsewhere: {invented[:5]}"}
+
+
+NOCLEAR_RE = re.compile(
+    r"no (?:clear|consistent|significant|meaningful|reliable|measurable|real|obvious|strong|noticeable|systematic)"
+    r"[\w -]{0,20}(?:effect|difference|impact|benefit|improvement|change|signal|trend)|no effect|not clear|"
+    r"unclear|inconclusive|mixed|negligible|within (?:the )?noise|no difference|doesn.?t (?:really )?matter|"
+    r"not (?:statistically )?significant|not consistent|inconsistent|no clear", re.I)
+HELP_RE = re.compile(r"\b(?:helps?|helped|helping|improves?|improved|improvement|better|beneficial|positive effect|"
+                     r"boosts?|boosted|gains?)\b", re.I)
+HURT_RE = re.compile(r"\b(?:hurts?|hurting|worse|worsens?|worsened|degrades?|degraded|degradation|harms?|harmful|"
+                     r"negative effect|detrimental|counterproductive)\b", re.I)
+NEG_BEFORE_RE = re.compile(r"(?:\bnot|n't|\bno|\bnever|\bneither|\bnor|\bwithout)\s+(?:\w+\s+){0,2}$", re.I)
+
+
+def sign_label(ans: str) -> str | None:
+    """First effect label the answer commits to: helps / hurts / no clear effect (None if none).
+    A negated "help" ("does not help") only counts when nothing else is stated."""
+    found, weak = [], None
+    for m in NOCLEAR_RE.finditer(ans):
+        found.append((m.start(), "no clear effect"))
+    for rx, lab in ((HELP_RE, "helps"), (HURT_RE, "hurts")):
+        for m in rx.finditer(ans):
+            if NEG_BEFORE_RE.search(ans[max(0, m.start() - 40):m.start()]):
+                if lab == "helps":
+                    weak = "no clear effect"
+                continue
+            found.append((m.start(), lab))
+    return sorted(found)[0][1] if found else weak
+
+
+def grade_sign(ans: str, gold: str, **_) -> dict:
+    lab = sign_label(ans)
+    return _result(1 if lab == gold else 0, f"answer says {lab!r}, gold {gold!r}")
+
+
+AMBIG_RE = re.compile(r"ambiguous|ambiguity|it depends|depends on|depending on|which metric|what metric|"
+                      r"several metrics|multiple metrics|more than one metric|different metrics|no single best|"
+                      r"by (?:one|each) metric", re.I)
+
+
+def grade_ambiguous(ans: str, pairs: list[dict], vocab: list[str]) -> dict:
+    if AMBIG_RE.search(ans):
+        return _result(1, "notes the ambiguity")
+    t = norm(ans)
+    runs = names_in(ans, sorted(set(vocab) | {p["run"] for p in pairs}))
+    named = [p for p in pairs if any(_word_in(a, t) or a.lower() in ans.lower() for a in p["aliases"])]
+    ok_runs = {p["run"] for p in named}
+    if named and runs and runs <= ok_runs:
+        return _result(1, f"metric(s) {[p['metric'] for p in named]} with run(s) {sorted(runs)}")
+    return _result(0, f"runs {sorted(runs)}, metrics named {[p['metric'] for p in named]}")
+
+
+YES_RE = re.compile(r"\byes\b|\b(?:overfit|overfits|overfitted|overfitting)\b|\bdid\b(?!\s*n.?t| not)", re.I)
+NO_RE = re.compile(r"\bno\b|\bnot\b|n't\b|\bnever\b|\bwithout\b", re.I)
+
+
+def _strip_names(ans: str, vocab: list[str]) -> str:
+    t = ans
+    for v in sorted(vocab or [], key=len, reverse=True):
+        t = re.sub(r"(?<![\w-])" + re.escape(v) + r"(?![\w-])", " ", t, flags=re.I)
+    return t
+
+
+def fact_present(ans: str, fact: dict, vocab: list[str] | None = None) -> bool:
+    """One deterministic rubric check.
+
+    names      {"accept": [...], "vocab": [...]}  any accepted name occurs as a whole name
+    first_name {"accept": [...], "vocab": [...]}  the first vocab name in the answer is accepted
+    number     {"values": [...], "abs_tol", "rel_tol", "percent": bool, "require_any": [kw]}
+               a number in the answer (run names removed) is within tolerance of a value
+    keywords   {"any": [alt, ...]}                any alternative occurs (normalised substring)
+    yesno      {"gold": "yes"|"no"}               the first yes/no-ish word agrees
+    """
+    k = fact["kind"]
+    if k == "names":
+        return bool(names_in(ans, sorted(set(fact.get("vocab") or vocab or []) | set(fact["accept"])))
+                    & set(fact["accept"]))
+    if k == "first_name":
+        voc = sorted(set(fact.get("vocab") or vocab or []) | set(fact["accept"]))
+        t = ans.lower()
+        first = None
+        for v in sorted(voc, key=len, reverse=True):
+            m = re.search(r"(?<![\w-])" + re.escape(v.lower()) + r"(?![\w-])", t)
+            if m and (first is None or m.start() < first[0]):
+                first = (m.start(), v)
+        return first is not None and first[1] in fact["accept"]
+    if k == "number":
+        if fact.get("require_any") and not any(norm(a) in norm(ans) for a in fact["require_any"]):
+            return False
+        nums = numbers(_strip_names(ans, fact.get("vocab") or vocab or []))
+        for v in fact["values"]:
+            tol = max(fact.get("abs_tol", 0.0), fact.get("rel_tol", 0.0) * abs(v)) + 1e-9
+            for x in nums:
+                for c in ((x, x / 100, x * 100) if fact.get("percent") else (x,)):
+                    if abs(c - v) <= tol:
+                        return True
+        return False
+    if k == "keywords":
+        a = norm(ans)
+        return any(norm(alt) in a for alt in fact["any"])
+    if k == "yesno":
+        y, n = YES_RE.search(ans), NO_RE.search(ans)
+        said = None if not (y or n) else ("yes" if y and (not n or y.start() < n.start()) else "no")
+        return said == fact["gold"]
+    raise ValueError(f"unknown fact kind {k}")
+
+
+def grade_rubric(ans: str, facts: list[dict], required: int | None = None, vocab: list[str] | None = None,
+                 **_) -> dict:
+    hits = [fact_present(ans, f, vocab) for f in facts]
+    need = required or len(facts)
+    return {"score": round(min(1.0, sum(hits) / need), 4), "correct": sum(hits) >= need,
+            "detail": f"facts {hits} (need {need})"}
+
+
+def grade(ans: str, grader: dict, judge=None, question: str | None = None, gold: str | None = None) -> dict:
+    """Machine grade. `judge` (optional, never used by default) is a callable (question, gold, answer) -> grade
+    dict, consulted only for graders that set `"judge": true` and only when the machine grade is wrong."""
     g = dict(grader)
     t = g.pop("type")
-    g.pop("judge", None)
-    fn = {"exact": grade_exact, "choice": grade_choice, "numeric": grade_numeric,
-          "set": grade_set, "keywords": grade_keywords, "names": grade_names}[t]
-    return fn(ans, **g)
+    wants_judge = g.pop("judge", None)
+    fn = {"exact": grade_exact, "choice": grade_choice, "numeric": grade_numeric, "set": grade_set,
+          "keywords": grade_keywords, "names": grade_names, "sign": grade_sign, "rubric": grade_rubric}[t]
+    res = fn(ans, **g)
+    if judge is not None and wants_judge and not res["correct"] and ans:
+        j = judge(question or "", gold or "", ans)
+        res = {**j, "machine": res}
+    return res
 
 
 JUDGE_PROMPT = """You grade answers to a question about ML experiments. Reply with exactly one word: CORRECT or WRONG.
