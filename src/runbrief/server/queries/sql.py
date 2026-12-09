@@ -19,7 +19,7 @@ from runbrief.server.limits import BUDGETS
 
 TIMEOUT_S = 10.0
 MAX_FETCH = 2000
-MAX_CELL = 40
+MAX_CELL = 200  # names must survive whole: agents copy them verbatim
 _LEAD = re.compile(r"^\s*(select|with|from|describe|summarize|values|table|\()", re.I)
 _COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.S)
 
@@ -67,7 +67,7 @@ def _cell(v) -> str:
     if isinstance(v, (list, tuple, dict)):
         v = str(v)
     s = " ".join(str(v).split())
-    return s if len(s) <= MAX_CELL else s[: MAX_CELL - 3] + "..."
+    return s if len(s) <= MAX_CELL else s[:MAX_CELL] + f"...(+{len(s) - MAX_CELL} chars, cut)"
 
 
 def _unknown_hint(ctx: Ctx, msg: str) -> str:

@@ -270,3 +270,11 @@ def test_query_too_wide_lists_columns(db):
     cols = ", ".join(f"final_val_acc as final_x{i}" for i in range(150))
     out = T.query(f"select run_id, {cols} from run_wide", db=db)
     assert "too wide to print" in out and "final_* (150)" in out and n_tokens(out) <= BUDGETS["query"]
+
+
+def test_query_keeps_long_names_whole():
+    from runbrief.server.queries.sql import _cell
+    name = "someone/a-rather-long-model-name-finetuned-on-a-dataset-v2"
+    assert _cell(name) == name
+    long = "x" * 300
+    assert _cell(long).startswith("x" * 200) and "(+100 chars, cut)" in _cell(long)
