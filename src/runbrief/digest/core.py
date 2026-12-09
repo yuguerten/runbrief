@@ -15,6 +15,7 @@ from .analysis import (assign_tags, classify_failure, metric_roles, preempted_ev
                        run_signals)
 from .groups import build_groups, merge_resumed
 from .cards import CARD_MAX, CardInput, config_diff, fmt_tags, ident, make_card
+from .discovery import build_discovery
 from .features import compute_features, split_curves
 from .metrics import ExperimentMetrics, infer_metrics
 from .memory import build_memory, importance, numeric_cols, varying_params
@@ -576,13 +577,14 @@ def run_digest(con, verbose: bool = False) -> dict:
         con.execute("ROLLBACK")
         raise
 
+    disc = build_discovery(con)
     ntok = [r[3] for r in card_rows]
     stats = {
         "runs": len(runs), "experiments": len(mem_rows), "seconds": round(time.perf_counter() - t0, 2),
         "card_tokens_mean": round(float(np.mean(ntok)), 1) if ntok else 0,
         "card_tokens_max": max(ntok, default=0), "card_tokens_min": min(ntok, default=0),
         "memory_tokens_max": max((r[2] for r in mem_rows), default=0),
-        "failures": len(fail_rows), "tags": len(tag_rows), "groups": len(g.children),
+        "failures": len(fail_rows), "tags": len(tag_rows), "groups": len(g.children), **disc,
     }
     if verbose:
         for e, n, dt in exp_stats:
