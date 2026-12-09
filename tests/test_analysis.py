@@ -172,6 +172,15 @@ def test_effect_finds_the_known_helpful_token(db):
     assert "helps" in T.effect("use_aug=True", "ablation", db=db)
 
 
+def test_effect_reports_confounded_leftovers_next_to_exact_pairs():
+    X = pd.DataFrame({"name:jax": ["no", "yes", "no", "yes"], "algo": ["a", "a", "b", "b"],
+                      "steps": ["1", "1", "1", "5"]}, index=list("abcd"))
+    y = pd.Series([1.0, 1.0, 2.0, 3.0], index=X.index)
+    eff = M.effect(X, y, "name:jax", +1)
+    assert eff.exact and len(eff.deltas) == 1
+    assert len(eff.near) == 1 and eff.near[0][4] == [("steps", "1", "5")]
+
+
 def test_effect_param_and_nearest_fallback(db):
     out = T.effect("lr", "ablation", db=db)
     assert "0.001 → 0.01" in out and "hurts" in out  # higher lr is worse
@@ -255,3 +264,9 @@ def test_query_timeout(db, monkeypatch):
 def test_query_unknown_column_hint(db):
     out = T.query("select final_val_accc from run_wide", db=db)
     assert "SQL error" in out and "final_val_acc" in out
+
+
+def test_query_too_wide_lists_columns(db):
+    cols = ", ".join(f"final_val_acc as final_x{i}" for i in range(150))
+    out = T.query(f"select run_id, {cols} from run_wide", db=db)
+    assert "too wide to print" in out and "final_* (150)" in out and n_tokens(out) <= BUDGETS["query"]

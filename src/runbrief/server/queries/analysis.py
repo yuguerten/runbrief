@@ -179,6 +179,12 @@ def _effect_block(ctx: Ctx, exp: str, X: pd.DataFrame, col: str, metric, k_pairs
         lines.append(f"  verdict {val(c.hi)} vs {val(c.lo)}: {v}" + ("" if eff.exact else ", confounded"))
     if len(eff.contrasts) > 3:
         lines.append(f"(+{len(eff.contrasts) - 3} more value pairs)")
+    if eff.near:
+        diffs = list(dict.fromkeys(short(c) for p in eff.near for c, _, _ in p[4]))
+        nd = np.array([d * (p[3] - p[2]) for p in eff.near])
+        lines.append(f"not counted: {len(eff.near)} nearest pair{'s' if len(eff.near) > 1 else ''} that also differ in "
+                     f"{', '.join(diffs[:4])}: {int((nd > 0).sum())}/{len(nd)} better, Δ mean "
+                     f"{_sign(float(np.mean([p[3] - p[2] for p in eff.near])))}")
     if eff.numeric and len(eff.contrasts) > 1:
         s, v = _summary(eff.deltas, eff.sigmas, eff.noise, eff.noise_groups, d)
         lines.append(f"increasing {short(col)} overall: {v}")

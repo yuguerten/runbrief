@@ -90,7 +90,8 @@ def identifiers(X: pd.DataFrame) -> list[str]:
         v = X[c][X[c] != MISSING]
         counts = v.value_counts()
         singles = int((counts == 1).sum())
-        if not (len(v) >= 0.75 * n and (len(counts) >= 0.9 * len(v) or singles >= 0.5 * len(v))):
+        mostly = len(v) >= 10 and singles >= 0.5 * len(v)  # needs enough runs to tell from a real factor
+        if not (len(v) >= 0.75 * n and (len(counts) >= 0.9 * len(v) or mostly)):
             continue
         if as_number(X[c]) is not None and not c.startswith("name:"):
             continue  # a numeric param unique per run is a sampled hyperparameter, not an id
@@ -265,6 +266,7 @@ class Effect:
     noise: float | None
     noise_groups: int
     n_runs: int
+    near: list = field(default_factory=list)  # with exact groups: other configs' nearest (confounded) pairs
 
     @property
     def deltas(self) -> list[float]:
@@ -335,19 +337,24 @@ def effect(X: pd.DataFrame, y: pd.Series, attr: str, direction: int, max_diffs: 
         for lo, hi in pairs_of(list(sub.unique())):
             add(lo, hi, sub.index[sub == lo], sub.index[sub == hi], [])
     exact = bool(contrasts)
-    if not exact and key:
-        # nearest configs: fewest differing factors (at most max_diffs)
+    near: list[tuple] = []  # configs left out of exact groups: their nearest counterparts, for information
+    if key:
         cols = key + [attr]
         cid = _group_ids(X, cols)
         first = pd.Series(range(len(X)), index=X.index).groupby(cid).first()  # one row per config
+        in_exact = set(_group_ids(X, key)[np.isin(np.arange(len(X)), [X.index.get_loc(r) for c in contrasts.values()
+                                                                       for p in c.pairs for r in p[0] + p[1]])])
         K = np.column_stack([_code(X, c) for c in key])[first.to_numpy()]
+        kid = _group_ids(X, key)[first.to_numpy()]
+        free = ~np.isin(kid, list(in_exact))  # configs not already in an exact matched group
         av = _code(X, attr)[first.to_numpy()]
         cand = []  # (n differing factors, i, j), computed in row chunks to bound memory
         u = len(K)
         for s0 in range(0, u, 128):
             D = (K[s0:s0 + 128, None, :] != K[None, :, :]).sum(axis=2)
             rows_ = np.arange(s0, min(s0 + 128, u))[:, None]
-            ok = (av[s0:s0 + 128, None] != av[None, :]) & (np.arange(u)[None, :] > rows_) & (D <= max_diffs)
+            ok = ((av[s0:s0 + 128, None] != av[None, :]) & (np.arange(u)[None, :] > rows_) & (D <= max_diffs)
+                  & (D > 0) & free[s0:s0 + 128, None] & free[None, :])
             for i, j in zip(*np.nonzero(ok)):
                 cand.append((int(D[i, j]), s0 + int(i), int(j)))
         if cand:
@@ -362,11 +369,15 @@ def effect(X: pd.DataFrame, y: pd.Series, attr: str, direction: int, max_diffs: 
                 lo, hi = (a_, b_) if _order([a_[attr], b_[attr]], numeric)[0] == a_[attr] else (b_, a_)
                 gi, gj = first.index[i], first.index[j]
                 mlo, mhi = (cid == gi, cid == gj) if lo is a_ else (cid == gj, cid == gi)
-                diff = [c for c in key if lo[c] != hi[c]]
-                add(lo[attr], hi[attr], X.index[mlo], X.index[mhi], [(c, lo[c], hi[c]) for c in diff])
+                diff = [(c, lo[c], hi[c]) for c in key if lo[c] != hi[c]]
+                if exact:
+                    ya, yb = float(y[X.index[mlo]].mean()), float(y[X.index[mhi]].mean())
+                    near.append((list(X.index[mlo]), list(X.index[mhi]), ya, yb, diff))
+                else:
+                    add(lo[attr], hi[attr], X.index[mlo], X.index[mhi], diff)
     order = {v: i for i, v in enumerate(values)}
     cs = sorted(contrasts.values(), key=lambda c: (-len(c.deltas), order.get(c.lo, 0), order.get(c.hi, 0)))
-    return Effect(attr, values, numeric, cs, exact, reps, ids, der, noise, ng, len(X))
+    return Effect(attr, values, numeric, cs, exact, reps, ids, der, noise, ng, len(X), near)
 
 
 def verdict(deltas: list[float], sigmas: list[float]) -> tuple[str, str]:

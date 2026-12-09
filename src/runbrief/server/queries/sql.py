@@ -105,6 +105,17 @@ def query(ctx: Ctx, sql) -> str:
         return "(no result)"
     if not rows:
         return "0 rows. Columns: " + ", ".join(cols)
+    if n_tokens(" ".join(cols)) > BUDGETS["query"] // 3:
+        kinds = {}
+        for c in cols:
+            k = c.split("_", 1)[0] + "_*" if c.split("_", 1)[0] in ("param", "final", "best", "attr") else "other"
+            kinds.setdefault(k, []).append(c)
+        parts = [f"{k} ({len(v)})" if k != "other" else ", ".join(v[:12]) + (" ..." if len(v) > 12 else "")
+                 for k, v in kinds.items()]
+        return (f"{len(rows)}{'+' if len(rows) >= MAX_FETCH else ''} rows x {len(cols)} columns: too wide to print. "
+                f"Select the columns you need. Columns: {'; '.join(parts)}\n"
+                "Find columns: select column_name, kind, source_key, n_runs from wide_columns "
+                "where source_key ilike '%loss%'")
     body = table(cols, [[ctx.sanitize(_cell(v)) for v in r] for r in rows])
     total = f"{MAX_FETCH}+" if more_than else str(len(rows))
     head = [f"{total} rows"] + body[:1]
