@@ -13,8 +13,8 @@ import pandas as pd
 import pytest
 from mlflow.tracking import MlflowClient
 
-from mlflow_agent_retrieval.datasets import timeseries as ts
-from mlflow_agent_retrieval.datasets import vlm_sim
+from runbrief_dev.datasets import timeseries as ts
+from runbrief_dev.datasets import vlm_sim
 
 HAS_SM = importlib.util.find_spec("statsmodels") is not None
 HAS_LGB = importlib.util.find_spec("lightgbm") is not None
@@ -97,8 +97,8 @@ def test_vlm_ground_truth(vlm):
 
 def test_vlm_current_pipeline_runs(vlm, tmp_path):
     """Sync + digest of today's runbrief must at least not crash on the dataset."""
-    from mlflow_agent_retrieval.digest.core import run_digest
-    from mlflow_agent_retrieval.sync import sync
+    from runbrief.digest.core import run_digest
+    from runbrief.sync import sync
     d, _, _ = vlm
     db = tmp_path / "mirror.duckdb"
     sync(tracking_uri=f"sqlite:///{d / 'mlflow.db'}", db_path=db, full=True, workers=2, executor="thread")
@@ -181,7 +181,7 @@ def test_ts_ground_truth_structure(tsd):
 
 
 def test_reset_refuses_foreign_directory(tmp_path):
-    from mlflow_agent_retrieval.datasets.domain_common import MANIFEST
+    from runbrief_dev.datasets.domain_common import MANIFEST
     foreign = tmp_path / "foreign"
     foreign.mkdir()
     (foreign / "mlflow.db").write_bytes(b"someone else's store")

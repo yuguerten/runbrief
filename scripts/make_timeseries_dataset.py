@@ -14,6 +14,7 @@ from pathlib import Path
 
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(v, "1")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 DEFAULT_OUT = Path.home() / "fun/mlflow-agent-retrieval/data/datasets/timeseries"
@@ -28,7 +29,7 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=2, help="processes for model fitting (default 2)")
     ap.add_argument("--reset", action="store_true", help="replace an existing dataset tracking store")
     a = ap.parse_args(argv)
-    from mlflow_agent_retrieval.datasets.timeseries import generate
+    from runbrief_dev.datasets.timeseries import generate
     try:
         res = generate(a.out, small=a.small, source=a.source, workers=a.workers, reset=a.reset)
     except FileExistsError as e:

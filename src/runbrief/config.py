@@ -4,8 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-LCBENCH = DATA / "lcbench"
-GROUND_TRUTH = DATA / "ground_truth"
 
 
 def tracking_uri() -> str:

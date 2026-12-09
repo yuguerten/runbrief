@@ -4,12 +4,12 @@ from dataclasses import replace
 import duckdb
 import pytest
 
-from mlflow_agent_retrieval.server.tools import TOOLS
-from mlflow_agent_retrieval.zoo import SCALES, Scale, ZooSpec, build, random_spec
-from mlflow_agent_retrieval.zoo.check import (
+from runbrief.server.api import TOOLS
+from runbrief_dev.zoo import SCALES, Scale, ZooSpec, build, random_spec
+from runbrief_dev.zoo.check import (
     Call, DBView, check, digest_db, mirror_pipeline, mlflow_pipeline, plan, run_plan,
 )
-from mlflow_agent_retrieval.zoo.sinks import write_mirror
+from runbrief_dev.zoo.sinks import write_mirror
 
 SMALL = Scale(1, 6, 6, max_family=8)
 
@@ -191,7 +191,7 @@ def test_mlflow_roundtrip_matches_direct_mirror(tmp_path):
 def test_deleted_run_alias_after_resync(tmp_path):
     """Delete a run in MLflow, re-sync, re-digest: its old alias must give a short message."""
     from mlflow.tracking import MlflowClient
-    from mlflow_agent_retrieval.sync import sync
+    from runbrief.sync import sync
 
     zoo = build(ZooSpec(seed=3, scale=Scale(1, 4, 4)))
     ids, db = mlflow_pipeline(zoo, tmp_path)

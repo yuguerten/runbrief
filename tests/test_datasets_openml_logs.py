@@ -1,5 +1,5 @@
 """Offline checks for final-only scalar replay of public OpenML evaluations."""
-from mlflow_agent_retrieval.datasets.openml_logs import parse_evaluations
+from runbrief_dev.datasets.openml_logs import parse_evaluations
 import pytest
 
 

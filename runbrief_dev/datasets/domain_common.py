@@ -64,7 +64,7 @@ def prepare_store(out_dir: Path, tracking_uri: str | None, *, reset: bool, datas
             raise PermissionError(f"Refusing to reset {db.parent}: no {MANIFEST} for dataset '{dataset}' there.")
         reset_store(uri)
     db.parent.mkdir(parents=True, exist_ok=True)
-    (db.parent / MANIFEST).write_text(json.dumps({"dataset": dataset, "generator": "mlflow_agent_retrieval.datasets"}) + "\n")
+    (db.parent / MANIFEST).write_text(json.dumps({"dataset": dataset, "generator": "runbrief_dev.datasets"}) + "\n")
     return uri
 
 

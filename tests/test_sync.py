@@ -9,7 +9,7 @@ import pytest
 from mlflow.entities import Metric, Param, RunTag
 from mlflow.tracking import MlflowClient
 
-from mlflow_agent_retrieval.sync import main, sync
+from runbrief.sync import main, sync
 
 
 @pytest.fixture
@@ -182,7 +182,7 @@ def test_process_executor_matches_threads(env, tmp_path):
 
 def test_clamped_inf_mapped_back(env):
     """MLflow's SQL store returns ~DBL_MAX for a logged inf; the mirror must store inf."""
-    from mlflow_agent_retrieval.sync import _fix
+    from runbrief.sync import _fix
 
     assert _fix(1.7976931348623157e308) == math.inf
     assert _fix(-1.7976931348623157e308) == -math.inf

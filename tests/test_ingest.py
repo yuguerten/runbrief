@@ -11,9 +11,9 @@ import pandas as pd
 import pytest
 from mlflow.tracking import MlflowClient
 
-from mlflow_agent_retrieval.ingest import import_lcbench
-from mlflow_agent_retrieval.ingest.lcbench import load, resolve_datasets
-from mlflow_agent_retrieval.ingest.plan import plan_dataset
+from runbrief_dev.ingest import import_lcbench
+from runbrief_dev.ingest.lcbench import load, resolve_datasets
+from runbrief_dev.ingest.plan import plan_dataset
 
 N_CFG, N_EP = 60, 14
 DATASETS = ["toy_a", "toy_b"]
@@ -187,7 +187,7 @@ def test_existing_experiment_requires_reset(fixture_files, imported, tmp_path):
 
 
 def test_oom_bias_toward_big_models():
-    from mlflow_agent_retrieval.ingest.failures import choose_victims
+    from runbrief_dev.ingest.failures import choose_victims
     rng = np.random.default_rng(0)
     n = 2000
     cfg = pd.DataFrame({"batch_size": rng.integers(16, 512, n), "max_units": rng.integers(64, 1024, n),

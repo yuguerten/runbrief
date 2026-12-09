@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import lightgbm as lgb
 import mlflow
@@ -456,9 +457,11 @@ def _zombie(ctx: Ctx, spec: ExperimentSpec, exp_id: str, task: str, cfg: dict, r
     payload = {"tracking_uri": ctx.tracking_uri, "experiment_id": exp_id, "task": task, "cfg": cfg,
                "data_seed": ctx.seed, "name_seed": int(rng.integers(0, 2**31 - 1)), "max_train": max_train,
                "die_at_epoch": die_at, "max_epochs": die_at + 50, "patience": 1000, "note": note}
+    root = str(Path(__file__).resolve().parents[2])  # runbrief_dev is not installed: put the repo root on the path
     env = dict(os.environ, OMP_NUM_THREADS=str(ctx.jobs), OPENBLAS_NUM_THREADS=str(ctx.jobs),
-               MLFLOW_DISABLE_AGENT_HINT="1")
-    p = subprocess.run([sys.executable, "-m", "mlflow_agent_retrieval.datasets.zombie", json.dumps(payload)],
+               MLFLOW_DISABLE_AGENT_HINT="1",
+               PYTHONPATH=os.pathsep.join(filter(None, [root, os.environ.get("PYTHONPATH")])))
+    p = subprocess.run([sys.executable, "-m", "runbrief_dev.datasets.zombie", json.dumps(payload)],
                        capture_output=True, text=True, env=env, timeout=600)
     if p.returncode != -9:
         raise RuntimeError(f"zombie process exited with {p.returncode}: {p.stderr[-2000:]}")

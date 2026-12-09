@@ -15,9 +15,10 @@ import yaml
 from mlflow.entities import Metric, Param
 from mlflow.tracking import MlflowClient
 
-from mlflow_agent_retrieval.digest import run_digest
-from mlflow_agent_retrieval.server import tools as T
-from mlflow_agent_retrieval.sync import display_names, sync
+from runbrief.digest import run_digest
+from runbrief.server import api as T
+from runbrief.server.context import Ctx, ToolError
+from runbrief.sync import display_names, sync
 
 
 def q(db, sql, *args):
@@ -163,10 +164,10 @@ def test_duplicate_experiment_names(store, tmp_path):
         assert label in T.overview(label, db=db).splitlines()[0]
     con = duckdb.connect(str(db), read_only=True)
     try:
-        ctx = T.Ctx(con)
+        ctx = Ctx(con)
         assert ctx.experiment(b) == names[b]  # full id
         assert ctx.experiment(names[b].split("[")[1].rstrip("]")) == names[b]  # short id
-        with pytest.raises(T.ToolError, match="shared by 2 experiments"):
+        with pytest.raises(ToolError, match="shared by 2 experiments"):
             ctx.experiment("twin")
     finally:
         con.close()

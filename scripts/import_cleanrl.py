@@ -17,9 +17,10 @@ from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
-from mlflow_agent_retrieval import config  # noqa: E402
-from mlflow_agent_retrieval.datasets import cleanrl as C  # noqa: E402
-from mlflow_agent_retrieval.datasets import hub_logs as H  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
+from runbrief import config  # noqa: E402
+from runbrief_dev.datasets import cleanrl as C  # noqa: E402
+from runbrief_dev.datasets import hub_logs as H  # noqa: E402
 
 DATASETS = Path(os.environ.get("MAR_DATASETS", config.DATA / "datasets"))
 
@@ -49,7 +50,7 @@ def main(argv=None) -> None:
     import pandas as pd
     from mlflow.tracking import MlflowClient
 
-    from mlflow_agent_retrieval.ingest.writer import reset_store
+    from runbrief_dev.ingest.writer import reset_store
 
     uri = config.tracking_uri()
     out = Path(a.out)

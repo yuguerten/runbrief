@@ -2,7 +2,7 @@
 
 Every rule is deterministic and produces a human-readable reason, so the card / evidence
 string can say *why* a tag was assigned. Accuracy-like metrics are normalised to [0, 1]
-(LCBench accuracies are in percent) before absolute thresholds are applied; thresholds that
+(some stores log them in percent) before absolute thresholds are applied; thresholds that
 depend on "what is normal" are taken relative to sibling runs in the same experiment.
 """
 from __future__ import annotations

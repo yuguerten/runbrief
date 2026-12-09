@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from generic_data import build
-from mlflow_agent_retrieval.digest import run_digest
-from mlflow_agent_retrieval.digest.metrics import infer_metrics, name_direction, parse_name
+from runbrief.digest import run_digest
+from runbrief.digest.metrics import infer_metrics, name_direction, parse_name
 
 
 @pytest.fixture(scope="module")
@@ -237,7 +237,7 @@ def test_axes_identity(axes):
 
 
 def test_domain_names_and_failure_text():
-    from mlflow_agent_retrieval.digest.analysis import _classify_text
+    from runbrief.digest.analysis import _classify_text
     assert name_direction("mase")[0] == -1 and name_direction("smape_h7")[0] == -1
     assert name_direction("val_map")[0] == 1  # token match, not substring
     assert _classify_text("DistBackendError: Watchdog caught collective operation timeout") == "crash"
@@ -264,7 +264,7 @@ def test_per_series_runs_are_compared_within_a_series():
 
 
 def test_ambiguous_words_need_a_split():
-    from mlflow_agent_retrieval.digest.metrics import name_direction
+    from runbrief.digest.metrics import name_direction
     for m in ("score", "entropy", "epoch_time_average", "anomaly_score"):
         assert name_direction(m)[0] == 0, m
     assert name_direction("val_score")[0] == 1 and name_direction("training_score")[0] == 1
@@ -274,7 +274,7 @@ def test_ambiguous_words_need_a_split():
 def test_importance_is_empty_when_no_param_predicts_the_target():
     import numpy as np
     import pandas as pd
-    from mlflow_agent_retrieval.digest.memory import importance
+    from runbrief.digest.memory import importance
     rng = np.random.default_rng(0)
     p = pd.DataFrame({"model": rng.choice(["a", "b", "c"], 200), "lr": rng.uniform(0, 1, 200).astype(str)})
     assert importance(p, pd.Series(rng.uniform(0, 1, 200), index=p.index)) == []
@@ -283,7 +283,7 @@ def test_importance_is_empty_when_no_param_predicts_the_target():
 
 
 def test_long_run_names_are_shortened_before_metrics():
-    from mlflow_agent_retrieval.digest.cards import CARD_MAX, CardInput, ident, make_card
+    from runbrief.digest.cards import CARD_MAX, CardInput, ident, make_card
     long = "llava-vicuna13b-clip336-r336-lr2e-5-665k-sharegpt4v-final-rerun"
     c = CardInput(alias=ident("r23", long), exp_short="sft-llava-style", status="FINISHED",
                   lineage="vs best " + ident("r40", long + "-seed7"),
@@ -295,7 +295,7 @@ def test_long_run_names_are_shortened_before_metrics():
 
 
 def test_config_errors_are_invalid_params():
-    from mlflow_agent_retrieval.digest.analysis import _classify_text
+    from runbrief.digest.analysis import _classify_text
     assert _classify_text("sklearn.utils._param_validation.InvalidParameterError: The 'max_features' parameter "
                           "of RandomForestRegressor must be an int in the range [1, inf). Got 'auto' instead.") \
         == "invalid_params"

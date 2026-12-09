@@ -48,7 +48,7 @@ server-side only and *downsamples*, so it cannot be used for a faithful mirror.)
 ``runs.last_update_time`` is derived as max(start_time, end_time, latest metric
 timestamp) and ``sync_state.last_synced_update_time`` is its maximum per experiment.
 
-CLI: ``uv run python -m mlflow_agent_retrieval.sync [--full] [--experiments ...] [--workers N]``
+CLI: ``uv run python -m runbrief.sync [--full] [--experiments ...] [--workers N]``
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ import pyarrow as pa  # noqa: E402
 from mlflow.entities import ViewType  # noqa: E402
 from mlflow.tracking import MlflowClient  # noqa: E402
 
-from mlflow_agent_retrieval import config  # noqa: E402
+from runbrief import config  # noqa: E402
 
 PAGE_SIZE = 1000
 PROCESS_MIN_JOBS = 4000  # below this, process start-up (~1-2 s) isn't worth it
@@ -736,7 +736,7 @@ def _sync(uri, read_uri, root, db_path, full, workers, experiments, verbose, exe
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m mlflow_agent_retrieval.sync",
+    ap = argparse.ArgumentParser(prog="python -m runbrief.sync",
                                  description="Mirror MLflow runs into DuckDB (incremental).")
     ap.add_argument("--full", action="store_true", help="rebuild the mirror from scratch")
     ap.add_argument("--experiments", nargs="+", metavar="EXP",

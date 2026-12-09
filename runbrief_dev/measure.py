@@ -1,6 +1,6 @@
 """Token measurement: every tool on the real mirror vs the naive MLflow-client baseline.
 
-    uv run python -m mlflow_agent_retrieval.server.measure [--experiment NAME] [--show]
+    uv run python -m runbrief_dev.measure [--experiment NAME] [--show]
 
 Baseline = json dump of MlflowClient.search_runs for one experiment, plus
 get_metric_history for its top 10 runs (val_accuracy only, and all metrics).
@@ -11,10 +11,10 @@ import argparse
 import json
 import re
 
-import duckdb
-
-from mlflow_agent_retrieval import config
-from mlflow_agent_retrieval.server import tools as T
+from runbrief import config, store
+from runbrief.server import api as T
+from runbrief.server.format import n_tokens
+from runbrief.server.limits import BUDGETS
 
 
 def tool_calls(exp: str) -> list[tuple[str, str]]:
@@ -62,10 +62,10 @@ def baseline(exp: str) -> dict[str, int]:
         for k in r.data.metrics:
             hist_all.append([{"key": m.key, "value": m.value, "step": m.step, "timestamp": m.timestamp}
                              for m in client.get_metric_history(r.info.run_id, k)])
-    s1 = T.n_tokens(dump)
+    s1 = n_tokens(dump)
     return {"runs": len(runs), "search_runs": s1,
-            "history_val_acc_top10": T.n_tokens(json.dumps(hist_one)),
-            "history_all_top10": T.n_tokens(json.dumps(hist_all))}
+            "history_val_acc_top10": n_tokens(json.dumps(hist_one)),
+            "history_all_top10": n_tokens(json.dumps(hist_all))}
 
 
 def main() -> None:
@@ -74,13 +74,13 @@ def main() -> None:
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--no-baseline", action="store_true")
     a = ap.parse_args()
-    con = duckdb.connect(str(config.duckdb_path()), read_only=True)
+    con = store.connect_read_only()
     exp = a.experiment or con.execute("select min(experiment_name) from runs").fetchone()[0]
     con.close()
     print(f"experiment: {exp}\n{'call':45} tokens  budget")
     for name, out in tool_calls(exp):
         fn = name.split("(")[0]
-        print(f"{name:45} {T.n_tokens(out):6}  {T.BUDGETS[fn]}")
+        print(f"{name:45} {n_tokens(out):6}  {BUDGETS[fn]}")
         if a.show:
             print(out + "\n")
     if not a.no_baseline:

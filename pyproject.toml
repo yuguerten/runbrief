@@ -1,7 +1,7 @@
 [project]
-name = "mlflow-agent-retrieval"
+name = "runbrief"
 version = "0.1.0"
-description = "Add your description here"
+description = "Compact, token-capped answers about MLflow runs for coding agents (MCP server)"
 readme = "README.md"
 authors = [
     { name = "yuguerten", email = "148626888+yuguerten@users.noreply.github.com" }
@@ -37,3 +37,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# runbrief_dev/ (dataset generators, shape zoo, test fixture) lives at the repo root, outside the package
+pythonpath = ["."]

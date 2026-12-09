@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
+from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
-from mlflow_agent_retrieval import config  # noqa: E402
-from mlflow_agent_retrieval.ingest import import_lcbench  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runbrief_dev lives at the repo root
+from runbrief import config  # noqa: E402
+from runbrief_dev.ingest import import_lcbench  # noqa: E402
 
 
 def main(argv=None) -> None:
@@ -23,12 +26,12 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--failure-rate", type=float, default=0.12)
     ap.add_argument("--reset", action="store_true", help="wipe mlflow.db, artifacts and ground truth first")
-    ap.add_argument("--configs", default=str(config.LCBENCH / "configs.parquet"))
-    ap.add_argument("--curves", default=str(config.LCBENCH / "curves.parquet"))
+    ap.add_argument("--configs", default=str(config.DATA / "lcbench" / "configs.parquet"))
+    ap.add_argument("--curves", default=str(config.DATA / "lcbench" / "curves.parquet"))
     a = ap.parse_args(argv)
     uri = config.tracking_uri()
     print(f"tracking uri: {uri}")
-    res = import_lcbench(a.configs, a.curves, uri, config.GROUND_TRUTH / "injections.parquet",
+    res = import_lcbench(a.configs, a.curves, uri, config.DATA / "ground_truth" / "injections.parquet",
                          datasets=a.datasets, runs_per_dataset=a.runs_per_dataset, seed=a.seed,
                          failure_rate=a.failure_rate, reset=a.reset)
     print(f"imported {res['runs']} runs from {len(res['datasets'])} datasets "
