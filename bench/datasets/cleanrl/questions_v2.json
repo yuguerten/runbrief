@@ -1,0 +1,2044 @@
+{
+ "meta": {
+  "generator": "bench.questions_v2",
+  "seed": 0,
+  "per_category": 3,
+  "categories": {
+   "A": "lookup",
+   "B": "filter",
+   "C": "discovery",
+   "D": "concept",
+   "E": "effect",
+   "F": "comparison",
+   "G": "curves",
+   "H": "failure",
+   "I": "patterns"
+  },
+  "out_of_scope": {
+   "J": "recommendation ('what should I try next?'): no gold answer exists"
+  },
+  "counts": {
+   "A": 2,
+   "B": 3,
+   "C": 3,
+   "D": 1,
+   "E": 3,
+   "F": 2,
+   "G": 0,
+   "H": 0,
+   "I": 1
+  },
+  "candidates": {
+   "A": 2,
+   "B": 3,
+   "C": 3,
+   "D": 1,
+   "E": 38,
+   "F": 2,
+   "G": 0,
+   "H": 0,
+   "I": 1
+  },
+  "skipped": {
+   "A": "only 2 of 3: no experiment with >= 2 finished runs, an inferable main metric and a unique clear winner",
+   "D": "only 1 of 3: no discriminative, substring-safe concept token shared by 2..~40% of experiments",
+   "F": "only 2 of 3: no set of 2-3 finished runs with a clear winner and 1-6 differing params",
+   "G": "no finished run with an unambiguous eval-split main metric whose curve clearly overfits or not",
+   "H": "no failed, killed or stalled run",
+   "I": "only 1 of 3: no experiment with >= 6 runs, >= 5 finished, a varying param and a factor explaining the metric"
+  },
+  "n_experiments": 4,
+  "n_runs": 30,
+  "source": "cleanrl"
+ },
+ "questions": [
+  {
+   "id": "A01",
+   "category": "A",
+   "question": "What's my best run in cleanrl/HalfCheetah-v4?",
+   "fmt": "Give the run name and the metric you judged by, e.g. `ANSWER: <run name> (by <metric>)`. If you need to know which metric I mean, say so and list the options.",
+   "grader": {
+    "type": "exact",
+    "accept": [
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1"
+    ],
+    "vocab": [
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+     "cleanrl/HalfCheetah-v4-ppo_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1"
+    ]
+   },
+   "gold": "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1 (best by eval/episodic_return)",
+   "meta": {
+    "category_name": "lookup",
+    "ambiguous": false
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/HalfCheetah-v4",
+    "main_metric_candidates": [
+     "eval/episodic_return"
+    ],
+    "top_by_metric": {
+     "eval/episodic_return": [
+      [
+       "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+       "1.095e+04"
+      ],
+      [
+       "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+       "1.09e+04"
+      ],
+      [
+       "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1",
+       "1.021e+04"
+      ]
+     ]
+    },
+    "finished_runs_with_metric": {
+     "eval/episodic_return": 5
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "A02",
+   "category": "A",
+   "question": "What's my best run in cleanrl/Breakout-v5?",
+   "fmt": "Give the run name and the metric you judged by, e.g. `ANSWER: <run name> (by <metric>)`. If you need to know which metric I mean, say so and list the options.",
+   "grader": {
+    "type": "exact",
+    "accept": [
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2"
+    ],
+    "vocab": [
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed10",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed11",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_async_jax_scan_impalanet_machado-seed1",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_xla_jax_scan-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3"
+    ]
+   },
+   "gold": "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2 (best by charts/avg_episodic_return)",
+   "meta": {
+    "category_name": "lookup",
+    "ambiguous": false
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/Breakout-v5",
+    "main_metric_candidates": [
+     "charts/avg_episodic_return"
+    ],
+    "top_by_metric": {
+     "charts/avg_episodic_return": [
+      [
+       "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+       "799.8"
+      ],
+      [
+       "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+       "798.7"
+      ],
+      [
+       "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+       "798.2"
+      ]
+     ]
+    },
+    "finished_runs_with_metric": {
+     "charts/avg_episodic_return": 20
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B01",
+   "category": "B",
+   "question": "Which runs in cleanrl/Breakout-v5 ended with an avg episodic return above 700?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3"
+    ],
+    "vocab": [
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed10",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed11",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_async_jax_scan_impalanet_machado-seed1",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_xla_jax_scan-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1, cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2, cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3, cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1, cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2, cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/Breakout-v5",
+    "metric": "charts/avg_episodic_return",
+    "threshold": 700.0,
+    "direction_word": "above",
+    "values": [
+     [
+      "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+      "799.8",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+      "798.7",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+      "798.2",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+      "795.5",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+      "785.1",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3",
+      "725.6",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+      "667",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+      "665.2",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+      "648.2",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-sebulba_ppo_envpool-seed1",
+      "549.3",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+      "525.2",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-ppo_atari_envpool_xla_jax_scan-seed1",
+      "484.4",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+      "479",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed11",
+      "459.1",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-ppo_atari_envpool_async_jax_scan_impalanet_machado-seed1",
+      "456.5",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+      "456.2",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+      "449.8",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+      "443.6",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed10",
+      "431.3",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+      "423",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B02",
+   "category": "B",
+   "question": "Which runs in cleanrl/HalfCheetah-v4 ended with an eval episodic return above 10600?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1"
+    ],
+    "vocab": [
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+     "cleanrl/HalfCheetah-v4-ppo_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1, cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/HalfCheetah-v4",
+    "metric": "eval/episodic_return",
+    "threshold": 10600.0,
+    "direction_word": "above",
+    "values": [
+     [
+      "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+      "1.095e+04",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+      "1.09e+04",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1",
+      "1.021e+04",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1",
+      "8570",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/HalfCheetah-v4-ppo_continuous_action-seed1",
+      "542.7",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B03",
+   "category": "B",
+   "question": "Which runs in cleanrl/CartPole-v1 ended with an eval episodic return above 400?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "cleanrl/CartPole-v1-c51-seed1",
+     "cleanrl/CartPole-v1-c51_jax-seed1",
+     "cleanrl/CartPole-v1-dqn-seed1",
+     "cleanrl/CartPole-v1-dqn_jax-seed1"
+    ],
+    "vocab": [
+     "cleanrl/CartPole-v1-c51-seed1",
+     "cleanrl/CartPole-v1-c51_jax-seed1",
+     "cleanrl/CartPole-v1-dqn-seed1",
+     "cleanrl/CartPole-v1-dqn-seed2",
+     "cleanrl/CartPole-v1-dqn_jax-seed1"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "cleanrl/CartPole-v1-c51-seed1, cleanrl/CartPole-v1-c51_jax-seed1, cleanrl/CartPole-v1-dqn-seed1, cleanrl/CartPole-v1-dqn_jax-seed1",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/CartPole-v1",
+    "metric": "eval/episodic_return",
+    "threshold": 400.0,
+    "direction_word": "above",
+    "values": [
+     [
+      "cleanrl/CartPole-v1-dqn-seed1",
+      "500",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/CartPole-v1-dqn_jax-seed1",
+      "500",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/CartPole-v1-c51-seed1",
+      "500",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/CartPole-v1-c51_jax-seed1",
+      "500",
+      "FINISHED"
+     ],
+     [
+      "cleanrl/CartPole-v1-dqn-seed2",
+      "305",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "C01",
+   "category": "C",
+   "question": "What gets tracked in cleanrl/HalfCheetah-v4? Which parameters vary between its runs?",
+   "fmt": "Name the logged metrics and the varying parameters on one line, e.g. `ANSWER: metrics: <a>, <b>, ...; varying params: <x>, <y>, ...` (use the exact key names).",
+   "grader": {
+    "type": "set",
+    "kind": "key",
+    "gold": [
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/learning_rate",
+     "eval/episodic_return",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/value_loss",
+     "batch_size",
+     "capture_video",
+     "exp_name"
+    ],
+    "allowed": [
+     "anneal_lr",
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/learning_rate",
+     "clip_coef",
+     "clip_vloss",
+     "cuda",
+     "ent_coef",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "exploration_noise",
+     "gae_lambda",
+     "gamma",
+     "hf_entity",
+     "learning_rate",
+     "learning_starts",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/value_loss",
+     "max_grad_norm",
+     "minibatch_size",
+     "noise_clip",
+     "norm_adv",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "policy_frequency",
+     "policy_noise",
+     "save_model",
+     "seed",
+     "target_kl",
+     "tau",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "update_epochs",
+     "upload_model",
+     "vf_coef",
+     "wandb_entity",
+     "wandb_project_name"
+    ],
+    "vocab": [
+     "actor_device_ids",
+     "actor_devices",
+     "anneal_lr",
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "charts/learning_rate",
+     "clip_coef",
+     "clip_vloss",
+     "concurrency",
+     "cuda",
+     "distributed",
+     "end_e",
+     "ent_coef",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "exploration_fraction",
+     "exploration_noise",
+     "gae",
+     "gae_lambda",
+     "gamma",
+     "global_learner_decices",
+     "hf_entity",
+     "learner_device_ids",
+     "learner_devices",
+     "learning_rate",
+     "learning_starts",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "local_rank",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/loss",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/q_values",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/td_loss",
+     "losses/value_loss",
+     "max_grad_norm",
+     "minibatch_size",
+     "n_atoms",
+     "noise_clip",
+     "norm_adv",
+     "num_actor_threads",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "params_queue_timeout",
+     "policy_frequency",
+     "policy_noise",
+     "profile",
+     "save_model",
+     "seed",
+     "start_e",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time",
+     "target_kl",
+     "target_network_frequency",
+     "tau",
+     "test_actor_learner_throughput",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "train_frequency",
+     "update_epochs",
+     "upload_model",
+     "v_max",
+     "v_min",
+     "vf_coef",
+     "wandb_entity",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "threshold": 0.8
+   },
+   "gold": "metrics: charts/SPS, charts/episodic_length, charts/episodic_return, charts/learning_rate, eval/episodic_return, losses/actor_loss, losses/approx_kl, losses/clipfrac, losses/entropy, losses/explained_variance, losses/old_approx_kl, losses/policy_loss, losses/qf1_loss, losses/qf1_values, losses/qf2_loss, losses/qf2_values, losses/qf_loss, losses/value_loss; varying params: batch_size, capture_video, exp_name",
+   "meta": {
+    "category_name": "discovery"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/HalfCheetah-v4",
+    "metrics": [
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/learning_rate",
+     "eval/episodic_return",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/value_loss"
+    ],
+    "varying_params": [
+     "batch_size",
+     "capture_video",
+     "exp_name"
+    ],
+    "n_runs": 5,
+    "constant_params": [
+     "anneal_lr",
+     "buffer_size",
+     "clip_coef",
+     "clip_vloss",
+     "cuda",
+     "ent_coef",
+     "env_id",
+     "exploration_noise",
+     "gae_lambda",
+     "gamma",
+     "hf_entity",
+     "learning_rate",
+     "learning_starts",
+     "max_grad_norm",
+     "minibatch_size",
+     "noise_clip",
+     "norm_adv",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "policy_frequency",
+     "policy_noise",
+     "save_model",
+     "seed",
+     "target_kl",
+     "tau",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "update_epochs"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "C02",
+   "category": "C",
+   "question": "What gets tracked in cleanrl/Breakout-v5? Which parameters vary between its runs?",
+   "fmt": "Name the logged metrics and the varying parameters on one line, e.g. `ANSWER: metrics: <a>, <b>, ...; varying params: <x>, <y>, ...` (use the exact key names).",
+   "grader": {
+    "type": "set",
+    "kind": "key",
+    "gold": [
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/learning_rate",
+     "eval/episodic_return",
+     "losses/approx_kl",
+     "losses/entropy",
+     "losses/loss",
+     "losses/policy_loss",
+     "losses/value_loss",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time",
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "exp_name",
+     "global_learner_decices",
+     "learner_device_ids",
+     "learner_devices",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "minibatch_size",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "seed",
+     "total_timesteps",
+     "update_epochs",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "allowed": [
+     "actor_device_ids",
+     "actor_devices",
+     "anneal_lr",
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/learning_rate",
+     "clip_coef",
+     "concurrency",
+     "cuda",
+     "distributed",
+     "ent_coef",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "gae",
+     "gae_lambda",
+     "gamma",
+     "global_learner_decices",
+     "hf_entity",
+     "learner_device_ids",
+     "learner_devices",
+     "learning_rate",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "local_rank",
+     "losses/approx_kl",
+     "losses/entropy",
+     "losses/loss",
+     "losses/policy_loss",
+     "losses/value_loss",
+     "max_grad_norm",
+     "minibatch_size",
+     "norm_adv",
+     "num_actor_threads",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "params_queue_timeout",
+     "profile",
+     "save_model",
+     "seed",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time",
+     "target_kl",
+     "test_actor_learner_throughput",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "update_epochs",
+     "upload_model",
+     "vf_coef",
+     "wandb_entity",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "vocab": [
+     "actor_device_ids",
+     "actor_devices",
+     "anneal_lr",
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "charts/learning_rate",
+     "clip_coef",
+     "clip_vloss",
+     "concurrency",
+     "cuda",
+     "distributed",
+     "end_e",
+     "ent_coef",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "exploration_fraction",
+     "exploration_noise",
+     "gae",
+     "gae_lambda",
+     "gamma",
+     "global_learner_decices",
+     "hf_entity",
+     "learner_device_ids",
+     "learner_devices",
+     "learning_rate",
+     "learning_starts",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "local_rank",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/loss",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/q_values",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/td_loss",
+     "losses/value_loss",
+     "max_grad_norm",
+     "minibatch_size",
+     "n_atoms",
+     "noise_clip",
+     "norm_adv",
+     "num_actor_threads",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "params_queue_timeout",
+     "policy_frequency",
+     "policy_noise",
+     "profile",
+     "save_model",
+     "seed",
+     "start_e",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time",
+     "target_kl",
+     "target_network_frequency",
+     "tau",
+     "test_actor_learner_throughput",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "train_frequency",
+     "update_epochs",
+     "upload_model",
+     "v_max",
+     "v_min",
+     "vf_coef",
+     "wandb_entity",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "threshold": 0.8
+   },
+   "gold": "metrics: charts/SPS, charts/SPS_update, charts/avg_episodic_length, charts/avg_episodic_return, charts/learning_rate, eval/episodic_return, losses/approx_kl, losses/entropy, losses/loss, losses/policy_loss, losses/value_loss, stats/data_transfer_time, stats/env_recv_time, stats/env_send_time, stats/inference_time, stats/params_queue_get_time, stats/params_queue_size, stats/params_queue_timeout_count, stats/rollout_params_queue_get_time_diff, stats/rollout_queue_get_time, stats/rollout_queue_put_time, stats/rollout_queue_size, stats/rollout_time, stats/storage_time, stats/terminations, stats/training_time, stats/truncations, stats/update_time; varying params: async_batch_size, async_update, batch_size, exp_name, global_learner_decices, learner_device_ids, learner_devices, local_batch_size, local_minibatch_size, local_num_envs, minibatch_size, num_envs, num_minibatches, num_steps, num_updates, seed, total_timesteps, update_epochs, wandb_project_name, world_size",
+   "meta": {
+    "category_name": "discovery"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/Breakout-v5",
+    "metrics": [
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/learning_rate",
+     "eval/episodic_return",
+     "losses/approx_kl",
+     "losses/entropy",
+     "losses/loss",
+     "losses/policy_loss",
+     "losses/value_loss",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time"
+    ],
+    "varying_params": [
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "exp_name",
+     "global_learner_decices",
+     "learner_device_ids",
+     "learner_devices",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "minibatch_size",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "seed",
+     "total_timesteps",
+     "update_epochs",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "n_runs": 20,
+    "constant_params": [
+     "actor_device_ids",
+     "actor_devices",
+     "anneal_lr",
+     "capture_video",
+     "clip_coef",
+     "concurrency",
+     "cuda",
+     "distributed",
+     "ent_coef",
+     "env_id",
+     "gae",
+     "gae_lambda",
+     "gamma",
+     "hf_entity",
+     "learning_rate",
+     "local_rank",
+     "max_grad_norm",
+     "norm_adv",
+     "num_actor_threads",
+     "params_queue_timeout",
+     "profile",
+     "save_model",
+     "target_kl",
+     "test_actor_learner_throughput",
+     "torch_deterministic",
+     "track",
+     "upload_model",
+     "vf_coef",
+     "wandb_entity"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "C03",
+   "category": "C",
+   "question": "What gets tracked in cleanrl/CartPole-v1? Which parameters vary between its runs?",
+   "fmt": "Name the logged metrics and the varying parameters on one line, e.g. `ANSWER: metrics: <a>, <b>, ...; varying params: <x>, <y>, ...` (use the exact key names).",
+   "grader": {
+    "type": "set",
+    "kind": "key",
+    "gold": [
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "eval/episodic_return",
+     "losses/loss",
+     "losses/q_values",
+     "losses/td_loss",
+     "exp_name",
+     "seed",
+     "total_timesteps"
+    ],
+    "allowed": [
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "cuda",
+     "end_e",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "exploration_fraction",
+     "gamma",
+     "hf_entity",
+     "learning_rate",
+     "learning_starts",
+     "losses/loss",
+     "losses/q_values",
+     "losses/td_loss",
+     "n_atoms",
+     "save_model",
+     "seed",
+     "start_e",
+     "target_network_frequency",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "train_frequency",
+     "upload_model",
+     "v_max",
+     "v_min",
+     "wandb_entity",
+     "wandb_project_name"
+    ],
+    "vocab": [
+     "actor_device_ids",
+     "actor_devices",
+     "anneal_lr",
+     "async_batch_size",
+     "async_update",
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "charts/SPS",
+     "charts/SPS_update",
+     "charts/avg_episodic_length",
+     "charts/avg_episodic_return",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "charts/learning_rate",
+     "clip_coef",
+     "clip_vloss",
+     "concurrency",
+     "cuda",
+     "distributed",
+     "end_e",
+     "ent_coef",
+     "env_id",
+     "eval/episodic_return",
+     "exp_name",
+     "exploration_fraction",
+     "exploration_noise",
+     "gae",
+     "gae_lambda",
+     "gamma",
+     "global_learner_decices",
+     "hf_entity",
+     "learner_device_ids",
+     "learner_devices",
+     "learning_rate",
+     "learning_starts",
+     "local_batch_size",
+     "local_minibatch_size",
+     "local_num_envs",
+     "local_rank",
+     "losses/actor_loss",
+     "losses/approx_kl",
+     "losses/clipfrac",
+     "losses/entropy",
+     "losses/explained_variance",
+     "losses/loss",
+     "losses/old_approx_kl",
+     "losses/policy_loss",
+     "losses/q_values",
+     "losses/qf1_loss",
+     "losses/qf1_values",
+     "losses/qf2_loss",
+     "losses/qf2_values",
+     "losses/qf_loss",
+     "losses/td_loss",
+     "losses/value_loss",
+     "max_grad_norm",
+     "minibatch_size",
+     "n_atoms",
+     "noise_clip",
+     "norm_adv",
+     "num_actor_threads",
+     "num_envs",
+     "num_minibatches",
+     "num_steps",
+     "num_updates",
+     "params_queue_timeout",
+     "policy_frequency",
+     "policy_noise",
+     "profile",
+     "save_model",
+     "seed",
+     "start_e",
+     "stats/data_transfer_time",
+     "stats/env_recv_time",
+     "stats/env_send_time",
+     "stats/inference_time",
+     "stats/params_queue_get_time",
+     "stats/params_queue_size",
+     "stats/params_queue_timeout_count",
+     "stats/rollout_params_queue_get_time_diff",
+     "stats/rollout_queue_get_time",
+     "stats/rollout_queue_put_time",
+     "stats/rollout_queue_size",
+     "stats/rollout_time",
+     "stats/storage_time",
+     "stats/terminations",
+     "stats/training_time",
+     "stats/truncations",
+     "stats/update_time",
+     "target_kl",
+     "target_network_frequency",
+     "tau",
+     "test_actor_learner_throughput",
+     "torch_deterministic",
+     "total_timesteps",
+     "track",
+     "train_frequency",
+     "update_epochs",
+     "upload_model",
+     "v_max",
+     "v_min",
+     "vf_coef",
+     "wandb_entity",
+     "wandb_project_name",
+     "world_size"
+    ],
+    "threshold": 0.8
+   },
+   "gold": "metrics: charts/SPS, charts/episodic_length, charts/episodic_return, charts/epsilon, eval/episodic_return, losses/loss, losses/q_values, losses/td_loss; varying params: exp_name, seed, total_timesteps",
+   "meta": {
+    "category_name": "discovery"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/CartPole-v1",
+    "metrics": [
+     "charts/SPS",
+     "charts/episodic_length",
+     "charts/episodic_return",
+     "charts/epsilon",
+     "eval/episodic_return",
+     "losses/loss",
+     "losses/q_values",
+     "losses/td_loss"
+    ],
+    "varying_params": [
+     "exp_name",
+     "seed",
+     "total_timesteps"
+    ],
+    "n_runs": 5,
+    "constant_params": [
+     "batch_size",
+     "buffer_size",
+     "capture_video",
+     "cuda",
+     "end_e",
+     "env_id",
+     "exploration_fraction",
+     "gamma",
+     "hf_entity",
+     "learning_rate",
+     "learning_starts",
+     "n_atoms",
+     "save_model",
+     "start_e",
+     "target_network_frequency",
+     "torch_deterministic",
+     "track",
+     "train_frequency",
+     "upload_model",
+     "v_max",
+     "v_min",
+     "wandb_entity",
+     "wandb_project_name"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "D01",
+   "category": "D",
+   "question": "Where did I use ppo? List the experiments.",
+   "fmt": "List the experiment names, comma-separated, e.g. `ANSWER: <exp a>, <exp b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "cleanrl/Breakout-v5",
+     "cleanrl/HalfCheetah-v4"
+    ],
+    "vocab": [
+     "Default",
+     "cleanrl/Breakout-v5",
+     "cleanrl/CartPole-v1",
+     "cleanrl/HalfCheetah-v4"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "cleanrl/Breakout-v5, cleanrl/HalfCheetah-v4",
+   "meta": {
+    "category_name": "concept"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "token": "ppo",
+    "found_in": {
+     "cleanrl/Breakout-v5": [
+      "run names",
+      "param values",
+      "tags/notes"
+     ],
+     "cleanrl/HalfCheetah-v4": [
+      "run names",
+      "param values",
+      "tags/notes"
+     ]
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "E01",
+   "category": "E",
+   "question": "In cleanrl/Breakout-v5, does setting exp_name to cleanba_ppo_envpool_impala_atari_wrapper_naturecnn instead of cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4 help?",
+   "fmt": "Start the answer with helps, hurts or no clear effect, e.g. `ANSWER: helps - <evidence>`.",
+   "grader": {
+    "type": "sign",
+    "gold": "helps"
+   },
+   "gold": "helps (3 matched pairs; charts/avg_episodic_return: mean +210.3 vs noise 15.1)",
+   "meta": {
+    "category_name": "effect",
+    "weak_evidence": false,
+    "n_pairs": 3
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "group": "cleanrl/Breakout-v5",
+    "experiments": [
+     "cleanrl/Breakout-v5"
+    ],
+    "attribute": "exp_name=cleanba_ppo_envpool_impala_atari_wrapper_naturecnn vs exp_name=cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4, all else equal",
+    "bundle": [
+     "param:exp_name"
+    ],
+    "allowed_to_differ": [
+     "param:actor_device_ids",
+     "param:actor_devices",
+     "param:async_batch_size",
+     "param:async_update",
+     "param:batch_size",
+     "param:clip_coef",
+     "param:concurrency",
+     "param:distributed",
+     "param:gae",
+     "param:gae_lambda",
+     "param:global_learner_decices",
+     "param:learner_device_ids",
+     "param:learner_devices",
+     "param:local_batch_size",
+     "param:local_minibatch_size",
+     "param:local_num_envs",
+     "param:local_rank",
+     "param:minibatch_size",
+     "param:norm_adv",
+     "param:num_actor_threads",
+     "param:num_envs",
+     "param:num_minibatches",
+     "param:num_steps",
+     "param:num_updates",
+     "param:params_queue_timeout",
+     "param:profile",
+     "param:test_actor_learner_throughput",
+     "param:total_timesteps",
+     "param:update_epochs",
+     "param:wandb_project_name",
+     "param:world_size",
+     "tok:a0",
+     "tok:async",
+     "tok:atari",
+     "tok:cleanba",
+     "tok:d4",
+     "tok:impala",
+     "tok:impalanet",
+     "tok:jax",
+     "tok:l1",
+     "tok:machado",
+     "tok:naturecnn",
+     "tok:ppo",
+     "tok:scan",
+     "tok:sebulba",
+     "tok:wrapper",
+     "tok:xla"
+    ],
+    "matched_on": [
+     "param:seed",
+     "tok:seed1",
+     "tok:seed10",
+     "tok:seed11",
+     "tok:seed2",
+     "tok:seed3"
+    ],
+    "main_metric": {
+     "charts/avg_episodic_return": {
+      "label": "helps",
+      "mean_improvement": 210.3,
+      "noise": 15.14,
+      "noise_source": "duplicate configs",
+      "pairs": [
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+        "667",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+        "449.8"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+        "665.2",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+        "443.6"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+        "648.2",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+        "456.2"
+       ]
+      ]
+     }
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "E02",
+   "category": "E",
+   "question": "In cleanrl/Breakout-v5, does setting exp_name to cleanba_ppo_envpool_machado_atari_wrapper instead of cleanba_ppo_envpool_impala_atari_wrapper help?",
+   "fmt": "Start the answer with helps, hurts or no clear effect, e.g. `ANSWER: helps - <evidence>`.",
+   "grader": {
+    "type": "sign",
+    "gold": "hurts"
+   },
+   "gold": "hurts (3 matched pairs; charts/avg_episodic_return: mean -321.8 vs noise 15.1)",
+   "meta": {
+    "category_name": "effect",
+    "weak_evidence": false,
+    "n_pairs": 3
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "group": "cleanrl/Breakout-v5",
+    "experiments": [
+     "cleanrl/Breakout-v5"
+    ],
+    "attribute": "exp_name=cleanba_ppo_envpool_machado_atari_wrapper vs exp_name=cleanba_ppo_envpool_impala_atari_wrapper, all else equal",
+    "bundle": [
+     "param:exp_name"
+    ],
+    "allowed_to_differ": [
+     "param:actor_device_ids",
+     "param:actor_devices",
+     "param:async_batch_size",
+     "param:async_update",
+     "param:batch_size",
+     "param:clip_coef",
+     "param:concurrency",
+     "param:distributed",
+     "param:gae",
+     "param:gae_lambda",
+     "param:global_learner_decices",
+     "param:learner_device_ids",
+     "param:learner_devices",
+     "param:local_batch_size",
+     "param:local_minibatch_size",
+     "param:local_num_envs",
+     "param:local_rank",
+     "param:minibatch_size",
+     "param:norm_adv",
+     "param:num_actor_threads",
+     "param:num_envs",
+     "param:num_minibatches",
+     "param:num_steps",
+     "param:num_updates",
+     "param:params_queue_timeout",
+     "param:profile",
+     "param:test_actor_learner_throughput",
+     "param:total_timesteps",
+     "param:update_epochs",
+     "param:wandb_project_name",
+     "param:world_size",
+     "tok:a0",
+     "tok:async",
+     "tok:atari",
+     "tok:cleanba",
+     "tok:d4",
+     "tok:impala",
+     "tok:impalanet",
+     "tok:jax",
+     "tok:l1",
+     "tok:machado",
+     "tok:naturecnn",
+     "tok:ppo",
+     "tok:scan",
+     "tok:sebulba",
+     "tok:wrapper",
+     "tok:xla"
+    ],
+    "matched_on": [
+     "param:seed",
+     "tok:seed1",
+     "tok:seed10",
+     "tok:seed11",
+     "tok:seed2",
+     "tok:seed3"
+    ],
+    "main_metric": {
+     "charts/avg_episodic_return": {
+      "label": "hurts",
+      "mean_improvement": -321.8,
+      "noise": 15.14,
+      "noise_source": "duplicate configs",
+      "pairs": [
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+        "423",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+        "798.2"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+        "479",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+        "795.5"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+        "525.2",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+        "798.7"
+       ]
+      ]
+     }
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "E03",
+   "category": "E",
+   "question": "In cleanrl/Breakout-v5, does setting exp_name to sebulba_ppo_envpool_impala_atari_wrapper instead of cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4 help?",
+   "fmt": "Start the answer with helps, hurts or no clear effect, e.g. `ANSWER: helps - <evidence>`.",
+   "grader": {
+    "type": "sign",
+    "gold": "helps"
+   },
+   "gold": "helps (3 matched pairs; charts/avg_episodic_return: mean +320.3 vs noise 15.1)",
+   "meta": {
+    "category_name": "effect",
+    "weak_evidence": false,
+    "n_pairs": 3
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "group": "cleanrl/Breakout-v5",
+    "experiments": [
+     "cleanrl/Breakout-v5"
+    ],
+    "attribute": "exp_name=sebulba_ppo_envpool_impala_atari_wrapper vs exp_name=cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4, all else equal",
+    "bundle": [
+     "param:exp_name"
+    ],
+    "allowed_to_differ": [
+     "param:actor_device_ids",
+     "param:actor_devices",
+     "param:async_batch_size",
+     "param:async_update",
+     "param:batch_size",
+     "param:clip_coef",
+     "param:concurrency",
+     "param:distributed",
+     "param:gae",
+     "param:gae_lambda",
+     "param:global_learner_decices",
+     "param:learner_device_ids",
+     "param:learner_devices",
+     "param:local_batch_size",
+     "param:local_minibatch_size",
+     "param:local_num_envs",
+     "param:local_rank",
+     "param:minibatch_size",
+     "param:norm_adv",
+     "param:num_actor_threads",
+     "param:num_envs",
+     "param:num_minibatches",
+     "param:num_steps",
+     "param:num_updates",
+     "param:params_queue_timeout",
+     "param:profile",
+     "param:test_actor_learner_throughput",
+     "param:total_timesteps",
+     "param:update_epochs",
+     "param:wandb_project_name",
+     "param:world_size",
+     "tok:a0",
+     "tok:async",
+     "tok:atari",
+     "tok:cleanba",
+     "tok:d4",
+     "tok:impala",
+     "tok:impalanet",
+     "tok:jax",
+     "tok:l1",
+     "tok:machado",
+     "tok:naturecnn",
+     "tok:ppo",
+     "tok:scan",
+     "tok:sebulba",
+     "tok:wrapper",
+     "tok:xla"
+    ],
+    "matched_on": [
+     "param:seed",
+     "tok:seed1",
+     "tok:seed10",
+     "tok:seed11",
+     "tok:seed2",
+     "tok:seed3"
+    ],
+    "main_metric": {
+     "charts/avg_episodic_return": {
+      "label": "helps",
+      "mean_improvement": 320.3,
+      "noise": 15.14,
+      "noise_source": "duplicate configs",
+      "pairs": [
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+        "785.1",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+        "449.8"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3",
+        "725.6",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+        "443.6"
+       ],
+       [
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+        "799.8",
+        "cleanrl/Breakout-v5 :: cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+        "456.2"
+       ]
+      ]
+     }
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "F01",
+   "category": "F",
+   "question": "Compare cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2, cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3 and cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3 in cleanrl/Breakout-v5.",
+   "fmt": "Name the best of them first, then what differs between them, e.g. `ANSWER: <best run>; differs in <params>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed10",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed11",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_async_jax_scan_impalanet_machado-seed1",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_xla_jax_scan-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "first_name",
+      "accept": [
+       "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "concurrency",
+       "exp name",
+       "exp-name",
+       "exp_name",
+       "global learner decices",
+       "global-learner-decices",
+       "global_learner_decices",
+       "learner device ids",
+       "learner devices",
+       "learner-device-ids",
+       "learner-devices",
+       "learner_device_ids",
+       "learner_devices",
+       "seed"
+      ]
+     }
+    ]
+   },
+   "gold": "best: cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3 (by charts/avg_episodic_return); differ in concurrency, exp_name, global_learner_decices, learner_device_ids, learner_devices, seed",
+   "meta": {
+    "category_name": "comparison"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/Breakout-v5",
+    "runs": {
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2": {
+      "charts/avg_episodic_return": "648.2",
+      "concurrency": null,
+      "exp_name": "cleanba_ppo_envpool_impala_atari_wrapper_naturecnn",
+      "global_learner_decices": "['gpu:1', 'gpu:3']",
+      "learner_device_ids": "[1]",
+      "learner_devices": "['gpu:1']",
+      "seed": "2"
+     },
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3": {
+      "charts/avg_episodic_return": "795.5",
+      "concurrency": "True",
+      "exp_name": "cleanba_ppo_envpool_impala_atari_wrapper",
+      "global_learner_decices": "['gpu:1', 'gpu:2', 'gpu:3', 'gpu:5', 'gpu:6', 'gpu:7']",
+      "learner_device_ids": "[1, 2, 3]",
+      "learner_devices": "['gpu:1', 'gpu:2', 'gpu:3']",
+      "seed": "3"
+     },
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3": {
+      "charts/avg_episodic_return": "479",
+      "concurrency": "True",
+      "exp_name": "cleanba_ppo_envpool_machado_atari_wrapper",
+      "global_learner_decices": "['gpu:1', 'gpu:2', 'gpu:3', 'gpu:5', 'gpu:6', 'gpu:7']",
+      "learner_device_ids": "[1, 2, 3]",
+      "learner_devices": "['gpu:1', 'gpu:2', 'gpu:3']",
+      "seed": "3"
+     }
+    },
+    "main_metric": [
+     [
+      "charts/avg_episodic_return",
+      "max"
+     ]
+    ],
+    "differing_params": [
+     "concurrency",
+     "exp_name",
+     "global_learner_decices",
+     "learner_device_ids",
+     "learner_devices",
+     "seed"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "F02",
+   "category": "F",
+   "question": "Compare cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1, cleanrl/HalfCheetah-v4-td3_continuous_action-seed1 and cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1 in cleanrl/HalfCheetah-v4.",
+   "fmt": "Name the best of them first, then what differs between them, e.g. `ANSWER: <best run>; differs in <params>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1",
+     "cleanrl/HalfCheetah-v4-ppo_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1",
+     "cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "first_name",
+      "accept": [
+       "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "cuda",
+       "exp name",
+       "exp-name",
+       "exp_name",
+       "policy noise",
+       "policy-noise",
+       "policy_noise",
+       "torch deterministic",
+       "torch-deterministic",
+       "torch_deterministic"
+      ]
+     }
+    ]
+   },
+   "gold": "best: cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1 (by eval/episodic_return); differ in cuda, exp_name, policy_noise, torch_deterministic",
+   "meta": {
+    "category_name": "comparison"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/HalfCheetah-v4",
+    "runs": {
+     "cleanrl/HalfCheetah-v4-ddpg_continuous_action_jax-seed1": {
+      "eval/episodic_return": "1.095e+04",
+      "cuda": null,
+      "exp_name": "ddpg_continuous_action_jax",
+      "policy_noise": null,
+      "torch_deterministic": null
+     },
+     "cleanrl/HalfCheetah-v4-td3_continuous_action-seed1": {
+      "eval/episodic_return": "1.021e+04",
+      "cuda": "True",
+      "exp_name": "td3_continuous_action",
+      "policy_noise": "0.2",
+      "torch_deterministic": "True"
+     },
+     "cleanrl/HalfCheetah-v4-td3_continuous_action_jax-seed1": {
+      "eval/episodic_return": "8570",
+      "cuda": null,
+      "exp_name": "td3_continuous_action_jax",
+      "policy_noise": "0.2",
+      "torch_deterministic": null
+     }
+    },
+    "main_metric": [
+     [
+      "eval/episodic_return",
+      "max"
+     ]
+    ],
+    "differing_params": [
+     "cuda",
+     "exp_name",
+     "policy_noise",
+     "torch_deterministic"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "I01",
+   "category": "I",
+   "question": "What patterns do you see in cleanrl/Breakout-v5?",
+   "fmt": "Summarise on one line what matters most for the results, how many runs failed or did not finish, and which run is best, e.g. `ANSWER: <factor> matters most; <n> of <m> runs failed; best is <run>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed1",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed10",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed11",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed2",
+     "cleanrl/Breakout-v5-cleanba_impala_envpool_machado_atari_wrapper_a0_l1_d4-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_impala_atari_wrapper_naturecnn-seed3",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-cleanba_ppo_envpool_machado_atari_wrapper-seed3",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_async_jax_scan_impalanet_machado-seed1",
+     "cleanrl/Breakout-v5-ppo_atari_envpool_xla_jax_scan-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed1",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed3"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "keywords",
+      "any": [
+       "concurrency",
+       "exp name",
+       "exp-name",
+       "exp_name",
+       "global learner decices",
+       "global-learner-decices",
+       "global_learner_decices",
+       "learner device ids",
+       "learner devices",
+       "learner-device-ids",
+       "learner-devices",
+       "learner_device_ids",
+       "learner_devices"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "no fail",
+       "none fail",
+       "all finished",
+       "all runs finished",
+       "all completed",
+       "no runs failed",
+       "0 failed",
+       "zero fail",
+       "every run finished",
+       "all succeeded",
+       "0 of",
+       "0%",
+       "no failure",
+       "without failure",
+       "all runs completed",
+       "no crashed",
+       "none crashed"
+      ]
+     },
+     {
+      "kind": "names",
+      "accept": [
+       "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2"
+      ]
+     }
+    ]
+   },
+   "gold": "top factor: exp_name (+4 confounded params); 0 of 20 runs not finished; best: cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2",
+   "meta": {
+    "category_name": "patterns"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "cleanrl/Breakout-v5",
+    "main_metric": [
+     [
+      "charts/avg_episodic_return",
+      "max"
+     ]
+    ],
+    "adj_eta2_top": {
+     "charts/avg_episodic_return": {
+      "exp_name": 0.966,
+      "num_minibatches": 0.382,
+      "num_steps": 0.345,
+      "batch_size": 0.206,
+      "num_envs": 0.171
+     }
+    },
+    "not_finished": 0,
+    "confounded_with": {
+     "exp_name": [
+      "exp_name",
+      "concurrency",
+      "global_learner_decices",
+      "learner_device_ids",
+      "learner_devices"
+     ]
+    },
+    "n_runs": 20,
+    "statuses": {
+     "FINISHED": 20
+    },
+    "best_runs": [
+     "cleanrl/Breakout-v5-sebulba_ppo_envpool_impala_atari_wrapper-seed2"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  }
+ ]
+}

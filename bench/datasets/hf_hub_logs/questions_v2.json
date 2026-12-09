@@ -1,0 +1,3099 @@
+{
+ "meta": {
+  "generator": "bench.questions_v2",
+  "seed": 0,
+  "per_category": 3,
+  "categories": {
+   "A": "lookup",
+   "B": "filter",
+   "C": "discovery",
+   "D": "concept",
+   "E": "effect",
+   "F": "comparison",
+   "G": "curves",
+   "H": "failure",
+   "I": "patterns"
+  },
+  "out_of_scope": {
+   "J": "recommendation ('what should I try next?'): no gold answer exists"
+  },
+  "counts": {
+   "A": 3,
+   "B": 3,
+   "C": 2,
+   "D": 3,
+   "E": 0,
+   "F": 2,
+   "G": 3,
+   "H": 0,
+   "I": 3
+  },
+  "candidates": {
+   "A": 4,
+   "B": 4,
+   "C": 2,
+   "D": 10,
+   "E": 0,
+   "F": 2,
+   "G": 15,
+   "H": 0,
+   "I": 3
+  },
+  "skipped": {
+   "C": "only 2 of 3: no experiment with >= 2 runs, varying params and 3-60 keys to list",
+   "E": "no attribute with matched pairs of finished runs that differ only in it",
+   "F": "only 2 of 3: no set of 2-3 finished runs with a clear winner and 1-6 differing params",
+   "H": "no failed, killed or stalled run"
+  },
+  "n_experiments": 5,
+  "n_runs": 180,
+  "source": "hf_hub_logs"
+ },
+ "questions": [
+  {
+   "id": "A01",
+   "category": "A",
+   "question": "What's my best run in hf/asr-whisper-small?",
+   "fmt": "Give the run name and the metric you judged by, e.g. `ANSWER: <run name> (by <metric>)`. If you need to know which metric I mean, say so and list the options.",
+   "grader": {
+    "type": "exact",
+    "accept": [
+     "deepdml/whisper-small-ar-quran-mix-norm"
+    ],
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ]
+   },
+   "gold": "deepdml/whisper-small-ar-quran-mix-norm (best by eval/wer)",
+   "meta": {
+    "category_name": "lookup",
+    "ambiguous": false
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "main_metric_candidates": [
+     "eval/wer"
+    ],
+    "top_by_metric": {
+     "eval/wer": [
+      [
+       "deepdml/whisper-small-ar-quran-mix-norm",
+       "0.0254"
+      ],
+      [
+       "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim",
+       "0.02578"
+      ],
+      [
+       "Sagicc/whisper-small-sr-yodas-v2",
+       "0.122"
+      ]
+     ]
+    },
+    "finished_runs_with_metric": {
+     "eval/wer": 49
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "A02",
+   "category": "A",
+   "question": "Which is the best run in hf/textcls-distilbert-base-uncased?",
+   "fmt": "Give the run name and the metric you judged by, e.g. `ANSWER: <run name> (by <metric>)`. If you need to know which metric I mean, say so and list the options.",
+   "grader": {
+    "type": "exact",
+    "accept": [
+     "ele-sage/distilbert-base-uncased-name-classifier"
+    ],
+    "vocab": [
+     "OMNeethu/Sentiment_analysis_finetuning",
+     "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+     "Sinchana511/imdb-distilbert",
+     "abhay250/my_awesome_model",
+     "ele-sage/distilbert-base-uncased-name-classifier",
+     "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+     "harveygrowform/autotrain-940k9-f45tq",
+     "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+     "jayllan23/ISY503-sentiment_analysis",
+     "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+     "kusumasanjaykumar/imdb-distilbert",
+     "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+     "marianthraper/imdb-distilbert",
+     "muellerzr/sequence_classification",
+     "ratnesh07/fake-news-distilbert-model",
+     "sam-iksha/my_awesome_model",
+     "shravan1nala/tejas-fake-news-model",
+     "thainq107/absa-restaurants-distilbert-base-uncased"
+    ]
+   },
+   "gold": "ele-sage/distilbert-base-uncased-name-classifier (best by eval/accuracy)",
+   "meta": {
+    "category_name": "lookup",
+    "ambiguous": false
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/textcls-distilbert-base-uncased",
+    "main_metric_candidates": [
+     "eval/accuracy"
+    ],
+    "top_by_metric": {
+     "eval/accuracy": [
+      [
+       "ele-sage/distilbert-base-uncased-name-classifier",
+       "0.9939"
+      ],
+      [
+       "shravan1nala/tejas-fake-news-model",
+       "0.9832"
+      ],
+      [
+       "harveygrowform/autotrain-940k9-f45tq",
+       "0.9823"
+      ]
+     ]
+    },
+    "finished_runs_with_metric": {
+     "eval/accuracy": 16
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "A03",
+   "category": "A",
+   "question": "What's my best run in hf/summarization-t5-small?",
+   "fmt": "Give the run name and the metric you judged by, e.g. `ANSWER: <run name> (by <metric>)`. If you need to know which metric I mean, say so and list the options.",
+   "grader": {
+    "type": "exact",
+    "accept": [
+     "antonkurylo/t5-small-billsum"
+    ],
+    "vocab": [
+     "BeenaSamuel/results_t5base",
+     "Deepanshu7284/t5-small-finetuned-cnn-news",
+     "GabsAki/t5-small-finetuned-scientific-articles",
+     "Jiraheya/samsum_model_t5_small_10_epochs",
+     "MK-5/t5-small-Abstractive-Summarizer",
+     "MadhuTechy/t5-small-finetuned-cnn-news",
+     "Pdmk/t5-small-finetuned-summary_pd",
+     "RMWeerasinghe/t5-small-finetuned-BBCNews",
+     "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+     "Rahmat82/t5-small-finetuned-summarization-xsum",
+     "SurAyush/news-summarizer-t5",
+     "Vexemous/t5-small-finetuned-multinews",
+     "Vexemous/t5-small-finetuned-samsum",
+     "Vexemous/t5-small-finetuned-xsum",
+     "antonkurylo/centralized-t5-small-billsum",
+     "antonkurylo/t5-small-billsum",
+     "ashaduzzaman/t5-small-finetuned-billsum",
+     "chanifrusydi/t5-dialogue-summarization",
+     "ecat3rina/t5-small-finetuned-qmsum",
+     "glfarnold/results",
+     "hientptran/t5-small-finetuned-tldr",
+     "hientptran/t5-small-finetuned-xsum",
+     "jwhong2006/wikisum",
+     "kdk07718/t5-small-finetuned-cnn-news",
+     "monika420/t5-small-finetuned-cnn-news",
+     "paulh27/t5-small-finetuned-xsum",
+     "paulh27/xsum_unaligned_smallT5",
+     "rahuljainx911/t5-small-finetuned-cnn-news",
+     "santiviquez/t5-small-finetuned-samsum-en",
+     "shubh711/t5-small-finetuned-cnn-news",
+     "spoorthij27/t5-small-finetuned-cnn-news",
+     "user10383/t5-small-finetuned-samsum"
+    ]
+   },
+   "gold": "antonkurylo/t5-small-billsum (best by eval/rouge1, eval/rouge2, eval/rougeL)",
+   "meta": {
+    "category_name": "lookup",
+    "ambiguous": false
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/summarization-t5-small",
+    "main_metric_candidates": [
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL"
+    ],
+    "top_by_metric": {
+     "eval/rouge1": [
+      [
+       "antonkurylo/t5-small-billsum",
+       "52.14"
+      ],
+      [
+       "santiviquez/t5-small-finetuned-samsum-en",
+       "42.32"
+      ],
+      [
+       "Vexemous/t5-small-finetuned-samsum",
+       "41.61"
+      ]
+     ],
+     "eval/rouge2": [
+      [
+       "antonkurylo/t5-small-billsum",
+       "31.31"
+      ],
+      [
+       "santiviquez/t5-small-finetuned-samsum-en",
+       "19.46"
+      ],
+      [
+       "Vexemous/t5-small-finetuned-samsum",
+       "18.77"
+      ]
+     ],
+     "eval/rougeL": [
+      [
+       "antonkurylo/t5-small-billsum",
+       "41.2"
+      ],
+      [
+       "santiviquez/t5-small-finetuned-samsum-en",
+       "35.37"
+      ],
+      [
+       "Vexemous/t5-small-finetuned-samsum",
+       "35.03"
+      ]
+     ]
+    },
+    "finished_runs_with_metric": {
+     "eval/rouge1": 27,
+     "eval/rouge2": 27,
+     "eval/rougeL": 27
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B01",
+   "category": "B",
+   "question": "Which runs in hf/textcls-distilbert-base-uncased ended with an eval accuracy above 0.96?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "ele-sage/distilbert-base-uncased-name-classifier",
+     "harveygrowform/autotrain-940k9-f45tq",
+     "shravan1nala/tejas-fake-news-model"
+    ],
+    "vocab": [
+     "OMNeethu/Sentiment_analysis_finetuning",
+     "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+     "Sinchana511/imdb-distilbert",
+     "abhay250/my_awesome_model",
+     "ele-sage/distilbert-base-uncased-name-classifier",
+     "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+     "harveygrowform/autotrain-940k9-f45tq",
+     "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+     "jayllan23/ISY503-sentiment_analysis",
+     "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+     "kusumasanjaykumar/imdb-distilbert",
+     "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+     "marianthraper/imdb-distilbert",
+     "muellerzr/sequence_classification",
+     "ratnesh07/fake-news-distilbert-model",
+     "sam-iksha/my_awesome_model",
+     "shravan1nala/tejas-fake-news-model",
+     "thainq107/absa-restaurants-distilbert-base-uncased"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "ele-sage/distilbert-base-uncased-name-classifier, harveygrowform/autotrain-940k9-f45tq, shravan1nala/tejas-fake-news-model",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/textcls-distilbert-base-uncased",
+    "metric": "eval/accuracy",
+    "threshold": 0.96,
+    "direction_word": "above",
+    "values": [
+     [
+      "ele-sage/distilbert-base-uncased-name-classifier",
+      "0.9939",
+      "FINISHED"
+     ],
+     [
+      "shravan1nala/tejas-fake-news-model",
+      "0.9832",
+      "FINISHED"
+     ],
+     [
+      "harveygrowform/autotrain-940k9-f45tq",
+      "0.9823",
+      "FINISHED"
+     ],
+     [
+      "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+      "0.941",
+      "FINISHED"
+     ],
+     [
+      "abhay250/my_awesome_model",
+      "0.9326",
+      "FINISHED"
+     ],
+     [
+      "Sinchana511/imdb-distilbert",
+      "0.9317",
+      "FINISHED"
+     ],
+     [
+      "kusumasanjaykumar/imdb-distilbert",
+      "0.9316",
+      "FINISHED"
+     ],
+     [
+      "sam-iksha/my_awesome_model",
+      "0.931",
+      "FINISHED"
+     ],
+     [
+      "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+      "0.925",
+      "FINISHED"
+     ],
+     [
+      "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+      "0.924",
+      "FINISHED"
+     ],
+     [
+      "marianthraper/imdb-distilbert",
+      "0.914",
+      "FINISHED"
+     ],
+     [
+      "OMNeethu/Sentiment_analysis_finetuning",
+      "0.8833",
+      "FINISHED"
+     ],
+     [
+      "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+      "0.8567",
+      "FINISHED"
+     ],
+     [
+      "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+      "0.8223",
+      "FINISHED"
+     ],
+     [
+      "thainq107/absa-restaurants-distilbert-base-uncased",
+      "0.7918",
+      "FINISHED"
+     ],
+     [
+      "jayllan23/ISY503-sentiment_analysis",
+      "0.3679",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B02",
+   "category": "B",
+   "question": "Which runs in hf/asr-whisper-small ended with an eval wer ortho below 16?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10"
+    ],
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "Sagicc/whisper-small-sr-yodas-v2, roshna-omer/whisper-small-Kurdish-Sorani-10",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "metric": "eval/wer_ortho",
+    "threshold": 16.0,
+    "direction_word": "below",
+    "values": [
+     [
+      "Sagicc/whisper-small-sr-yodas-v2",
+      "0.2328",
+      "FINISHED"
+     ],
+     [
+      "roshna-omer/whisper-small-Kurdish-Sorani-10",
+      "14.4",
+      "FINISHED"
+     ],
+     [
+      "ixxan/whisper-small-uyghur-thugy20",
+      "18.09",
+      "FINISHED"
+     ],
+     [
+      "roshna-omer/whisper-small-Kurdish-Sorani",
+      "26.73",
+      "FINISHED"
+     ],
+     [
+      "ixxan/whisper-small-uyghur-common-voice",
+      "42.97",
+      "FINISHED"
+     ],
+     [
+      "mirodil/whisper-small-uzbek",
+      "45.05",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "B03",
+   "category": "B",
+   "question": "Which runs in hf/summarization-t5-small ended with an eval rouge1 above 26?",
+   "fmt": "List the run names, comma-separated, e.g. `ANSWER: <run a>, <run b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "Rahmat82/t5-small-finetuned-summarization-xsum",
+     "Vexemous/t5-small-finetuned-samsum",
+     "Vexemous/t5-small-finetuned-xsum",
+     "antonkurylo/t5-small-billsum",
+     "ecat3rina/t5-small-finetuned-qmsum",
+     "hientptran/t5-small-finetuned-xsum",
+     "santiviquez/t5-small-finetuned-samsum-en"
+    ],
+    "vocab": [
+     "BeenaSamuel/results_t5base",
+     "Deepanshu7284/t5-small-finetuned-cnn-news",
+     "GabsAki/t5-small-finetuned-scientific-articles",
+     "Jiraheya/samsum_model_t5_small_10_epochs",
+     "MK-5/t5-small-Abstractive-Summarizer",
+     "MadhuTechy/t5-small-finetuned-cnn-news",
+     "Pdmk/t5-small-finetuned-summary_pd",
+     "RMWeerasinghe/t5-small-finetuned-BBCNews",
+     "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+     "Rahmat82/t5-small-finetuned-summarization-xsum",
+     "SurAyush/news-summarizer-t5",
+     "Vexemous/t5-small-finetuned-multinews",
+     "Vexemous/t5-small-finetuned-samsum",
+     "Vexemous/t5-small-finetuned-xsum",
+     "antonkurylo/centralized-t5-small-billsum",
+     "antonkurylo/t5-small-billsum",
+     "ashaduzzaman/t5-small-finetuned-billsum",
+     "chanifrusydi/t5-dialogue-summarization",
+     "ecat3rina/t5-small-finetuned-qmsum",
+     "glfarnold/results",
+     "hientptran/t5-small-finetuned-tldr",
+     "hientptran/t5-small-finetuned-xsum",
+     "jwhong2006/wikisum",
+     "kdk07718/t5-small-finetuned-cnn-news",
+     "monika420/t5-small-finetuned-cnn-news",
+     "paulh27/t5-small-finetuned-xsum",
+     "paulh27/xsum_unaligned_smallT5",
+     "rahuljainx911/t5-small-finetuned-cnn-news",
+     "santiviquez/t5-small-finetuned-samsum-en",
+     "shubh711/t5-small-finetuned-cnn-news",
+     "spoorthij27/t5-small-finetuned-cnn-news",
+     "user10383/t5-small-finetuned-samsum"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "Rahmat82/t5-small-finetuned-summarization-xsum, Vexemous/t5-small-finetuned-samsum, Vexemous/t5-small-finetuned-xsum, antonkurylo/t5-small-billsum, ecat3rina/t5-small-finetuned-qmsum, hientptran/t5-small-finetuned-xsum, santiviquez/t5-small-finetuned-samsum-en",
+   "meta": {
+    "category_name": "filter"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/summarization-t5-small",
+    "metric": "eval/rouge1",
+    "threshold": 26.0,
+    "direction_word": "above",
+    "values": [
+     [
+      "antonkurylo/t5-small-billsum",
+      "52.14",
+      "FINISHED"
+     ],
+     [
+      "santiviquez/t5-small-finetuned-samsum-en",
+      "42.32",
+      "FINISHED"
+     ],
+     [
+      "Vexemous/t5-small-finetuned-samsum",
+      "41.61",
+      "FINISHED"
+     ],
+     [
+      "Rahmat82/t5-small-finetuned-summarization-xsum",
+      "31.32",
+      "FINISHED"
+     ],
+     [
+      "Vexemous/t5-small-finetuned-xsum",
+      "29.16",
+      "FINISHED"
+     ],
+     [
+      "hientptran/t5-small-finetuned-xsum",
+      "28.4",
+      "FINISHED"
+     ],
+     [
+      "ecat3rina/t5-small-finetuned-qmsum",
+      "27.64",
+      "FINISHED"
+     ],
+     [
+      "monika420/t5-small-finetuned-cnn-news",
+      "25.24",
+      "FINISHED"
+     ],
+     [
+      "kdk07718/t5-small-finetuned-cnn-news",
+      "24.39",
+      "FINISHED"
+     ],
+     [
+      "rahuljainx911/t5-small-finetuned-cnn-news",
+      "24.34",
+      "FINISHED"
+     ],
+     [
+      "Deepanshu7284/t5-small-finetuned-cnn-news",
+      "24.05",
+      "FINISHED"
+     ],
+     [
+      "shubh711/t5-small-finetuned-cnn-news",
+      "23.04",
+      "FINISHED"
+     ],
+     [
+      "SurAyush/news-summarizer-t5",
+      "19.88",
+      "FINISHED"
+     ],
+     [
+      "hientptran/t5-small-finetuned-tldr",
+      "19.64",
+      "FINISHED"
+     ],
+     [
+      "MK-5/t5-small-Abstractive-Summarizer",
+      "15.7",
+      "FINISHED"
+     ],
+     [
+      "Vexemous/t5-small-finetuned-multinews",
+      "14.71",
+      "FINISHED"
+     ],
+     [
+      "GabsAki/t5-small-finetuned-scientific-articles",
+      "7.703",
+      "FINISHED"
+     ],
+     [
+      "BeenaSamuel/results_t5base",
+      "0.904",
+      "FINISHED"
+     ],
+     [
+      "antonkurylo/centralized-t5-small-billsum",
+      "0.4956",
+      "FINISHED"
+     ],
+     [
+      "Jiraheya/samsum_model_t5_small_10_epochs",
+      "0.4055",
+      "FINISHED"
+     ],
+     [
+      "paulh27/xsum_unaligned_smallT5",
+      "0.2219",
+      "FINISHED"
+     ],
+     [
+      "paulh27/t5-small-finetuned-xsum",
+      "0.1899",
+      "FINISHED"
+     ],
+     [
+      "jwhong2006/wikisum",
+      "0.1811",
+      "FINISHED"
+     ],
+     [
+      "RMWeerasinghe/t5-small-finetuned-BBCNews",
+      "0.1672",
+      "FINISHED"
+     ],
+     [
+      "ashaduzzaman/t5-small-finetuned-billsum",
+      "0.1356",
+      "FINISHED"
+     ],
+     [
+      "glfarnold/results",
+      "0.1317",
+      "FINISHED"
+     ],
+     [
+      "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+      "0.0371",
+      "FINISHED"
+     ]
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "C01",
+   "category": "C",
+   "question": "What gets tracked in hf/translation-opus-mt-en-fr? Which parameters vary between its runs?",
+   "fmt": "Name the logged metrics and the varying parameters on one line, e.g. `ANSWER: metrics: <a>, <b>, ...; varying params: <x>, <y>, ...` (use the exact key names).",
+   "grader": {
+    "type": "set",
+    "kind": "key",
+    "gold": [
+     "eval/bleu",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "accelerator_config",
+     "average_tokens_across_devices",
+     "do_eval",
+     "eval_batch_size",
+     "eval_strategy",
+     "evaluation_strategy",
+     "fp16",
+     "fsdp_config",
+     "hub_model_id",
+     "hub_private_repo",
+     "include_num_input_tokens_seen",
+     "learning_rate",
+     "logging_dir",
+     "lr_scheduler_kwargs",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "push_to_hub",
+     "report_to",
+     "run_name",
+     "save_safetensors",
+     "save_strategy",
+     "save_total_limit",
+     "split_batches",
+     "train_batch_size"
+    ],
+    "allowed": [
+     "accelerator_config",
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "auto_find_batch_size",
+     "average_tokens_across_devices",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_num_workers",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "dataloader_prefetch_factor",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "do_eval",
+     "do_predict",
+     "do_train",
+     "eval/bleu",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "eval_accumulation_steps",
+     "eval_batch_size",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_on_start",
+     "eval_steps",
+     "eval_strategy",
+     "eval_use_gather_object",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_backend",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp",
+     "fsdp_config",
+     "fsdp_min_num_params",
+     "fsdp_transformer_layer_cls_to_wrap",
+     "full_determinism",
+     "generation_config",
+     "generation_max_length",
+     "generation_num_beams",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "gradient_checkpointing_kwargs",
+     "greater_is_better",
+     "group_by_length",
+     "half_precision_backend",
+     "hub_always_push",
+     "hub_model_id",
+     "hub_private_repo",
+     "hub_revision",
+     "hub_strategy",
+     "ignore_data_skip",
+     "include_for_metrics",
+     "include_inputs_for_metrics",
+     "include_num_input_tokens_seen",
+     "include_tokens_per_second",
+     "jit_mode_eval",
+     "label_names",
+     "label_smoothing_factor",
+     "learning_rate",
+     "length_column_name",
+     "liger_kernel_config",
+     "load_best_model_at_end",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "log_on_each_node",
+     "logging_dir",
+     "logging_first_step",
+     "logging_nan_inf_filter",
+     "logging_steps",
+     "logging_strategy",
+     "lr_scheduler_kwargs",
+     "lr_scheduler_type",
+     "max_grad_norm",
+     "max_steps",
+     "metric_for_best_model",
+     "mixed_precision_training",
+     "neftune_noise_alpha",
+     "no_cuda",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optim_args",
+     "optim_target_modules",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "parallelism_config",
+     "past_index",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "per_gpu_eval_batch_size",
+     "per_gpu_train_batch_size",
+     "predict_with_generate",
+     "prediction_loss_only",
+     "project",
+     "push_to_hub",
+     "push_to_hub_model_id",
+     "push_to_hub_organization",
+     "ray_scope",
+     "remove_unused_columns",
+     "report_to",
+     "restore_callback_states_from_checkpoint",
+     "resume_from_checkpoint",
+     "run_name",
+     "save_on_each_node",
+     "save_only_model",
+     "save_safetensors",
+     "save_steps",
+     "save_strategy",
+     "save_total_limit",
+     "seed",
+     "sharded_ddp",
+     "skip_memory_metrics",
+     "sortish_sampler",
+     "split_batches",
+     "tf32",
+     "torch_compile",
+     "torch_compile_backend",
+     "torch_compile_mode",
+     "torch_empty_cache_steps",
+     "torchdynamo",
+     "tp_size",
+     "tpu_metrics_debug",
+     "tpu_num_cores",
+     "trackio_space_id",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "train_batch_size",
+     "use_cpu",
+     "use_ipex",
+     "use_legacy_prediction_loop",
+     "use_liger_kernel",
+     "use_mps_device",
+     "warmup_ratio",
+     "warmup_steps",
+     "weight_decay",
+     "xpu_backend"
+    ],
+    "vocab": [
+     "accelerator_config",
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "augmentation",
+     "auto_find_batch_size",
+     "average_tokens_across_devices",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_in_order",
+     "dataloader_multiprocessing_context",
+     "dataloader_num_workers",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "dataloader_prefetch_factor",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_static_graph",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "distributed_type",
+     "do_eval",
+     "do_predict",
+     "do_train",
+     "enable_jit_checkpoint",
+     "epoch",
+     "eval/accuracy",
+     "eval/auc",
+     "eval/bleu",
+     "eval/cer",
+     "eval/cer_raw",
+     "eval/chrf",
+     "eval/der",
+     "eval/f1",
+     "eval/gen_len",
+     "eval/ier",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/precision",
+     "eval/recall",
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL",
+     "eval/rougeLsum",
+     "eval/rtf",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/ser",
+     "eval/steps_per_second",
+     "eval/wer",
+     "eval/wer_normalized",
+     "eval/wer_ortho",
+     "eval/wer_raw",
+     "eval_accumulation_steps",
+     "eval_batch_size",
+     "eval_cer",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_loss",
+     "eval_on_start",
+     "eval_runtime",
+     "eval_samples_per_second",
+     "eval_steps",
+     "eval_steps_per_second",
+     "eval_strategy",
+     "eval_use_gather_object",
+     "eval_wer",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_backend",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp",
+     "fsdp_config",
+     "fsdp_min_num_params",
+     "fsdp_transformer_layer_cls_to_wrap",
+     "full_determinism",
+     "generation_config",
+     "generation_max_length",
+     "generation_num_beams",
+     "grad_norm",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "gradient_checkpointing_kwargs",
+     "greater_is_better",
+     "group_by_length",
+     "half_precision_backend",
+     "hub_always_push",
+     "hub_model_id",
+     "hub_private_repo",
+     "hub_revision",
+     "hub_strategy",
+     "ignore_data_skip",
+     "include_for_metrics",
+     "include_inputs_for_metrics",
+     "include_num_input_tokens_seen",
+     "include_tokens_per_second",
+     "jit_mode_eval",
+     "label_names",
+     "label_smoothing_factor",
+     "learning_rate",
+     "length_column_name",
+     "liger_kernel_config",
+     "load_best_model_at_end",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "log_on_each_node",
+     "logging_dir",
+     "logging_first_step",
+     "logging_nan_inf_filter",
+     "logging_steps",
+     "logging_strategy",
+     "loss",
+     "lr_scheduler_kwargs",
+     "lr_scheduler_type",
+     "lr_scheduler_warmup_ratio",
+     "lr_scheduler_warmup_steps",
+     "max_grad_norm",
+     "max_steps",
+     "metric_for_best_model",
+     "mixed_precision_training",
+     "neftune_noise_alpha",
+     "no_cuda",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optim_args",
+     "optim_target_modules",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "parallelism_config",
+     "past_index",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "per_gpu_eval_batch_size",
+     "per_gpu_train_batch_size",
+     "predict_with_generate",
+     "prediction_loss_only",
+     "project",
+     "push_to_hub",
+     "push_to_hub_model_id",
+     "push_to_hub_organization",
+     "ray_scope",
+     "remove_unused_columns",
+     "report_to",
+     "restore_callback_states_from_checkpoint",
+     "resume_from_checkpoint",
+     "run_name",
+     "save_on_each_node",
+     "save_only_model",
+     "save_safetensors",
+     "save_steps",
+     "save_strategy",
+     "save_total_limit",
+     "seed",
+     "sharded_ddp",
+     "skip_memory_metrics",
+     "sortish_sampler",
+     "split_batches",
+     "tf32",
+     "torch_compile",
+     "torch_compile_backend",
+     "torch_compile_mode",
+     "torch_empty_cache_steps",
+     "torchdynamo",
+     "total_flos",
+     "total_train_batch_size",
+     "tp_size",
+     "tpu_metrics_debug",
+     "tpu_num_cores",
+     "trackio_bucket_id",
+     "trackio_space_id",
+     "trackio_static_space_id",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "train_batch_size",
+     "train_loss",
+     "train_runtime",
+     "train_samples_per_second",
+     "train_sampling_strategy",
+     "train_steps_per_second",
+     "training_steps",
+     "use_cache",
+     "use_cpu",
+     "use_ipex",
+     "use_legacy_prediction_loop",
+     "use_liger_kernel",
+     "use_mps_device",
+     "warmup_ratio",
+     "warmup_steps",
+     "weight_decay",
+     "xpu_backend"
+    ],
+    "threshold": 0.8
+   },
+   "gold": "metrics: eval/bleu, eval/loss, eval/model_preparation_time, eval/runtime, eval/samples_per_second, eval/steps_per_second, train/epoch, train/grad_norm, train/learning_rate, train/loss, train/total_flos, train/train_loss, train/train_runtime, train/train_samples_per_second, train/train_steps_per_second; varying params: accelerator_config, average_tokens_across_devices, do_eval, eval_batch_size, eval_strategy, evaluation_strategy, fp16, fsdp_config, hub_model_id, hub_private_repo, include_num_input_tokens_seen, learning_rate, logging_dir, lr_scheduler_kwargs, num_epochs, num_train_epochs, optim, optimizer, output_dir, overwrite_output_dir, per_device_eval_batch_size, per_device_train_batch_size, push_to_hub, report_to, run_name, save_safetensors, save_strategy, save_total_limit, split_batches, train_batch_size",
+   "meta": {
+    "category_name": "discovery"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/translation-opus-mt-en-fr",
+    "metrics": [
+     "eval/bleu",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second"
+    ],
+    "varying_params": [
+     "accelerator_config",
+     "average_tokens_across_devices",
+     "do_eval",
+     "eval_batch_size",
+     "eval_strategy",
+     "evaluation_strategy",
+     "fp16",
+     "fsdp_config",
+     "hub_model_id",
+     "hub_private_repo",
+     "include_num_input_tokens_seen",
+     "learning_rate",
+     "logging_dir",
+     "lr_scheduler_kwargs",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "push_to_hub",
+     "report_to",
+     "run_name",
+     "save_safetensors",
+     "save_strategy",
+     "save_total_limit",
+     "split_batches",
+     "train_batch_size"
+    ],
+    "n_runs": 60,
+    "constant_params": [
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "auto_find_batch_size",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_num_workers",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "dataloader_prefetch_factor",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "do_predict",
+     "do_train",
+     "eval_accumulation_steps",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_on_start",
+     "eval_steps"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "C02",
+   "category": "C",
+   "question": "What does hf/summarization-t5-small log, and which settings change from run to run?",
+   "fmt": "Name the logged metrics and the varying parameters on one line, e.g. `ANSWER: metrics: <a>, <b>, ...; varying params: <x>, <y>, ...` (use the exact key names).",
+   "grader": {
+    "type": "set",
+    "kind": "key",
+    "gold": [
+     "eval/gen_len",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL",
+     "eval/rougeLsum",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "accelerator_config",
+     "dataloader_num_workers",
+     "dataloader_prefetch_factor",
+     "do_eval",
+     "eval_batch_size",
+     "eval_steps",
+     "eval_strategy",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp_config",
+     "generation_max_length",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "hub_private_repo",
+     "learning_rate",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "logging_dir",
+     "logging_steps",
+     "max_steps",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optimizer",
+     "output_dir",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "push_to_hub",
+     "report_to",
+     "run_name",
+     "save_safetensors",
+     "save_strategy",
+     "save_total_limit",
+     "split_batches",
+     "train_batch_size",
+     "training_steps",
+     "warmup_steps",
+     "weight_decay"
+    ],
+    "allowed": [
+     "accelerator_config",
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "auto_find_batch_size",
+     "average_tokens_across_devices",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_num_workers",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "dataloader_prefetch_factor",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "do_eval",
+     "do_predict",
+     "do_train",
+     "eval/gen_len",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL",
+     "eval/rougeLsum",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "eval_accumulation_steps",
+     "eval_batch_size",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_on_start",
+     "eval_steps",
+     "eval_strategy",
+     "eval_use_gather_object",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_backend",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp",
+     "fsdp_config",
+     "fsdp_min_num_params",
+     "fsdp_transformer_layer_cls_to_wrap",
+     "full_determinism",
+     "generation_config",
+     "generation_max_length",
+     "generation_num_beams",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "gradient_checkpointing_kwargs",
+     "greater_is_better",
+     "group_by_length",
+     "half_precision_backend",
+     "hub_always_push",
+     "hub_model_id",
+     "hub_private_repo",
+     "hub_strategy",
+     "ignore_data_skip",
+     "include_for_metrics",
+     "include_inputs_for_metrics",
+     "include_num_input_tokens_seen",
+     "include_tokens_per_second",
+     "jit_mode_eval",
+     "label_names",
+     "label_smoothing_factor",
+     "learning_rate",
+     "length_column_name",
+     "load_best_model_at_end",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "log_on_each_node",
+     "logging_dir",
+     "logging_first_step",
+     "logging_nan_inf_filter",
+     "logging_steps",
+     "logging_strategy",
+     "lr_scheduler_kwargs",
+     "lr_scheduler_type",
+     "lr_scheduler_warmup_steps",
+     "max_grad_norm",
+     "max_steps",
+     "metric_for_best_model",
+     "mixed_precision_training",
+     "neftune_noise_alpha",
+     "no_cuda",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optim_args",
+     "optim_target_modules",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "past_index",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "per_gpu_eval_batch_size",
+     "per_gpu_train_batch_size",
+     "predict_with_generate",
+     "prediction_loss_only",
+     "push_to_hub",
+     "push_to_hub_model_id",
+     "push_to_hub_organization",
+     "ray_scope",
+     "remove_unused_columns",
+     "report_to",
+     "restore_callback_states_from_checkpoint",
+     "resume_from_checkpoint",
+     "run_name",
+     "save_on_each_node",
+     "save_only_model",
+     "save_safetensors",
+     "save_steps",
+     "save_strategy",
+     "save_total_limit",
+     "seed",
+     "sharded_ddp",
+     "skip_memory_metrics",
+     "sortish_sampler",
+     "split_batches",
+     "tf32",
+     "torch_compile",
+     "torch_compile_backend",
+     "torch_compile_mode",
+     "torch_empty_cache_steps",
+     "torchdynamo",
+     "total_train_batch_size",
+     "tp_size",
+     "tpu_metrics_debug",
+     "tpu_num_cores",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "train_batch_size",
+     "training_steps",
+     "use_cpu",
+     "use_ipex",
+     "use_legacy_prediction_loop",
+     "use_liger_kernel",
+     "use_mps_device",
+     "warmup_ratio",
+     "warmup_steps",
+     "weight_decay",
+     "xpu_backend"
+    ],
+    "vocab": [
+     "accelerator_config",
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "augmentation",
+     "auto_find_batch_size",
+     "average_tokens_across_devices",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_in_order",
+     "dataloader_multiprocessing_context",
+     "dataloader_num_workers",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "dataloader_prefetch_factor",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_static_graph",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "distributed_type",
+     "do_eval",
+     "do_predict",
+     "do_train",
+     "enable_jit_checkpoint",
+     "epoch",
+     "eval/accuracy",
+     "eval/auc",
+     "eval/bleu",
+     "eval/cer",
+     "eval/cer_raw",
+     "eval/chrf",
+     "eval/der",
+     "eval/f1",
+     "eval/gen_len",
+     "eval/ier",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/precision",
+     "eval/recall",
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL",
+     "eval/rougeLsum",
+     "eval/rtf",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/ser",
+     "eval/steps_per_second",
+     "eval/wer",
+     "eval/wer_normalized",
+     "eval/wer_ortho",
+     "eval/wer_raw",
+     "eval_accumulation_steps",
+     "eval_batch_size",
+     "eval_cer",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_loss",
+     "eval_on_start",
+     "eval_runtime",
+     "eval_samples_per_second",
+     "eval_steps",
+     "eval_steps_per_second",
+     "eval_strategy",
+     "eval_use_gather_object",
+     "eval_wer",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_backend",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp",
+     "fsdp_config",
+     "fsdp_min_num_params",
+     "fsdp_transformer_layer_cls_to_wrap",
+     "full_determinism",
+     "generation_config",
+     "generation_max_length",
+     "generation_num_beams",
+     "grad_norm",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "gradient_checkpointing_kwargs",
+     "greater_is_better",
+     "group_by_length",
+     "half_precision_backend",
+     "hub_always_push",
+     "hub_model_id",
+     "hub_private_repo",
+     "hub_revision",
+     "hub_strategy",
+     "ignore_data_skip",
+     "include_for_metrics",
+     "include_inputs_for_metrics",
+     "include_num_input_tokens_seen",
+     "include_tokens_per_second",
+     "jit_mode_eval",
+     "label_names",
+     "label_smoothing_factor",
+     "learning_rate",
+     "length_column_name",
+     "liger_kernel_config",
+     "load_best_model_at_end",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "log_on_each_node",
+     "logging_dir",
+     "logging_first_step",
+     "logging_nan_inf_filter",
+     "logging_steps",
+     "logging_strategy",
+     "loss",
+     "lr_scheduler_kwargs",
+     "lr_scheduler_type",
+     "lr_scheduler_warmup_ratio",
+     "lr_scheduler_warmup_steps",
+     "max_grad_norm",
+     "max_steps",
+     "metric_for_best_model",
+     "mixed_precision_training",
+     "neftune_noise_alpha",
+     "no_cuda",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optim_args",
+     "optim_target_modules",
+     "optimizer",
+     "output_dir",
+     "overwrite_output_dir",
+     "parallelism_config",
+     "past_index",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "per_gpu_eval_batch_size",
+     "per_gpu_train_batch_size",
+     "predict_with_generate",
+     "prediction_loss_only",
+     "project",
+     "push_to_hub",
+     "push_to_hub_model_id",
+     "push_to_hub_organization",
+     "ray_scope",
+     "remove_unused_columns",
+     "report_to",
+     "restore_callback_states_from_checkpoint",
+     "resume_from_checkpoint",
+     "run_name",
+     "save_on_each_node",
+     "save_only_model",
+     "save_safetensors",
+     "save_steps",
+     "save_strategy",
+     "save_total_limit",
+     "seed",
+     "sharded_ddp",
+     "skip_memory_metrics",
+     "sortish_sampler",
+     "split_batches",
+     "tf32",
+     "torch_compile",
+     "torch_compile_backend",
+     "torch_compile_mode",
+     "torch_empty_cache_steps",
+     "torchdynamo",
+     "total_flos",
+     "total_train_batch_size",
+     "tp_size",
+     "tpu_metrics_debug",
+     "tpu_num_cores",
+     "trackio_bucket_id",
+     "trackio_space_id",
+     "trackio_static_space_id",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second",
+     "train_batch_size",
+     "train_loss",
+     "train_runtime",
+     "train_samples_per_second",
+     "train_sampling_strategy",
+     "train_steps_per_second",
+     "training_steps",
+     "use_cache",
+     "use_cpu",
+     "use_ipex",
+     "use_legacy_prediction_loop",
+     "use_liger_kernel",
+     "use_mps_device",
+     "warmup_ratio",
+     "warmup_steps",
+     "weight_decay",
+     "xpu_backend"
+    ],
+    "threshold": 0.8
+   },
+   "gold": "metrics: eval/gen_len, eval/loss, eval/model_preparation_time, eval/rouge1, eval/rouge2, eval/rougeL, eval/rougeLsum, eval/runtime, eval/samples_per_second, eval/steps_per_second, train/epoch, train/grad_norm, train/learning_rate, train/loss, train/total_flos, train/train_loss, train/train_runtime, train/train_samples_per_second, train/train_steps_per_second; varying params: accelerator_config, dataloader_num_workers, dataloader_prefetch_factor, do_eval, eval_batch_size, eval_steps, eval_strategy, evaluation_strategy, fp16, fp16_full_eval, fp16_opt_level, fsdp_config, generation_max_length, gradient_accumulation_steps, gradient_checkpointing, hub_private_repo, learning_rate, local_rank, log_level, log_level_replica, logging_dir, logging_steps, max_steps, num_epochs, num_train_epochs, optim, optimizer, output_dir, per_device_eval_batch_size, per_device_train_batch_size, push_to_hub, report_to, run_name, save_safetensors, save_strategy, save_total_limit, split_batches, train_batch_size, training_steps, warmup_steps, weight_decay",
+   "meta": {
+    "category_name": "discovery"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/summarization-t5-small",
+    "metrics": [
+     "eval/gen_len",
+     "eval/loss",
+     "eval/model_preparation_time",
+     "eval/rouge1",
+     "eval/rouge2",
+     "eval/rougeL",
+     "eval/rougeLsum",
+     "eval/runtime",
+     "eval/samples_per_second",
+     "eval/steps_per_second",
+     "train/epoch",
+     "train/grad_norm",
+     "train/learning_rate",
+     "train/loss",
+     "train/total_flos",
+     "train/train_loss",
+     "train/train_runtime",
+     "train/train_samples_per_second",
+     "train/train_steps_per_second"
+    ],
+    "varying_params": [
+     "accelerator_config",
+     "dataloader_num_workers",
+     "dataloader_prefetch_factor",
+     "do_eval",
+     "eval_batch_size",
+     "eval_steps",
+     "eval_strategy",
+     "evaluation_strategy",
+     "fp16",
+     "fp16_full_eval",
+     "fp16_opt_level",
+     "fsdp_config",
+     "generation_max_length",
+     "gradient_accumulation_steps",
+     "gradient_checkpointing",
+     "hub_private_repo",
+     "learning_rate",
+     "local_rank",
+     "log_level",
+     "log_level_replica",
+     "logging_dir",
+     "logging_steps",
+     "max_steps",
+     "num_epochs",
+     "num_train_epochs",
+     "optim",
+     "optimizer",
+     "output_dir",
+     "per_device_eval_batch_size",
+     "per_device_train_batch_size",
+     "push_to_hub",
+     "report_to",
+     "run_name",
+     "save_safetensors",
+     "save_strategy",
+     "save_total_limit",
+     "split_batches",
+     "train_batch_size",
+     "training_steps",
+     "warmup_steps",
+     "weight_decay"
+    ],
+    "n_runs": 32,
+    "constant_params": [
+     "adafactor",
+     "adam_beta1",
+     "adam_beta2",
+     "adam_epsilon",
+     "auto_find_batch_size",
+     "average_tokens_across_devices",
+     "batch_eval_metrics",
+     "bf16",
+     "bf16_full_eval",
+     "data_seed",
+     "dataloader_drop_last",
+     "dataloader_persistent_workers",
+     "dataloader_pin_memory",
+     "ddp_backend",
+     "ddp_broadcast_buffers",
+     "ddp_bucket_cap_mb",
+     "ddp_find_unused_parameters",
+     "ddp_timeout",
+     "debug",
+     "deepspeed",
+     "disable_tqdm",
+     "dispatch_batches",
+     "do_predict",
+     "do_train",
+     "eval_accumulation_steps",
+     "eval_delay",
+     "eval_do_concat_batches",
+     "eval_on_start",
+     "eval_use_gather_object",
+     "fp16_backend"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "D01",
+   "category": "D",
+   "question": "Which experiments use news?",
+   "fmt": "List the experiment names, comma-separated, e.g. `ANSWER: <exp a>, <exp b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "hf/summarization-t5-small",
+     "hf/textcls-distilbert-base-uncased"
+    ],
+    "vocab": [
+     "Default",
+     "hf/asr-whisper-small",
+     "hf/summarization-t5-small",
+     "hf/textcls-distilbert-base-uncased",
+     "hf/translation-opus-mt-en-fr"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "hf/summarization-t5-small, hf/textcls-distilbert-base-uncased",
+   "meta": {
+    "category_name": "concept"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "token": "news",
+    "found_in": {
+     "hf/summarization-t5-small": [
+      "run names",
+      "param values",
+      "tags/notes"
+     ],
+     "hf/textcls-distilbert-base-uncased": [
+      "run names",
+      "param values",
+      "tags/notes"
+     ]
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "D02",
+   "category": "D",
+   "question": "Which experiments use small?",
+   "fmt": "List the experiment names, comma-separated, e.g. `ANSWER: <exp a>, <exp b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "hf/asr-whisper-small",
+     "hf/summarization-t5-small"
+    ],
+    "vocab": [
+     "Default",
+     "hf/asr-whisper-small",
+     "hf/summarization-t5-small",
+     "hf/textcls-distilbert-base-uncased",
+     "hf/translation-opus-mt-en-fr"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "hf/asr-whisper-small, hf/summarization-t5-small",
+   "meta": {
+    "category_name": "concept"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "token": "small",
+    "found_in": {
+     "hf/asr-whisper-small": [
+      "experiment name",
+      "run names",
+      "param values",
+      "tags/notes"
+     ],
+     "hf/summarization-t5-small": [
+      "experiment name",
+      "run names",
+      "param values",
+      "tags/notes"
+     ]
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "D03",
+   "category": "D",
+   "question": "Where did I use trackio? List the experiments.",
+   "fmt": "List the experiment names, comma-separated, e.g. `ANSWER: <exp a>, <exp b>`.",
+   "grader": {
+    "type": "set",
+    "kind": "name",
+    "gold": [
+     "hf/asr-whisper-small",
+     "hf/textcls-distilbert-base-uncased",
+     "hf/translation-opus-mt-en-fr"
+    ],
+    "vocab": [
+     "Default",
+     "hf/asr-whisper-small",
+     "hf/summarization-t5-small",
+     "hf/textcls-distilbert-base-uncased",
+     "hf/translation-opus-mt-en-fr"
+    ],
+    "mode": "f1",
+    "threshold": 1.0
+   },
+   "gold": "hf/asr-whisper-small, hf/textcls-distilbert-base-uncased, hf/translation-opus-mt-en-fr",
+   "meta": {
+    "category_name": "concept"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "token": "trackio",
+    "found_in": {
+     "hf/asr-whisper-small": [
+      "param keys",
+      "param values"
+     ],
+     "hf/textcls-distilbert-base-uncased": [
+      "param keys",
+      "param values"
+     ],
+     "hf/translation-opus-mt-en-fr": [
+      "param keys",
+      "param values"
+     ]
+    }
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "F01",
+   "category": "F",
+   "question": "Compare x122418/marian-finetuned-kde4-en-to-fr, tarasz98/marian-finetuned-francophonia-en-to-fr and samming12/marian-finetuned-kde4-en-to-fr in hf/translation-opus-mt-en-fr.",
+   "fmt": "Name the best of them first, then what differs between them, e.g. `ANSWER: <best run>; differs in <params>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "AlbertCapacitacion/marian-finetuned-kde4-en-to-fr",
+     "AnujPatnaik1/marian-finetuned-kde4-en-to-fr",
+     "Ara113/marian-finetuned-kde4-en-to-fr",
+     "Areeb123/En-Fr_Translation_Model",
+     "Castling/marian-finetuned-kde4-en-to-fr",
+     "Cchychen/marian-finetuned-kde4-en-to-fr",
+     "Ccikun/marian-finetuned-kde4-en-to-fr",
+     "Chengfq/marian-finetuned-kde4-en-to-fr",
+     "Chessmen/marian-finetuned-kde4-en-to-fr",
+     "Dangurangu/marian-finetuned-kde4-en-to-fr",
+     "Den-sota/marian-finetuned-kde4-en-to-fr",
+     "DeveloperAya/Translation",
+     "Golmote/marian-finetuned-smash-up-en-to-fr",
+     "Gopal1853/marian-finetuned-kde4-en-to-fr",
+     "HusseinEid/marian-finetuned-kde4-en-to-fr",
+     "JJinBBangMan/marian-finetuned-kde4-en-to-fr",
+     "KRadim/marian-finetuned-kde4-en-to-fr",
+     "Miladsaeedi70/marian-finetuned-kde4-en-to-fr",
+     "NurAzzamWafiuddin/marian-finetuned-kde4-en-to-fr",
+     "PideyZ/marian-finetuned-kde4-en-to-fr",
+     "Surbhipatil/dany-en-to-fr",
+     "Surbhit/marian-finetuned-kde4-en-to-fr",
+     "Utshav/marian-finetunded-kde4-en-to-fr",
+     "Yanmife/marian-finetuned-kde4-en-to-fr",
+     "arielb30/marian-finetuned-kde4-en-to-fr",
+     "ashaduzzaman/marian-finetuned-kde4-en-to-fr",
+     "benjaminsul/marian-finetuned-kde4-en-to-fr",
+     "cotysong113/marian-finetuned-kde4-en-to-fr",
+     "delayedkarma/marian-finetuned-kde4-en-to-fr",
+     "diana9m/marian-finetuned-kde4-en-to-fr",
+     "dzungever/marian-finetuned-kde4-en-to-fr",
+     "engineerkhan/marian-finetuned-kde4-en-to-fr",
+     "harjot-singh/marian-finetuned-kde4-en-to-fr",
+     "hcy5561/marian-finetuned-kde4-en-to-fr",
+     "heshamourad/marian-finetuned-kde4-en-to-fr",
+     "hx03-info/marian-finetuned-kde4-en-to-fr",
+     "lambertg/marian-finetuned-kde4-en-to-fr",
+     "leoli04/marian-finetuned-kde4-en-to-fr",
+     "ljb0967/marian-finetuned-kde4-en-to-fr",
+     "lucaslingle/marian-finetuned-kde4-en-to-fr",
+     "mithegooie/marian-finetuned-kde4-en-to-fr",
+     "nsega/marian-finetuned-kde4-en-to-fr",
+     "pqanh149/marian-finetuned-kde4-en-to-fr",
+     "qfang0770/marian-finetuned-kde4-en-to-fr",
+     "quangvu197/marian-finetuned-kde4-en-to-fr",
+     "quantman/marian-finetuned-kde4-en-to-fr",
+     "qver3nc1a/marian-finetuned-opus100-en-to-fr",
+     "rachel521/marian-finetuned-kde4-en-to-fr",
+     "rajbhirud/eng-to-fra-model",
+     "rayanrfd/marian-finetuned-english-darija",
+     "renshou753/marian-finetuned-kde4-en-to-fr",
+     "samming12/marian-finetuned-kde4-en-to-fr",
+     "shekarneo/marian-finetuned-kde4-en-to-fr",
+     "shengtiancai/marian-finetuned-kde4-en-to-fr",
+     "shre-db/marian-finetuned-kde4-en-to-fr",
+     "tarasz98/marian-finetuned-francophonia-en-to-fr",
+     "werikcyano/marian-finetuned-kde4-en-to-fr",
+     "x122418/marian-finetuned-kde4-en-to-fr",
+     "yasmineelabbar/marian-finetuned-kde4-en-to-fr",
+     "zzzyyyyyy/marian-finetuned-kde4-translation"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "first_name",
+      "accept": [
+       "tarasz98/marian-finetuned-francophonia-en-to-fr"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "num epochs",
+       "num train epochs",
+       "num-epochs",
+       "num-train-epochs",
+       "num_epochs",
+       "num_train_epochs"
+      ]
+     }
+    ]
+   },
+   "gold": "best: tarasz98/marian-finetuned-francophonia-en-to-fr (by eval/bleu); differ in num_epochs, num_train_epochs",
+   "meta": {
+    "category_name": "comparison"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/translation-opus-mt-en-fr",
+    "runs": {
+     "x122418/marian-finetuned-kde4-en-to-fr": {
+      "eval/bleu": "45.36",
+      "num_epochs": "1",
+      "num_train_epochs": "1"
+     },
+     "tarasz98/marian-finetuned-francophonia-en-to-fr": {
+      "eval/bleu": "56.04",
+      "num_epochs": "3",
+      "num_train_epochs": "3"
+     },
+     "samming12/marian-finetuned-kde4-en-to-fr": {
+      "eval/bleu": "35.8",
+      "num_epochs": "3",
+      "num_train_epochs": "3"
+     }
+    },
+    "main_metric": [
+     [
+      "eval/bleu",
+      "max"
+     ]
+    ],
+    "differing_params": [
+     "num_epochs",
+     "num_train_epochs"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "F02",
+   "category": "F",
+   "question": "Compare thainq107/absa-restaurants-distilbert-base-uncased, marianthraper/imdb-distilbert and abhay250/my_awesome_model in hf/textcls-distilbert-base-uncased.",
+   "fmt": "Name the best of them first, then what differs between them, e.g. `ANSWER: <best run>; differs in <params>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "OMNeethu/Sentiment_analysis_finetuning",
+     "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+     "Sinchana511/imdb-distilbert",
+     "abhay250/my_awesome_model",
+     "ele-sage/distilbert-base-uncased-name-classifier",
+     "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+     "harveygrowform/autotrain-940k9-f45tq",
+     "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+     "jayllan23/ISY503-sentiment_analysis",
+     "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+     "kusumasanjaykumar/imdb-distilbert",
+     "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+     "marianthraper/imdb-distilbert",
+     "muellerzr/sequence_classification",
+     "ratnesh07/fake-news-distilbert-model",
+     "sam-iksha/my_awesome_model",
+     "shravan1nala/tejas-fake-news-model",
+     "thainq107/absa-restaurants-distilbert-base-uncased"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "first_name",
+      "accept": [
+       "abhay250/my_awesome_model"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "evaluation strategy",
+       "evaluation-strategy",
+       "evaluation_strategy",
+       "num epochs",
+       "num train epochs",
+       "num-epochs",
+       "num-train-epochs",
+       "num_epochs",
+       "num_train_epochs",
+       "push to hub",
+       "push-to-hub",
+       "push_to_hub",
+       "report to",
+       "report-to",
+       "report_to"
+      ]
+     }
+    ]
+   },
+   "gold": "best: abhay250/my_awesome_model (by eval/accuracy); differ in evaluation_strategy, num_epochs, num_train_epochs, push_to_hub, report_to",
+   "meta": {
+    "category_name": "comparison"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/textcls-distilbert-base-uncased",
+    "runs": {
+     "thainq107/absa-restaurants-distilbert-base-uncased": {
+      "eval/accuracy": "0.7918",
+      "evaluation_strategy": "None",
+      "num_epochs": "5",
+      "num_train_epochs": "5",
+      "push_to_hub": "False",
+      "report_to": "[\"tensorboard\"]"
+     },
+     "marianthraper/imdb-distilbert": {
+      "eval/accuracy": "0.914",
+      "evaluation_strategy": "epoch",
+      "num_epochs": "2",
+      "num_train_epochs": "2",
+      "push_to_hub": "True",
+      "report_to": "[\"tensorboard\", \"wandb\"]"
+     },
+     "abhay250/my_awesome_model": {
+      "eval/accuracy": "0.9326",
+      "evaluation_strategy": "None",
+      "num_epochs": "2",
+      "num_train_epochs": "2",
+      "push_to_hub": "True",
+      "report_to": "[\"tensorboard\", \"wandb\"]"
+     }
+    },
+    "main_metric": [
+     [
+      "eval/accuracy",
+      "max"
+     ]
+    ],
+    "differing_params": [
+     "evaluation_strategy",
+     "num_epochs",
+     "num_train_epochs",
+     "push_to_hub",
+     "report_to"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "G01",
+   "category": "G",
+   "question": "Did Sagicc/whisper-small-sr-yodas-v2 in hf/asr-whisper-small overfit? At which step was it at its best?",
+   "fmt": "Answer yes or no, then the step, e.g. `ANSWER: yes; best at step <N>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ],
+    "facts": [
+     {
+      "kind": "yesno",
+      "gold": "yes"
+     },
+     {
+      "kind": "number",
+      "values": [
+       6000
+      ],
+      "abs_tol": 0
+     }
+    ]
+   },
+   "gold": "yes; best at step 6000 (eval/wer 0.1061, final 0.122 at step 20000)",
+   "meta": {
+    "category_name": "curves"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "run": "Sagicc/whisper-small-sr-yodas-v2",
+    "metric": "eval/wer",
+    "direction": "min",
+    "best_step": 6000,
+    "best_value": "0.1061",
+    "final_step": 20000,
+    "final_value": "0.122",
+    "first_value": "0.1563",
+    "degradation_vs_gain": 0.316,
+    "train_counterpart": "train/loss",
+    "train_improving_after_best": true,
+    "accepted_steps": [
+     6000
+    ],
+    "n_points": 20
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "G02",
+   "category": "G",
+   "question": "Did CasperMuz/whisper-small-sna in hf/asr-whisper-small overfit? At which step was it at its best?",
+   "fmt": "Answer yes or no, then the step, e.g. `ANSWER: yes; best at step <N>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ],
+    "facts": [
+     {
+      "kind": "yesno",
+      "gold": "yes"
+     },
+     {
+      "kind": "number",
+      "values": [
+       2000
+      ],
+      "abs_tol": 0
+     }
+    ]
+   },
+   "gold": "yes; best at step 2000 (eval/wer 36.33, final 37.11 at step 5000)",
+   "meta": {
+    "category_name": "curves"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "run": "CasperMuz/whisper-small-sna",
+    "metric": "eval/wer",
+    "direction": "min",
+    "best_step": 2000,
+    "best_value": "36.33",
+    "final_step": 5000,
+    "final_value": "37.11",
+    "first_value": "41.31",
+    "degradation_vs_gain": 0.157,
+    "train_counterpart": "train/loss",
+    "train_improving_after_best": true,
+    "accepted_steps": [
+     2000
+    ],
+    "n_points": 5
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "G03",
+   "category": "G",
+   "question": "Did deepdml/whisper-small-ar-quran-mix-norm in hf/asr-whisper-small overfit? At which step was it at its best?",
+   "fmt": "Answer yes or no, then the step, e.g. `ANSWER: yes; best at step <N>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ],
+    "facts": [
+     {
+      "kind": "yesno",
+      "gold": "no"
+     },
+     {
+      "kind": "number",
+      "values": [
+       17000,
+       18000,
+       19000,
+       20000
+      ],
+      "abs_tol": 0
+     }
+    ]
+   },
+   "gold": "no; best at step 19000 (eval/wer 0.0254, final 0.0254 at step 20000)",
+   "meta": {
+    "category_name": "curves"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "run": "deepdml/whisper-small-ar-quran-mix-norm",
+    "metric": "eval/wer",
+    "direction": "min",
+    "best_step": 19000,
+    "best_value": "0.0254",
+    "final_step": 20000,
+    "final_value": "0.0254",
+    "first_value": "4.54",
+    "degradation_vs_gain": -0.0,
+    "train_counterpart": "train/loss",
+    "train_improving_after_best": false,
+    "accepted_steps": [
+     17000,
+     18000,
+     19000,
+     20000
+    ],
+    "n_points": 20
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "I01",
+   "category": "I",
+   "question": "What can you tell me about how hf/asr-whisper-small went?",
+   "fmt": "Summarise on one line what matters most for the results, how many runs failed or did not finish, and which run is best, e.g. `ANSWER: <factor> matters most; <n> of <m> runs failed; best is <run>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "ARTPARK-IISc/whisper-small-vaani-kannada",
+     "Anass-Srk/fine-tuned-whisper-small-darija",
+     "Ansu/whisper-small-basque",
+     "Bagus/whisper-small-id-cv17",
+     "Beknazar312/whisper-base-ky",
+     "CasperMuz/whisper-small-sna",
+     "Danieljava/whisper-small-finetuned-asr",
+     "Danieljava/whisper-small-finetuned-asr-random-20260303_222917",
+     "Danieljava/whisper-small-finetuned-asr-west_african-20260304_061921",
+     "DigitalUmuganda/whisper_small_kinyarwanda",
+     "Dragneel/whisper-small-nepali",
+     "FaisaI/tadabur-Whisper-Small",
+     "InoWouw/whisper-small-irish",
+     "Kishan7448/whisper-small-hi",
+     "KrorngAI/whisper-small-finetuned-km",
+     "Lingalingeswaran/whisper-small-sinhala",
+     "LyngualLabs/whisper-small-yoruba",
+     "Mollel/ASR-Swahili-Small",
+     "NightPrince/stt-arabic-whisper-finetuned-diactires",
+     "RingoJet/whisper-small-egyptian-arabic-mgb3",
+     "Sagicc/whisper-small-sr-yodas-v2",
+     "Sekiraw/whisper-small-hyper-tuned",
+     "ShynBui/whisper-small-vi",
+     "TenzinGayche/tibetan-whisper-small",
+     "Turiya33333/whisper-small-bengali-5DB-1e5",
+     "Vira21/Whisper-Small-Khmer",
+     "abduaziz/whisper-small-tajik",
+     "adalat-ai/whisper-small-ml-rmft",
+     "ales/whisper-small-belarusian",
+     "alvanlii/whisper-small-cantonese",
+     "amitkangra2020/whisper-small-marathi",
+     "ara7698/whisper-small-arabic",
+     "aymanebiri/whisper-small-darija",
+     "baikai1022/whisper-small-cantonese-v2",
+     "bardsai/whisper-small-pl",
+     "basharalrfooh/whisper-small-quran",
+     "chappM/whisper-amharic-small-v2",
+     "chimdee5588/whisper-small-hi",
+     "cifope/whisper-small-wolof",
+     "deepdml/whisper-small-ar-quran-mix-norm",
+     "fireant/whisper-small-hi",
+     "gacky1601/whisper-small-taiwanese-asr-v2",
+     "hamaada/whisper-finetuned-somali-stt",
+     "hypaai/wspr_small_2025-11-11_12-12-17",
+     "itsally/Dataset",
+     "ixxan/whisper-small-uyghur-common-voice",
+     "ixxan/whisper-small-uyghur-thugy20",
+     "janiduchamika/whisper-small-sinhala-general-185k",
+     "kavyamanohar/whisper-small-malayalam",
+     "khier12/800min_whisper_small_FT_Algerian_Dialect",
+     "linshoufan/linshoufanfork-whisper-small-nan-tw-pinyin",
+     "mirodil/whisper-small-uzbek",
+     "neurlang/ipa-whisper-small",
+     "razhan/whisper-small-ckb",
+     "roshna-omer/whisper-small-Kurdish-Sorani",
+     "roshna-omer/whisper-small-Kurdish-Sorani-10",
+     "sajjadathar/whisper-small-ur",
+     "san2003m/whisper-small-atc",
+     "seastar105/whisper-small-komixv2",
+     "seniruk/whisper-small-si",
+     "shinsu/whisper-small-hi",
+     "stillerman/stammer-small",
+     "stillerman/whisper-small-en-yelling",
+     "thantzinphyo/Whisper-Small-ASR",
+     "tiffany101/whisper-twi-v2",
+     "vrclc/Whisper-small-Malayalam",
+     "wiekeharmsen/whisper-small-dart-100cor",
+     "xezpeleta/whisper-small-eu",
+     "ychafiqui/whisper-small-darija",
+     "youngsangroh/whisper-small-finetuned-atco2-asr-atcosim"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "keywords",
+      "any": [
+       "num epochs",
+       "num-epochs",
+       "num_epochs"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "no fail",
+       "none fail",
+       "all finished",
+       "all runs finished",
+       "all completed",
+       "no runs failed",
+       "0 failed",
+       "zero fail",
+       "every run finished",
+       "all succeeded",
+       "0 of",
+       "0%",
+       "no failure",
+       "without failure",
+       "all runs completed",
+       "no crashed",
+       "none crashed"
+      ]
+     },
+     {
+      "kind": "names",
+      "accept": [
+       "deepdml/whisper-small-ar-quran-mix-norm"
+      ]
+     }
+    ]
+   },
+   "gold": "top factor: num_epochs; 0 of 70 runs not finished; best: deepdml/whisper-small-ar-quran-mix-norm",
+   "meta": {
+    "category_name": "patterns"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/asr-whisper-small",
+    "main_metric": [
+     [
+      "eval/wer",
+      "min"
+     ]
+    ],
+    "adj_eta2_top": {
+     "eval/wer": {
+      "num_epochs": 0.798,
+      "training_steps": 0.496,
+      "eval_batch_size": 0.141,
+      "per_device_eval_batch_size": 0.137,
+      "eval_steps": 0.132
+     }
+    },
+    "not_finished": 0,
+    "confounded_with": {},
+    "n_runs": 70,
+    "statuses": {
+     "FINISHED": 70
+    },
+    "best_runs": [
+     "deepdml/whisper-small-ar-quran-mix-norm"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "I02",
+   "category": "I",
+   "question": "What can you tell me about how hf/summarization-t5-small went?",
+   "fmt": "Summarise on one line what matters most for the results, how many runs failed or did not finish, and which run is best, e.g. `ANSWER: <factor> matters most; <n> of <m> runs failed; best is <run>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "BeenaSamuel/results_t5base",
+     "Deepanshu7284/t5-small-finetuned-cnn-news",
+     "GabsAki/t5-small-finetuned-scientific-articles",
+     "Jiraheya/samsum_model_t5_small_10_epochs",
+     "MK-5/t5-small-Abstractive-Summarizer",
+     "MadhuTechy/t5-small-finetuned-cnn-news",
+     "Pdmk/t5-small-finetuned-summary_pd",
+     "RMWeerasinghe/t5-small-finetuned-BBCNews",
+     "RMWeerasinghe/t5-small-finetuned-govReport-3072",
+     "Rahmat82/t5-small-finetuned-summarization-xsum",
+     "SurAyush/news-summarizer-t5",
+     "Vexemous/t5-small-finetuned-multinews",
+     "Vexemous/t5-small-finetuned-samsum",
+     "Vexemous/t5-small-finetuned-xsum",
+     "antonkurylo/centralized-t5-small-billsum",
+     "antonkurylo/t5-small-billsum",
+     "ashaduzzaman/t5-small-finetuned-billsum",
+     "chanifrusydi/t5-dialogue-summarization",
+     "ecat3rina/t5-small-finetuned-qmsum",
+     "glfarnold/results",
+     "hientptran/t5-small-finetuned-tldr",
+     "hientptran/t5-small-finetuned-xsum",
+     "jwhong2006/wikisum",
+     "kdk07718/t5-small-finetuned-cnn-news",
+     "monika420/t5-small-finetuned-cnn-news",
+     "paulh27/t5-small-finetuned-xsum",
+     "paulh27/xsum_unaligned_smallT5",
+     "rahuljainx911/t5-small-finetuned-cnn-news",
+     "santiviquez/t5-small-finetuned-samsum-en",
+     "shubh711/t5-small-finetuned-cnn-news",
+     "spoorthij27/t5-small-finetuned-cnn-news",
+     "user10383/t5-small-finetuned-samsum"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "keywords",
+      "any": [
+       "save total limit",
+       "save-total-limit",
+       "save_total_limit"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "no fail",
+       "none fail",
+       "all finished",
+       "all runs finished",
+       "all completed",
+       "no runs failed",
+       "0 failed",
+       "zero fail",
+       "every run finished",
+       "all succeeded",
+       "0 of",
+       "0%",
+       "no failure",
+       "without failure",
+       "all runs completed",
+       "no crashed",
+       "none crashed"
+      ]
+     },
+     {
+      "kind": "names",
+      "accept": [
+       "antonkurylo/t5-small-billsum"
+      ]
+     }
+    ]
+   },
+   "gold": "top factor: save_total_limit; 0 of 32 runs not finished; best: antonkurylo/t5-small-billsum",
+   "meta": {
+    "category_name": "patterns"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/summarization-t5-small",
+    "main_metric": [
+     [
+      "eval/rouge1",
+      "max"
+     ],
+     [
+      "eval/rouge2",
+      "max"
+     ],
+     [
+      "eval/rougeL",
+      "max"
+     ]
+    ],
+    "adj_eta2_top": {
+     "eval/rouge1": {
+      "save_total_limit": 0.267,
+      "logging_steps": 0.165,
+      "report_to": 0.148,
+      "per_device_eval_batch_size": 0.103,
+      "eval_batch_size": 0.099
+     },
+     "eval/rouge2": {
+      "save_total_limit": 0.402,
+      "logging_steps": 0.154,
+      "report_to": 0.129,
+      "per_device_eval_batch_size": 0.084,
+      "local_rank": 0.067
+     },
+     "eval/rougeL": {
+      "save_total_limit": 0.246,
+      "logging_steps": 0.17,
+      "report_to": 0.148,
+      "per_device_eval_batch_size": 0.104,
+      "eval_batch_size": 0.099
+     }
+    },
+    "not_finished": 0,
+    "confounded_with": {},
+    "n_runs": 32,
+    "statuses": {
+     "FINISHED": 32
+    },
+    "best_runs": [
+     "antonkurylo/t5-small-billsum"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  },
+  {
+   "id": "I03",
+   "category": "I",
+   "question": "What can you tell me about how hf/textcls-distilbert-base-uncased went?",
+   "fmt": "Summarise on one line what matters most for the results, how many runs failed or did not finish, and which run is best, e.g. `ANSWER: <factor> matters most; <n> of <m> runs failed; best is <run>`.",
+   "grader": {
+    "type": "rubric",
+    "required": 2,
+    "vocab": [
+     "OMNeethu/Sentiment_analysis_finetuning",
+     "Park-Hip-02/distilbert-stock-tweet-sentiment-analysis",
+     "Sinchana511/imdb-distilbert",
+     "abhay250/my_awesome_model",
+     "ele-sage/distilbert-base-uncased-name-classifier",
+     "gsk1234978654/finetuning-sentiment-model-3000-samples_1",
+     "harveygrowform/autotrain-940k9-f45tq",
+     "hcyying/distilbert-base-uncased-finetuned-emotion-transformersbook",
+     "jayllan23/ISY503-sentiment_analysis",
+     "kevin-allen/distilbert-base-uncased-finetuned-emotions",
+     "kusumasanjaykumar/imdb-distilbert",
+     "lgk03/distilBERT-NDD.html.content_tags_multiclass",
+     "marianthraper/imdb-distilbert",
+     "muellerzr/sequence_classification",
+     "ratnesh07/fake-news-distilbert-model",
+     "sam-iksha/my_awesome_model",
+     "shravan1nala/tejas-fake-news-model",
+     "thainq107/absa-restaurants-distilbert-base-uncased"
+    ],
+    "judge": true,
+    "facts": [
+     {
+      "kind": "keywords",
+      "any": [
+       "accelerator config",
+       "accelerator-config",
+       "accelerator_config",
+       "evaluation strategy",
+       "evaluation-strategy",
+       "evaluation_strategy"
+      ]
+     },
+     {
+      "kind": "keywords",
+      "any": [
+       "no fail",
+       "none fail",
+       "all finished",
+       "all runs finished",
+       "all completed",
+       "no runs failed",
+       "0 failed",
+       "zero fail",
+       "every run finished",
+       "all succeeded",
+       "0 of",
+       "0%",
+       "no failure",
+       "without failure",
+       "all runs completed",
+       "no crashed",
+       "none crashed"
+      ]
+     },
+     {
+      "kind": "names",
+      "accept": [
+       "ele-sage/distilbert-base-uncased-name-classifier"
+      ]
+     }
+    ]
+   },
+   "gold": "top factor: accelerator_config, evaluation_strategy; 0 of 18 runs not finished; best: ele-sage/distilbert-base-uncased-name-classifier",
+   "meta": {
+    "category_name": "patterns"
+   },
+   "preamble": "You have access to an MLflow tracking server through the tools available to you. Refer to runs and experiments by their MLflow names. Use the tools to find the answer; do not guess.\n\nQuestion: {question}\n\nEnd your reply with exactly one final line of the form:\nANSWER: <answer>\n{fmt}",
+   "evidence": {
+    "experiment": "hf/textcls-distilbert-base-uncased",
+    "main_metric": [
+     [
+      "eval/accuracy",
+      "max"
+     ]
+    ],
+    "adj_eta2_top": {
+     "eval/accuracy": {
+      "accelerator_config": 0.842,
+      "evaluation_strategy": 0.838,
+      "do_eval": 0.317,
+      "load_best_model_at_end": 0.144,
+      "hub_private_repo": 0.104
+     }
+    },
+    "not_finished": 0,
+    "confounded_with": {},
+    "n_runs": 18,
+    "statuses": {
+     "FINISHED": 18
+    },
+    "best_runs": [
+     "ele-sage/distilbert-base-uncased-name-classifier"
+    ]
+   },
+   "natural": {
+    "metric_key_leaks": [],
+    "direction_words": false,
+    "ok": true
+   }
+  }
+ ]
+}
