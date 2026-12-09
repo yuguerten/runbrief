@@ -50,7 +50,8 @@ def importance(ptab: pd.DataFrame, y: pd.Series, seed: int = 0,
     nums = numeric_cols(ptab[cols])
     for c in cols:
         if c in nums:
-            X[c] = nums[c].fillna(nums[c].median())
+            x = nums[c].where(np.isfinite(nums[c]) & (nums[c].abs() < 1e30))  # inf / 1e308 params: unset
+            X[c] = x.fillna(x.median() if x.notna().any() else 0.0)
         else:
             X[c] = ptab[c].fillna("∅").astype("category").cat.codes
     X, yy = X[ok].to_numpy(float), y[ok].to_numpy(float)
