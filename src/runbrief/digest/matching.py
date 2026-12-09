@@ -87,24 +87,52 @@ def identifiers(X: pd.DataFrame) -> list[str]:
         return []
     out = []
     for c in X.columns:
+        v = X[c][X[c] != MISSING]
+        counts = v.value_counts()
+        singles = int((counts == 1).sum())
+        if not (len(v) >= 0.75 * n and (len(counts) >= 0.9 * len(v) or singles >= 0.5 * len(v))):
+            continue
         if as_number(X[c]) is not None and not c.startswith("name:"):
             continue  # a numeric param unique per run is a sampled hyperparameter, not an id
-        v = X[c][X[c] != MISSING]
-        if len(v) >= 0.75 * n and v.nunique() >= 0.9 * len(v):
-            out.append(c)
+        out.append(c)  # (mostly) one value per run: output dirs, hub names, run ids
     return out
+
+
+_CODES: dict[int, tuple[pd.DataFrame, dict[str, np.ndarray]]] = {}
+
+
+def _code(X: pd.DataFrame, c: str) -> np.ndarray:
+    """Integer codes of one column, cached per table (the matching code groups the same table often)."""
+    key = id(X)
+    hit = _CODES.get(key)
+    if hit is None or hit[0] is not X:
+        if len(_CODES) > 8:
+            _CODES.clear()
+        hit = _CODES[key] = (X, {})
+    if c not in hit[1]:
+        hit[1][c] = pd.factorize(X[c])[0]
+    return hit[1][c]
+
+
+def _group_ids(X: pd.DataFrame, cols: list[str]) -> np.ndarray:
+    if not cols:
+        return np.zeros(len(X), dtype=np.int64)
+    if len(cols) == 1:
+        return _code(X, cols[0])
+    A = np.column_stack([_code(X, c) for c in cols])
+    return np.unique(A, axis=0, return_inverse=True)[1].ravel()
 
 
 def _groups(X: pd.DataFrame, cols: list[str]) -> pd.Series:
     """Group label per run from a set of columns (one group when cols is empty)."""
-    if not cols:
-        return pd.Series(0, index=X.index)
-    return X[cols].groupby(cols, sort=False, dropna=False).ngroup()
+    return pd.Series(_group_ids(X, cols), index=X.index)
 
 
 def _functional(X: pd.DataFrame, target: str, by: list[str]) -> bool:
     """target is a function of the columns `by` (constant within each group)."""
-    return bool((X.groupby(_groups(X, by))[target].nunique() <= 1).all())
+    g = _group_ids(X, by)
+    pairs = np.unique(np.column_stack([g, _code(X, target)]), axis=0)
+    return len(pairs) == len(np.unique(g))
 
 
 def _f_test(y: pd.Series, grp: pd.Series, level: pd.Series) -> float:
@@ -144,7 +172,7 @@ def _replicates(X: pd.DataFrame, y: pd.Series, cols: list[str], named: set[str],
     for c in cols:
         rest = [o for o in cols if o != c and o not in named] + fixed
         grp = _groups(X, rest)
-        multi = X.groupby(grp)[c].nunique()
+        multi = pd.Series(_code(X, c), index=X.index).groupby(grp).nunique()
         multi = multi[multi >= 2]
         if not len(multi):
             continue
@@ -309,31 +337,33 @@ def effect(X: pd.DataFrame, y: pd.Series, attr: str, direction: int, max_diffs: 
     exact = bool(contrasts)
     if not exact and key:
         # nearest configs: fewest differing factors (at most max_diffs)
-        conf = X[key + [attr]].drop_duplicates()
-        best = None
-        rows = []
-        for (i, a), (j, b) in combinations(conf.iterrows(), 2):
-            if a[attr] == b[attr]:
-                continue
-            diff = [c for c in key if a[c] != b[c]]
-            if len(diff) > max_diffs:
-                continue
-            if best is None or len(diff) < best:
-                best, rows = len(diff), []
-            if len(diff) == best:
-                rows.append((i, j, a, b, diff))
-        used: set = set()  # disjoint pairs only: a config reused in many pairs is not more evidence
-        picked = []
-        for i, j, a, b, diff in rows:
-            if i not in used and j not in used:
+        cols = key + [attr]
+        cid = _group_ids(X, cols)
+        first = pd.Series(range(len(X)), index=X.index).groupby(cid).first()  # one row per config
+        K = np.column_stack([_code(X, c) for c in key])[first.to_numpy()]
+        av = _code(X, attr)[first.to_numpy()]
+        cand = []  # (n differing factors, i, j), computed in row chunks to bound memory
+        u = len(K)
+        for s0 in range(0, u, 128):
+            D = (K[s0:s0 + 128, None, :] != K[None, :, :]).sum(axis=2)
+            rows_ = np.arange(s0, min(s0 + 128, u))[:, None]
+            ok = (av[s0:s0 + 128, None] != av[None, :]) & (np.arange(u)[None, :] > rows_) & (D <= max_diffs)
+            for i, j in zip(*np.nonzero(ok)):
+                cand.append((int(D[i, j]), s0 + int(i), int(j)))
+        if cand:
+            best = min(c[0] for c in cand)
+            used: set = set()  # disjoint pairs only: a config reused in many pairs is not more evidence
+            for i, j in sorted((i, j) for d_, i, j in cand if d_ == best):
+                if i in used or j in used:
+                    continue
                 used |= {i, j}
-                picked.append((a, b, diff))
-        for a, b, diff in picked:
-            ma = (X[key + [attr]] == a).all(axis=1)
-            mb = (X[key + [attr]] == b).all(axis=1)
-            lo, hi = (a, b) if _order([a[attr], b[attr]], numeric)[0] == a[attr] else (b, a)
-            mlo, mhi = (ma, mb) if lo is a else (mb, ma)
-            add(lo[attr], hi[attr], X.index[mlo], X.index[mhi], [(c, lo[c], hi[c]) for c in diff])
+                ri, rj = X.index[first.iloc[i]], X.index[first.iloc[j]]
+                a_, b_ = X.loc[ri], X.loc[rj]
+                lo, hi = (a_, b_) if _order([a_[attr], b_[attr]], numeric)[0] == a_[attr] else (b_, a_)
+                gi, gj = first.index[i], first.index[j]
+                mlo, mhi = (cid == gi, cid == gj) if lo is a_ else (cid == gj, cid == gi)
+                diff = [c for c in key if lo[c] != hi[c]]
+                add(lo[attr], hi[attr], X.index[mlo], X.index[mhi], [(c, lo[c], hi[c]) for c in diff])
     order = {v: i for i, v in enumerate(values)}
     cs = sorted(contrasts.values(), key=lambda c: (-len(c.deltas), order.get(c.lo, 0), order.get(c.hi, 0)))
     return Effect(attr, values, numeric, cs, exact, reps, ids, der, noise, ng, len(X))
@@ -349,6 +379,8 @@ def verdict(deltas: list[float], sigmas: list[float]) -> tuple[str, str]:
     s = np.array(sigmas, float)
     known = n == len(s) and bool(np.isfinite(s).all()) and bool((s > 0).all())
     pos, neg = int((d > 0).sum()), int((d < 0).sum())
+    if pos + neg == 0:
+        return "no clear effect", "no difference in any pair"
     if known and not (np.abs(d) > 2 * s).any():
         return "no clear effect", "all differences within 2x noise"
     if pos == neg or max(pos, neg) / n < 0.75:

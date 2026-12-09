@@ -68,12 +68,13 @@ def metric_line(ctx: Ctx, exp: str, metric: str, run_ids=None) -> str:
         return f"metric: {metric} ({dtext}); alternatives: none"
     fin = finals_table(ctx, ids)
     ref = best_run(fin[metric], direction_of(ctx, exp, metric)) if metric in fin.columns else None
-    differs = []
+    picks: dict[str, list[str]] = {}
     for m in alts:
         b = best_run(fin[m], direction_of(ctx, exp, m)) if m in fin.columns else None
         if b is not None and ref is not None and b != ref:
-            differs.append(f"{m} picks {ctx.ident(b, 24)}")
-    verdict = "yes: " + ", ".join(differs) if differs else "no"
+            picks.setdefault(b, []).append(m)
+    differs = [f"{', '.join(ms)} pick{'s' if len(ms) == 1 else ''} {ctx.ident(b)}" for b, ms in picks.items()]
+    verdict = "yes: " + "; ".join(differs) if differs else "no"
     return f"metric: {metric} ({dtext}); alternatives: {', '.join(alts)} (best differs: {verdict})"
 
 

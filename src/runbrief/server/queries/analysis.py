@@ -218,9 +218,10 @@ def effect(ctx: Ctx, attribute, experiment=None, metric=None) -> str:
             better = sum(x > 0 for x in d)
             v, q = M.verdict(d, [float("nan")] * len(d))
             exact = all(eff.exact for _, _, eff in verdicts)
-            head.append(f"overall: {better}/{len(d)} pairs better across {len({e for e, _, _ in verdicts})} "
-                        f"experiments: {v} ({q})" + ("" if exact else "; includes nearest (confounded) pairs"))
-    tail = [f"no comparable runs in: {', '.join(empty)}"] if empty else []
+            ne = len({e for e, _, _ in verdicts})
+            head.append(f"overall: {better}/{len(d)} pairs better across {ne} experiment{'s' if ne > 1 else ''}: "
+                        f"{v} ({q})" + ("" if exact else "; includes nearest (confounded) pairs"))
+    tail = [f"no comparable runs (all differ in >3 other factors, or no metric direction) in: {', '.join(empty)}"] if empty else []
     budget = BUDGETS["effect"] - 25
 
     def size(choice):
@@ -265,6 +266,8 @@ def fanova(X: pd.DataFrame, y: pd.Series, seed: int = 0):
         rf.fit(E.to_numpy(), y.to_numpy(float))
     oob = float(rf.oob_score_) if len(y) >= 12 else float("nan")
     A = E.to_numpy()
+    if len(A) > 300:  # partial dependence on a row sample: cost stays bounded on large experiments
+        A = A[np.random.default_rng(seed).choice(len(A), 300, replace=False)]
     total = float(np.var(rf.predict(A)))
     shares, best = {}, {}
     for j, c in enumerate(E.columns):
@@ -295,7 +298,7 @@ def _decode_best(X: pd.DataFrame, col: str, vals, pd_, d: int) -> str:
     if num is None:
         codes = sorted(X[col].unique())
         v = codes[int(vals[i])] if 0 <= int(vals[i]) < len(codes) else "?"
-        return f"best {fmt_param(v)}"
+        return f"best {val(v)}"
     lo, hi = num.min(), num.max()
     v = vals[i]
     if pd.notna(lo) and v < lo:
@@ -363,7 +366,7 @@ def _failures_line(ctx: Ctx, er: pd.DataFrame) -> str:
         ex = ", ".join(ctx.ident(r, 24) for r in f.index[f["failure_class"] == cls][:1])
         parts.append(f"{cls} {n} ({ex})")
     more = f", +{len(cnt) - 3} other causes" if len(cnt) > 3 else ""
-    return f"failures: {len(f)}: " + ", ".join(parts) + more + f"; details: failures('{er['experiment_name'].iloc[0]}')"
+    return f"failures {len(f)}: " + ", ".join(parts) + more + f"; details: failures('{er['experiment_name'].iloc[0]}')"
 
 
 def _curve_flags(ctx: Ctx, ids) -> str:

@@ -198,7 +198,7 @@ def test_analyze_small_and_failures(db):
     out = T.analyze("confounded", db=db)
     assert "matched-pair effect per factor" in out
     out = T.analyze("ablation", db=db)
-    assert "failures: 1" in out and "importance" in out
+    assert "failures 1: " in out and "importance" in out
     assert "seed" in out and "replicates" in out
 
 
