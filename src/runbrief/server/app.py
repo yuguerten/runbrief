@@ -11,7 +11,9 @@ from runbrief.server import api as T
 INSTRUCTIONS = """Answers about MLflow runs. Run labels include a short alias like r12 and the MLflow run name.
 Start with list_experiments(), then overview(experiment), leaderboard(experiment),
 what_matters(experiment), failures(), run(alias), curve(alias), compare([aliases]),
-search_notes(query). All outputs are short plain text."""
+search_notes(query). All outputs are short plain text.
+schema: when asked what is logged or a key name is unknown. find: when asked which experiments/runs
+involve a word or concept. Both page: follow "Next:" until the last page."""
 
 mcp = MCPServer("mlflow-runs", instructions=INSTRUCTIONS)
 
@@ -86,6 +88,22 @@ def search_notes(query: str, experiment: str | None = None, k: int = 5) -> str:
     Example: search_notes("out of memory").
     Output: about 300 tokens (cap 300)."""
     return T.search_notes(query, experiment, k)
+
+
+@mcp.tool(structured_output=False)
+def schema(experiment: str | None = None, prefix: str | None = None, page: int = 1) -> str:
+    """Every metric, param (varying/constant) and tag key of an experiment, by namespace, with
+    counts. Use when asked what is logged or a key name is unknown. No experiment: all experiments
+    with key counts. prefix: one namespace, e.g. "train/". Output: cap 1000 tokens per page."""
+    return T.schema(experiment, prefix, page)
+
+
+@mcp.tool(structured_output=False)
+def find(term: str, experiment: str | None = None, page: int = 1) -> str:
+    """All experiments where a word occurs: names, params, tags, metric keys, notes, with where and
+    how many runs. Use when asked which experiments/runs involve a word or concept.
+    Output: cap 700 tokens per page."""
+    return T.find(term, experiment, page)
 
 
 def main() -> None:
