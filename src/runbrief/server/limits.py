@@ -3,14 +3,17 @@ from __future__ import annotations
 
 BUDGETS = {
     "list_experiments": 400,
-    "overview": 250,
-    "leaderboard": 600,
-    "what_matters": 200,
-    "compare": 350,
+    "overview": 300,
+    "leaderboard": 660,
+    "what_matters": 260,
+    "compare": 400,
     "run": 250,
     "curve": 120,
     "failures": 300,
     "search_notes": 300,
+    "effect": 450,
+    "analyze": 450,
+    "query": 700,
 }
 STATUSES = ("FINISHED", "FAILED", "KILLED", "RUNNING")
 MAX_NOISE_RUNS = 1500  # pairwise noise estimate is O(n^2): sample above this

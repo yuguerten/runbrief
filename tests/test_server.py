@@ -70,15 +70,16 @@ def test_overview_varying_and_status(db):
 def test_leaderboard_only_varying_params_and_order(db):
     out = T.leaderboard("toyA", k=5, db=db)
     lines = out.split("\n")
-    assert "learning_rate" in lines[1] and "optimizer" not in out
-    assert lines[1].split()[:3] == ["run", "final", "best"]
+    assert lines[1].startswith("metric: val_accuracy (higher is better); alternatives: ")
+    assert "learning_rate" in lines[2] and "optimizer" not in out
+    assert lines[2].split()[:3] == ["run", "final", "best"]
     con = duckdb.connect(str(db), read_only=True)
     with con:
         names = dict(con.execute("select alias, run_name from run_aliases join runs using (run_id)").fetchall())
-    for line in lines[2:7]:
+    for line in lines[3:8]:
         name, alias, *_ = line.split()
         assert alias.startswith("[r") and names[alias.strip("[]")] == name
-    vals = [float(l.split()[2]) for l in lines[2:7]]
+    vals = [float(l.split()[2]) for l in lines[3:8]]
     assert vals == sorted(vals, reverse=True)
     assert "(+4 more runs, use k=9)" in out
 
@@ -86,7 +87,7 @@ def test_leaderboard_only_varying_params_and_order(db):
 def test_leaderboard_lower_is_better(db):
     out = T.leaderboard("toyA", metric="val_cross_entropy", k=3, db=db)
     assert "lower is better" in out
-    vals = [float(l.split()[2]) for l in out.split("\n")[2:5]]
+    vals = [float(l.split()[2]) for l in out.split("\n")[3:6]]
     assert vals == sorted(vals)
 
 
@@ -99,7 +100,8 @@ def test_leaderboard_token_cap_truncates(db, monkeypatch):
 
 def test_what_matters_finds_learning_rate(db):
     out = T.what_matters("toyA", db=db)
-    first = out.split("\n")[2]
+    assert out.split("\n")[1].startswith("metric: val_accuracy (higher is better)")
+    first = out.split("\n")[3]
     assert first.startswith("learning_rate") and "higher → worse" in first
 
 

@@ -8,6 +8,7 @@ from runbrief.server.context import Ctx, ToolError, parse_k, parse_status
 from runbrief.server.format import fit_rows, fmt, fmt_final, fmt_param, n_tokens, table
 from runbrief.server.limits import BUDGETS, MAX_K
 from runbrief.server.params import readable, top_varying
+from runbrief.server.queries.metricline import metric_line
 
 
 def _group_scope(ctx: Ctx, exp: str, group, st) -> tuple[pd.DataFrame, str]:
@@ -68,11 +69,11 @@ def leaderboard(ctx: Ctx, experiment, metric, k, status, group=None) -> str:
     lines = table(header, rows)
     order = f"top {len(top)}" if direction else f"{len(top)} unranked"
     head = [f"{exp}{scope}: {order} of {len(f)} {st or 'ALL'} runs by final {metric} "
-            f"({ctx.dir_text(exp, metric)})"] + lines[:1]
+            f"({ctx.dir_text(exp, metric)})", metric_line(ctx, exp, metric, f.index)] + lines[:1]
     foot = []
     part = ctx.partition(exp) if not scope else None
     if part:
-        head.insert(1, f"WARNING: runs are per {part[0]} ({part[1]} values); {metric} is not comparable across "
+        head.insert(2, f"WARNING: runs are per {part[0]} ({part[1]} values); {metric} is not comparable across "
                        f"{part[0]}s. Rank within one: leaderboard(..., group='{part[0]}=<value>').")
     if len(f) > len(top):
         foot.append(f"(+{len(f) - len(top)} more runs, use k={min(len(f), MAX_K)})")

@@ -8,6 +8,7 @@ from runbrief.server.context import Ctx
 from runbrief.server.format import fit_rows, fmt, fmt_param, n_tokens, table
 from runbrief.server.limits import BUDGETS, STATUSES
 from runbrief.server.params import readable, top_varying, typed, varying
+from runbrief.server.queries.metricline import ambiguous_best, metric_line
 
 
 def list_experiments(ctx: Ctx) -> str:
@@ -31,7 +32,11 @@ def list_experiments(ctx: Ctx) -> str:
     head = [f"{len(exps)} experiments ({len(ctx.runs)} runs). Next: overview(experiment)."]
     if ctx.unreadable:
         head.append(ctx.unreadable)
-    return fit_rows(head + lines[:1], lines[1:], [], BUDGETS["list_experiments"],
+    amb = [a for a in (ambiguous_best(ctx, e) for e in exps) if a]
+    foot = ([f"best run changes with the metric choice in: {', '.join(amb[:6])}"
+             + (f" (+{len(amb) - 6})" if len(amb) > 6 else "") + "; leaderboard(experiment) lists alternatives"]
+            if amb else [])
+    return fit_rows(head + lines[:1], lines[1:], foot, BUDGETS["list_experiments"],
                     lambda s, h: f"(+{h} more experiments cut at token cap)")
 
 
@@ -62,6 +67,8 @@ def overview(ctx: Ctx, experiment) -> str:
     lines = [f"{exp}: {len(er)} runs ({st})"]
     fin = ctx.candidates(exp, "FINISHED")
     metric = ctx.primary(exp)
+    if metric:
+        lines.append(metric_line(ctx, exp, metric, fin.index))
     direction = ctx.direction(exp, metric) if metric else 0
     if direction and len(fin):
         f = ctx.features(metric, fin.index)["final"].astype(float)

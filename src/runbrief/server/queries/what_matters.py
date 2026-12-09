@@ -8,6 +8,7 @@ from runbrief.server.context import Ctx
 from runbrief.server.format import fit_rows, fmt, fmt_param, table
 from runbrief.server.limits import BUDGETS
 from runbrief.server.params import readable, typed, varying
+from runbrief.server.queries.metricline import metric_line
 from runbrief.server.queries.noise import noise_level
 
 
@@ -75,6 +76,7 @@ def what_matters(ctx: Ctx, experiment, metric) -> str:
         return f"Only {len(f)} finished runs with finite {metric} in {exp}: too few to rank params."
     p, _ = readable(ctx.params(f.index).reindex(f.index))
     lib = direction < 0
+    mline = metric_line(ctx, exp, metric, f.index)
     part = ctx.partition(exp)
     if part:  # runs on different series/datasets: rank within each group (1 = best of its group)
         grp = pd.Series({r: v for r, v in ctx.con.execute(
@@ -98,7 +100,7 @@ def what_matters(ctx: Ctx, experiment, metric) -> str:
     res.sort(reverse=True)
     sigma, _ = noise_level(ctx, exp, metric)
     head = [f"{exp}: what drives final {metric} ({len(f)} finished runs"
-            + (f", {bad} non-finite excluded" if bad else "") + ")"]
+            + (f", {bad} non-finite excluded" if bad else "") + ")", mline]
     strong = [r for r in res if r[0] >= 0.05]
     weak = [r[1] for r in res if r[0] < 0.05]
     lines = table(["param", "R2", "effect"], [[c, f"{r2:.2f}", t] for r2, c, t in strong])

@@ -10,6 +10,7 @@ from runbrief.server.context import Ctx, ToolError
 from runbrief.server.format import fmt, fmt_final, fmt_param, n_tokens, table
 from runbrief.server.limits import BUDGETS, MAX_COMPARE
 from runbrief.server.params import readable, varying
+from runbrief.server.queries.metricline import metric_line
 from runbrief.server.queries.noise import noise_level
 
 
@@ -93,6 +94,7 @@ def compare(ctx: Ctx, runs) -> str:
                 else:
                     verdict = "unknown noise"
                 parts.append(f"{ctx.ident(best)} > {ctx.ident(r)} by {fmt(d)}: {verdict}")
+            lines.append(metric_line(ctx, exps[0], prim, ids))
             lines.append(f"significance ({prim}): " + "; ".join(parts) + ".")
             lines.append(f"Gaps under 2x estimated noise are inconclusive. "
                          f"Noise ~{fmt(sigma)} ({src}).")
