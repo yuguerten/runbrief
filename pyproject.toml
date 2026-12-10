@@ -9,20 +9,28 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
-    "fastmcp>=4.2.7",
-    "ijson>=3.6.0",
-    "lightgbm>=4.7.0",
-    "mcp[cli]>=2.3.0",
+    "mcp>=2.3.0",
     "mlflow>=3.18.0",
     "numpy>=2.5.5",
-    "optuna>=5.1.0",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
     "tiktoken>=0.14.0",
-    "xgboost>=3.4.1",
 ]
+keywords = ["mlflow", "mcp", "agents", "experiment-tracking", "llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Repository = "https://github.com/yuguerten/runbrief"
+
+[project.scripts]
+runbrief = "runbrief.cli:main"
 
 [project.optional-dependencies]
 timeseries-datasets = [
@@ -37,6 +45,18 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+# benchmark datasets and the MLflow MCP baseline; not needed to use runbrief
+bench = [
+    "fastmcp>=4.2.7",
+    "ijson>=3.6.0",
+    "lightgbm>=4.7.0",
+    "mcp[cli]>=2.3.0",
+    "optuna>=5.1.0",
+    "xgboost>=3.4.1",
+]
+
+[tool.uv]
+default-groups = ["dev", "bench"]
 
 [tool.pytest.ini_options]
 # runbrief_dev/ (dataset generators, shape zoo, test fixture) lives at the repo root, outside the package

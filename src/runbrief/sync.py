@@ -740,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
                                  description="Mirror MLflow runs into DuckDB (incremental).")
     ap.add_argument("--full", action="store_true", help="rebuild the mirror from scratch")
     ap.add_argument("--experiments", nargs="+", metavar="EXP",
-                    help="experiment ids or name globs, e.g. 'lcbench/*' (default: all)")
+                    help="experiment ids or name globs, e.g. 'vision/*' (default: all)")
     ap.add_argument("--workers", type=int, default=8, help="threads for metric history (default 8)")
     ap.add_argument("--executor", choices=["auto", "thread", "process"], default="auto")
     ap.add_argument("--tracking-uri", default=None, help="default: config.tracking_uri()")

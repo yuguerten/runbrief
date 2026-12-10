@@ -3275,19 +3275,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
-    { name = "fastmcp" },
-    { name = "ijson" },
-    { name = "lightgbm" },
-    { name = "mcp", extra = ["cli"] },
+    { name = "mcp" },
     { name = "mlflow" },
     { name = "numpy" },
-    { name = "optuna" },
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "tiktoken" },
-    { name = "xgboost" },
 ]
 
 [package.optional-dependencies]
@@ -3296,6 +3291,14 @@ timeseries-datasets = [
 ]
 
 [package.dev-dependencies]
+bench = [
+    { name = "fastmcp" },
+    { name = "ijson" },
+    { name = "lightgbm" },
+    { name = "mcp", extra = ["cli"] },
+    { name = "optuna" },
+    { name = "xgboost" },
+]
 dev = [
     { name = "pytest" },
 ]
@@ -3303,24 +3306,27 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
-    { name = "fastmcp", specifier = ">=4.2.7" },
-    { name = "ijson", specifier = ">=3.6.0" },
-    { name = "lightgbm", specifier = ">=4.7.0" },
-    { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
+    { name = "mcp", specifier = ">=2.3.0" },
     { name = "mlflow", specifier = ">=3.18.0" },
     { name = "numpy", specifier = ">=2.5.5" },
-    { name = "optuna", specifier = ">=5.1.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy", specifier = ">=1.18.1" },
     { name = "statsmodels", marker = "extra == 'timeseries-datasets'", specifier = ">=0.14.4" },
     { name = "tiktoken", specifier = ">=0.14.0" },
-    { name = "xgboost", specifier = ">=3.4.1" },
 ]
 provides-extras = ["timeseries-datasets"]
 
 [package.metadata.requires-dev]
+bench = [
+    { name = "fastmcp", specifier = ">=4.2.7" },
+    { name = "ijson", specifier = ">=3.6.0" },
+    { name = "lightgbm", specifier = ">=4.7.0" },
+    { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
+    { name = "optuna", specifier = ">=5.1.0" },
+    { name = "xgboost", specifier = ">=3.4.1" },
+]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]

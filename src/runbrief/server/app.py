@@ -29,7 +29,7 @@ def list_experiments() -> str:
 @mcp.tool(structured_output=False)
 def overview(experiment: str) -> str:
     """Summary of one experiment: notes, run status counts, which params vary.
-    experiment: name like "lcbench/APSFailure" (or just "APSFailure").
+    experiment: name like "team/sweep-01" (or just "sweep-01").
     Output: about 250 tokens (cap 300)."""
     return T.overview(experiment)
 
