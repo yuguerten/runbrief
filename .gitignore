@@ -22,3 +22,6 @@ bench/results/
 design/
 CLAUDE.md
 bench/datasets/aitl_cellpose/
+
+# internal notes, kept locally only
+docs/
